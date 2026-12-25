@@ -25,14 +25,43 @@ uniform bool reverse_lights;
 uniform bool bonnet_view;
 varying vec3 pos;
 varying vec3 direction;
+varying vec3 cabin_eye;
 void vertex(){
 	pos=(VERTEX-center)/extent*vec3(-1.,0.5,-1.)+vec3(0.,0.5,0.);
+	vec3 camera_local=inverse(MODELVIEW_MATRIX)[3].xyz;
+	cabin_eye=(camera_local-center)/extent*vec3(-1.,0.5,-1.)+vec3(0.,0.5,0.);
 	direction=NORMAL*vec3(-1.,1.,-1.);
 }
 vec4 stamp(int part,vec2 p){
 	p.y=-p.y;
 	vec2 tile=vec2(float(part%4),float(part/4));
 	return texture(artwork,(tile+clamp(p+0.5,0.004,0.996))*0.25)*step(max(abs(p.x),abs(p.y)),0.499);
+}
+// Analytic upholstery behind the glass. Intersect in body space so the
+// seats have depth in turntable views without alpha sorting the whole shell.
+float upholstery(vec3 origin,vec3 ray,vec3 centre,vec3 size){
+	vec3 v=(centre-origin)/size;
+	vec3 axis=normalize(ray/size);
+	float along=max(0.0,dot(v,axis));
+	float r=length(v-axis*along);
+	return 1.0-smoothstep(0.94,1.04,r);
+}
+vec3 interior(float belt){
+	vec3 ray=normalize(pos-cabin_eye);
+	float seats=0.;
+	float rests=0.;
+	for(int i=0;i<2;i++){
+		float side=i==0?-0.435:0.435;
+		for(int j=0;j<2;j++){
+			float z=j==0?doors.y-0.058:doors.z-0.077;
+			seats=max(seats,upholstery(pos,ray,vec3(side,belt-0.065,z),vec3(0.316,0.186,0.075)));
+			rests=max(rests,upholstery(pos,ray,vec3(side,belt+0.146,z+0.01),vec3(0.170,0.083,0.052)));
+		}
+	}
+	float sky=smoothstep(belt-0.04,belt+0.27,pos.y+ray.y*0.88);
+	vec3 reflected=mix(vec3(0.055,0.069,0.083),vec3(0.42,0.53,0.59),sky);
+	vec3 fabric=mix(vec3(0.05,0.047,0.043),vec3(0.155,0.15,0.143),sky);
+	return mix(reflected,fabric,max(seats,rests));
 }
 void fragment(){
 	float x=abs(pos.x);
@@ -46,7 +75,7 @@ void fragment(){
 	float blue=(rgb.b-rgb.r)/max(0.04,brightness);
 	float colored=smoothstep(0.125,0.36,blue)*smoothstep(0.018,0.084,brightness);
 	float tire=length(vec2((z-(z<0.?axle.x:axle.y))*metres.z,y*metres.y-axle.z));
-	if(player && x>0.51 && tire<axle.z*1.025 && colored<0.44) discard;
+	if(x>0.51 && tire<axle.z*1.025 && (tire<axle.z*0.955 || colored<0.44)) discard;
 	bool side=dir.x>dir.z && dir.x>dir.y*0.66;
 	bool rear=z>0.0;
 	float belt=model==2?0.681:(model==4?0.589:0.62);
@@ -92,9 +121,24 @@ void fragment(){
 	float metallic=mix(pack.b*0.78,0.45,coat);
 	if(y>belt && y<0.936 && brightness<0.2 && blue<0.6) window=true;
 	if(window){
-		base=mix(rgb*0.38,tint*0.6,tint_strength);
-		rough=0.093;
-		metallic=0.49;
+		vec3 cabin=rgb*0.38;
+		if(player && x<0.945 && z>doors.x-0.18 && z<doors.z+(model==4?0.51:0.33)){
+			cabin=interior(belt);
+			if(z>doors.z && dir.z>0.54 && y>belt+0.035 && y<0.91){
+				float heat=abs(fract(y*33.)-0.5);
+				cabin*=0.78+0.22*smoothstep(0.0,0.065,heat);
+			}
+		}
+		base=mix(cabin,tint*0.52,tint_strength);
+		rough=0.084;
+		metallic=0.19+0.25*tint_strength;
+		if(side && x>0.53){
+			float frame=abs(z-doors.y-0.065*(y-belt))*metres.z;
+			if(model==4 || model==1) frame=min(frame,abs(z-doors.z)*metres.z);
+			float trim=1.-smoothstep(0.048,0.056,frame);
+			base=mix(base,vec3(0.038,0.046,0.057),trim);
+			rough+=0.16*trim;
+		}
 	}
 	bool front_lamp=z< -0.8 && x>0.47 && y>0.33 && y<0.604 && colored<0.27 && brightness>0.26;
 	bool rear_lamp=z>0.78 && rgb.r>rgb.g*1.28 && rgb.r>0.19 && y>0.295;
@@ -111,8 +155,8 @@ void fragment(){
 		// The player's optional team crest and name share the rear side glass.
 		if(side && z>doors.y && z<doors.z && y>belt && y<0.90){
 			vec2 offset=vec2(-sign(pos.x)*(z-(doors.y+doors.z)*0.5)*metres.z,(y-belt)*metres.y);
-			vec4 crest=stamp(0,(offset-vec2(0.,0.268))/0.19);
-			vec4 team=stamp(14,(offset-vec2(0.,0.135))/0.62);
+			vec4 crest=stamp(0,(offset-vec2(0.,0.302))/0.19);
+			vec4 team=stamp(14,(offset-vec2(0.,0.164))/0.62);
 			base=mix(mix(base,crest.rgb,crest.a),team.rgb,team.a);
 		}
 		if(z<0.0 && y>0.685 && y<0.964 && dir.z>0.28){

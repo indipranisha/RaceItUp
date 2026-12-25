@@ -1,10 +1,17 @@
 # RaceItUp
 
-**0.4.2 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.5.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
+
+## What's new in 0.5.0
+
+- Open the trophy on Home to switch between **Personal bests** and **Last drive**. Finish, split and boost times now show hundredths of a second.
+- **My car → Car → Turn tyres** previews both steering limits. In **Badge**, pick a built-in design or generate four offline options. **Saved art** in Badge and Vinyl reuses a picture from another car without the original file.
+- Landmarks change order on later laps and stay in place when reversing. Traffic leaves wider passing gaps and gives extra room near crests. Other cars have rotating wheels. The dashboard and trim vary by body style.
+- Save writes are checked before rotation. If an interrupted update leaves a complete temporary profile in place of the primary, the game can recover it.
 
 ## Download and install
 
@@ -195,5 +202,7 @@ Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traff
 ### Working on the models
 
 Editable geometry is in [art](art). The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
+
+The [desktop workflow](.github/workflows/desktop.yml) builds each native edition, writes a disposable test save and checks it after reinstall. To check route reuse, seeded traffic and interrupted saves locally, run the editor with `--headless --path game --script ../tests/endurance.gd`.
 
 For night-time camera and steering coverage, run the editor with `--path game --script ../tests/vehicle_matrix.gd`. Add `-- --snapshots` to write each frame to the application's data directory. The test uses temporary car data. The separate [drive test](tests/drive_smoke.gd) requires an isolated home directory containing `qa-home`, with `RACEITUP_QA_HOME` pointing to that directory. It refuses to use an ordinary player profile.

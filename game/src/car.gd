@@ -46,7 +46,12 @@ func wheel(side,z,cheap):
 	var p = Vector3(side*0.132,0,0)
 	S.cyl(spin,p,radius*0.72,0.014,alloy,-1,32,rot)
 	S.cyl(spin,p*1.08,radius*0.64,0.01,BLACK,-1,32,rot)
-	if not cheap:
+	if cheap:
+		for i in 5:
+			var angle=i*TAU/5
+			var v=Vector3(0,cos(angle),sin(angle))
+			S.box(spin,p*1.15+v*radius*0.39,Vector3(0.021,radius*0.56,0.034),alloy,Vector3(angle,0,0))
+	else:
 		C.ring(spin,p*0.91,radius*0.724,radius*0.974,tire,rot)
 		C.ring(spin,p*1.07,radius*0.66,radius*0.735,alloy,rot)
 		S.cyl(spin,p*1.106,radius*0.51,0.009,S.paint("#383a3d",0.46,0.7),-1,36,rot)
@@ -99,14 +104,15 @@ func build(d,cheap=false):
 	shell.rotation.y=PI
 	shell.scale=metres*Vector3(2,1,2)/box.size
 	shell.position=-(shell.basis*box.get_center())+Vector3.UP*(height*0.5+rest_height)
+	for side in [-1,1]:
+		for a in [axle.x,axle.y]:
+			wheel(side,a*length_z,cheap)
 	if cheap:
 		mount_traffic_plates()
 	else:
 		mount_plate()
 		apply_art(d)
 		for side in [-1,1]:
-			for a in [axle.x,axle.y]:
-				wheel(side,a*length_z,false)
 			var beam=SpotLight3D.new()
 			beam.position=Vector3(side*0.61,hood*0.72,-length_z-0.05)
 			beam.rotation.x=-0.15

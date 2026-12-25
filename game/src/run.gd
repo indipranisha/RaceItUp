@@ -26,6 +26,8 @@ var shield = 0
 var recovery = 0
 var hidden = false
 var finished = false
+var finish_pace=0.0
+var finish_mark=0.0
 var base = 0.0
 var speed = 0.0
 var direction = 0.0
@@ -174,6 +176,11 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	distance += dz
 	if dz>0:
 		active += 1
+		# The goal is timed. Keep its approach continuous through a stop,
+		# reversal or repair, instead of snapping it to instantaneous speed.
+		if not roam and active>=target-7*HZ:
+			if finish_pace==0: finish_pace=maxf(2.0,speed/3.6)
+			finish_mark=distance
 		path += dz
 		clean += dz
 		stats.clean = maxf(stats.clean,clean)
@@ -204,6 +211,7 @@ func recycle(t):
 	assign_plate(t)
 	var lane = rng.randi_range(0,3)
 	var d = rng.randf_range(171,187)
+	if route in [1,2,4] and sin((distance+d)/48.0)>0.48: d+=42
 	if lane<2 and speed<12: d = -d
 	# Keep reserve space behind any projected conflict instead of stacking vehicles.
 	for attempt in 8:
@@ -256,9 +264,15 @@ func update_traffic(dz):
 		if t.v>0 and t.d<0 and t.d> -25 and absf(t.x-x)<2.15:
 			velocity = minf(velocity,maxf(0,speed/3.6+(-t.d-8)*0.6))
 		for ahead in traffic:
-			if ahead!=t and signf(ahead.v)==signf(t.v) and absf(ahead.x-t.x)<2.3:
-				var lead = (ahead.d-t.d)*signf(t.v)
-				if lead>0 and lead<18: velocity = signf(t.v)*minf(absf(velocity),maxf(0,(lead-6)*1.5))
+			if is_same(ahead,t) or signf(ahead.v)!=signf(t.v): continue
+			var lead=(ahead.d-t.d)*signf(t.v)
+			if lead<=0 or lead>64: continue
+			# Stagger BOTH lanes. Keep space for a boosted player to
+			# change lanes, even behind a slower or stopped lead vehicle.
+			var gap=34.0 if t.v>0 else 26.0
+			if route in [1,2,4] and sin((distance+t.d)/48.0)>0.48: gap+=10
+			var pace=absf(ahead.get("velocity",ahead.v))
+			velocity=signf(t.v)*minf(absf(velocity),maxf(0,pace+(lead-gap)*0.85))
 		t.velocity=velocity
 		t.d += velocity*DT-dz
 		if (t.d>242 and velocity>speed/3.6) or t.d < -159 and (t.v<0 or speed>t.v*3.6):
@@ -274,7 +288,7 @@ func update_traffic(dz):
 			if t.turn >= 240 and not open_lane(t):
 				t.turn = 0
 				t.to = t.lane
-			if t.turn<240:
+			if t.turn>0 and t.turn<240:
 				var a = smoothstep(0,90,240-t.turn)
 				if t.back: a -= smoothstep(0,90,90-t.turn)
 				t.x = lerpf(LANES[t.lane],LANES[t.to],a)

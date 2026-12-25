@@ -38,6 +38,7 @@ var preview_rect
 var is_logo = false
 var comparing = false
 var linked = false
+var lock_angle=0.0
 var status
 
 func setup(node):
@@ -47,6 +48,7 @@ func setup(node):
 
 func open():
 	tab = 0
+	lock_angle=0.0
 	night = false
 	roof = false
 	part = 0
@@ -76,9 +78,15 @@ func save():
 	else: commit()
 
 func commit():
+	var previous=main.data.slot
 	main.data.cars[slot] = d.duplicate(true)
 	main.data.slot = slot
-	main.profile.save()
+	if not main.profile.save():
+		main.data.cars[slot]=original.duplicate(true)
+		main.data.slot=previous
+		refresh()
+		status.text="Save failed. Keep editing or try Done again."
+		return
 	main.home()
 
 func cancel():
@@ -102,6 +110,7 @@ func preview():
 	world.display_car(original if comparing else d,part if tab==1 and not comparing else -1)
 	world.showroom(true,roof)
 	world.car.lights(night,false)
+	world.car.roll(0.0,lock_angle)
 	world.lighting(485 if night else 165)
 
 func refresh():
@@ -135,7 +144,17 @@ func refresh():
 	compare.button_up.connect(func(): comparing=false; preview())
 	ui.button("Day" if night else "Night",332,651,137,44,func(): night=not night; refresh(),NAVY,"",18)
 	ui.button("Reset car",483,651,168,44,question.bind("Reset this car?",reset),RED,"",18)
+	if tab==0:
+		ui.button(["Turn tyres","Straighten","Other side"][int(lock_angle)],37,128,195,50,steering_preview,BLUE,"",18)
+	elif tab in [2,3]:
+		ui.button("Saved art",506,129,178,51,art_library,BLUE,"",19)
 	ui.button("Done",767,604,466,68,save,GREEN,"",30)
+
+func steering_preview():
+	lock_angle= -1.0 if lock_angle==0 else (1.0 if lock_angle<0 else 0.0)
+	world.spin=2.42
+	roof=false
+	refresh()
 
 func reset():
 	remember()
@@ -259,7 +278,8 @@ func badge_tab():
 	ui.select("Badge shape",Badge.THEMES,badge_theme,770,216,163,func(i): badge_theme=i)
 	ui.select("Motif",Badge.MOTIFS,motif,949,216,152,func(i): motif=i)
 	color_picker(badge_color,1118,245,103,func(c): badge_color=c)
-	ui.button("Generate 4 AI badges",770,310,451,53,generate,BLUE,"",22)
+	ui.button("4 AI badges · offline",770,310,276,53,generate,BLUE,"",19)
+	ui.button("Built-in",1059,310,162,53,builtin_badge,TEAL,"",19)
 	for i in choices.size():
 		var n = ui.button("",772+i*115,380,103,85,update.bind("logo",choices[i]),"#325578")
 		n.icon = Car.texture(choices[i])
@@ -285,6 +305,50 @@ func badge_tab():
 		logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ui.place(logo,36,203,80,80)
 
+func builtin_badge():
+	update("logo",Badge.render(Badge.builtin(badge_theme,motif,badge_color.trim_prefix("#"))))
+
+# Build the library from saved copies and current edits. Index by content,
+# never by the original local filename or a path on someone else's computer.
+func saved_art():
+	var library={}
+	for i in main.data.cars.size():
+		var car=d if i==slot else main.data.cars[i]
+		var images=[]
+		if car.logo not in ["","initials"]: images.append(car.logo)
+		for panel in car.vinyl.values():
+			for mark in panel:
+				if mark.has("image"): images.append(mark.image)
+		for image in images:
+			var id=image.sha256_text()
+			if not library.has(id): library[id]={"image":image,"cars":[]}
+			if not (i+1) in library[id].cars: library[id].cars.append(i+1)
+	return library.values()
+
+func art_library(page=0):
+	main.screen("library",refresh)
+	ui.heading("Choose a badge" if tab==2 else "Choose a sticker",refresh)
+	var items=saved_art()
+	ui.panel(88,120,1104,465,NAVY)
+	if not items:
+		ui.text("Upload a picture or make a badge to use it here.",99,248,1082,80,28)
+	for index in range(page*10,mini(page*10+10,items.size())):
+		var item=items[index]
+		var x=119+210*(index%5)
+		var y=144+218*((index%10)/5)
+		var button=ui.button("",x,y,192,158,use_art.bind(item.image),"#325578")
+		button.icon=Car.texture(item.image)
+		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width",124)
+		ui.text("Car "+" · ".join(item.cars),x,y+160,192,33,18)
+	ui.button("Previous",163,611,270,65,art_library.bind(page-1),BLUE).disabled=page==0
+	ui.button("Cancel",505,611,270,65,refresh,NAVY)
+	ui.button("Next",847,611,270,65,art_library.bind(page+1),BLUE).disabled=items.size()<=(page+1)*10
+
+func use_art(image):
+	if tab==2: update("logo",image)
+	else: add_mark("",image)
+
 func clear_art():
 	var count=0
 	for marks_list in d.vinyl.values(): count+=marks_list.size()
@@ -293,6 +357,7 @@ func clear_art():
 		d.logo=""
 		d.vinyl={}
 		refresh())
+	ui.text("Other cars keep their copies. You can undo before saving.",100,222,1080,66,25)
 
 func generate():
 	choices.clear()

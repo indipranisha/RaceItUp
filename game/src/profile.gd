@@ -7,6 +7,7 @@ const Paths=preload("install_paths.gd")
 var file:String
 var read_only=false
 var warning = ""
+var recent_key=""
 func _init(location="",legacy="user://profile.json"):
 	file = location if location else Paths.data_dir().path_join("profile.json")
 	for i in 5: data.cars.append(Car.design(i))
@@ -14,9 +15,11 @@ func _init(location="",legacy="user://profile.json"):
 		if DirAccess.make_dir_recursive_absolute(file.get_base_dir())!=OK:
 			warning="Move RaceItUp to a writable folder to save"
 			read_only=true
-		elif not FileAccess.file_exists(file) and not FileAccess.file_exists(file+".bak"):
+		elif not FileAccess.file_exists(file) and not FileAccess.file_exists(file+".bak") and not FileAccess.file_exists(file+".tmp"):
 			migrate(legacy)
-	for suffix in ["",".bak"]:
+	# A completed primary wins until it has been rotated. If the app closed
+	# between renames, recover the verified pending write before the older backup.
+	for suffix in ["",".tmp",".bak"]:
 		if not FileAccess.file_exists(file+suffix): continue
 		var parsed = JSON.new()
 		if parsed.parse(FileAccess.get_file_as_string(file+suffix))==OK and valid(parsed.data):
@@ -28,12 +31,23 @@ func _init(location="",legacy="user://profile.json"):
 			data.options.view = int(data.options.view)
 			data.clock = int(data.clock)
 			if suffix:
-				warning = "Restored backup"
-				DirAccess.rename_absolute(file,file+".damaged")
+				warning = "Restored backup" if suffix==".bak" else "Recovered interrupted save"
+				if FileAccess.file_exists(file):
+					var damaged=file+".damaged"
+					var n=0
+					while FileAccess.file_exists(damaged):
+						n+=1
+						damaged=file+".damaged."+str(n)
+					if DirAccess.rename_absolute(file,damaged)!=OK:
+						read_only=true
+				if not read_only and suffix==".tmp":
+					# Never reopen our only valid copy for WRITE.
+					read_only=DirAccess.rename_absolute(file+suffix,file)!=OK
+				if read_only: warning="Recovered save is read-only"
 			return
 		warning = "Save could not be opened"
 
-	# Never overwrite two damaged saves with a new empty profile.
+	# Never overwrite damaged saves with a new empty profile.
 	if warning=="Save could not be opened": read_only=true
 
 func migrate(legacy):
@@ -115,7 +129,11 @@ func valid(v):
 	for record_set in v.records.values():
 		if not record_set is Dictionary: return false
 		for k in record_set:
-			if k=="last": continue
+			if k=="last":
+				if not record_set[k] is Dictionary: return false
+				for total in record_set[k].values():
+					if not number(total) or total<0: return false
+				continue
 			var metric=record_set[k]
 			if not metric is Dictionary or not metric.get("car") is String or not metric.get("date") is String: return false
 			for value in ["value","hits","metres"]:
@@ -129,16 +147,19 @@ func save():
 	if not tmp:
 		warning = "Cannot save"
 		return false
-	tmp.store_string(JSON.stringify(data))
+	var payload=JSON.stringify(data)
+	tmp.store_string(payload)
 	tmp.flush()
 	var ok = tmp.get_error()==OK
 	tmp.close()
-	if ok:
+	# A short write may surface only when the file is flushed or closed.
+	# Verify bytes before rotating either generation.
+	if ok and FileAccess.get_file_as_bytes(file+".tmp")==payload.to_utf8_buffer():
 		if FileAccess.file_exists(file) and DirAccess.rename_absolute(file,file+".bak")!=OK:
 			warning = "Backup failed"
 			return false
 		if DirAccess.rename_absolute(file+".tmp",file)==OK: return true
-		if FileAccess.file_exists(file+".bak"): DirAccess.copy_absolute(file+".bak",file)
+		# Leave the backup intact. A partial copy could replace it on retry.
 	warning = "Cannot save"
 	return false
 
@@ -160,6 +181,7 @@ func record(r):
 		var id = r.level*5+r.route
 		if not r.roam and not data.stamps.has(id): data.stamps.append(id)
 		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%ds"%(r.target/60),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==90 else " %d"%r.opts.limit]
+		recent_key=key
 		var record_set = data.records.get(key,{})
 		var result = r.result()
 		for metric in result:

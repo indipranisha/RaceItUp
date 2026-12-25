@@ -34,6 +34,7 @@ var initial_clock=0
 const Shuffle=preload("shuffle.gd")
 
 var keys = {}
+var shifts = {}
 var touch = {}
 var fingers = {}
 const PAD_KEYS={"forward":[KEY_W,KEY_UP],"reverse":[KEY_S,KEY_DOWN],"left":[KEY_LEFT,KEY_A],"right":[KEY_RIGHT,KEY_D],"brake":[KEY_SPACE,KEY_NONE],"boost":[KEY_SHIFT,KEY_NONE]}
@@ -59,7 +60,7 @@ func _ready():
 	Input.use_accumulated_input=false
 	smoke = "--verify" in OS.get_cmdline_user_args() and OS.has_feature("editor")
 	if smoke:
-		for suffix in ["",".bak"]:
+		for suffix in ["",".bak",".tmp"]:
 			if FileAccess.file_exists("user://test-profile.json"+suffix): DirAccess.remove_absolute("user://test-profile.json"+suffix)
 	if not profile: profile = Profile.new("user://test-profile.json" if smoke else "")
 	data = profile.data
@@ -308,6 +309,7 @@ func skip_repair():
 
 func clear_controls():
 	keys.clear()
+	shifts.clear()
 	touch.clear()
 	pads.clear()
 	fingers.clear()
@@ -334,6 +336,9 @@ func _input(e):
 		return
 	if not e is InputEventKey: return
 	if not e.pressed:
+		if e.keycode==KEY_SHIFT:
+			shifts.erase(e.location)
+			if shifts: return
 		keys.erase(e.keycode)
 		return
 	if e.echo: return
@@ -352,6 +357,7 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 		return
 	get_viewport().set_input_as_handled()
+	if e.keycode==KEY_SHIFT: shifts[e.location]=true
 	keys[e.keycode] = true
 	match e.keycode:
 		KEY_L: lights()
@@ -387,6 +393,7 @@ func _physics_process(_dt):
 	for event in run.events:
 		if event=="hit":
 			# Preserve throttle only. Boost and steering require a new press.
+			shifts.clear()
 			for key in keys.keys():
 				if not key in [KEY_W,KEY_UP]: keys.erase(key)
 			for id in fingers.keys():
@@ -480,6 +487,7 @@ func confirm(action):
 
 func leave(action):
 	profile.record(run)
+	select_recent()
 	run = null
 	world.mirror.free()
 	if action!=start:
@@ -489,6 +497,7 @@ func leave(action):
 
 func results():
 	var wins = profile.record(run)
+	select_recent()
 	var result = run.result()
 	run = null
 	world.mirror.free()
@@ -577,7 +586,7 @@ func credits():
 	ui.panel(90,111,1100,543,NAVY)
 	var body = RichTextLabel.new()
 	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.4.2   /   Original procedural soundtrack   /   CC0 1.0\n\n"
+	body.text = "RaceItUp 0.5.0   /   Original procedural soundtrack   /   CC0 1.0\n\n"
 	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
 	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
 		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
@@ -595,9 +604,19 @@ func settings_back():
 	elif prev_page=="maps": maps()
 	else: home()
 
+var show_last=false
+
+func select_recent():
+	record_index=maxi(0,data.records.keys().find(profile.recent_key))
+	show_last=false
+
+func precise_clock(ticks):
+	var hundredths=roundi(ticks*100.0/60.0)
+	return "%d:%02d.%02d"%[hundredths/6000,(hundredths/100)%60,hundredths%100]
+
 func records():
 	screen("records",home)
-	ui.heading("Personal bests",home)
+	ui.heading("Last drive" if show_last else "Personal bests",home)
 	var ids = data.records.keys()
 	if not ids:
 		ui.text("Finish a race or take a Free Roam drive!",100,240,1080,70,37)
@@ -614,21 +633,34 @@ func records():
 		var key="score" if free_score else metric
 		var x = 128+(i%3)*348
 		var y = 238+floori(i/3.0)*111
-		ui.text("Best score" if free_score else labels[key],x,y,325,30,21,"#9cebf6")
+		ui.text("Best score" if free_score else ("Bumps" if show_last and key=="hits" else labels[key]),x,y,325,30,21,"#9cebf6")
 		var stats = record.get(key)
 		var value = "—"
-		if stats:
-			value = clock(stats.value) if key in ["time","split","nitro"] else "%.1f"%stats.value if key in ["peak","average","metres","clean"] else str(int(stats.value))
+		var total=record.get("last",{}).get(key) if show_last else stats.value if stats else null
+		if total!=null and (key!="split" or total>0):
+			value = precise_clock(total) if key in ["time","split","nitro"] else "%.1f"%total if key in ["peak","average","metres","clean"] else str(int(total))
 		ui.text(value,x,y+27,325,45,32)
-		if stats: ui.text(stats.car+"  •  "+stats.date,x,y+72,325,21,14,"#abd2ed")
+		if stats and not show_last: ui.text(stats.car+"  •  "+stats.date,x,y+72,325,21,14,"#abd2ed")
 		i+=1
-	ui.button("Clear records",491,612,298,64,clear_prompt,RED)
+	ui.button("Personal bests" if show_last else "Last drive",323,612,298,64,func(): show_last=not show_last; records(),BLUE)
+	ui.button("Clear records",660,612,298,64,clear_prompt,RED)
 func clear_prompt():
 	screen("clear",records)
 	ui.heading("Clear all records?",records)
 	ui.text("Your cars and map stamps will stay.",120,205,1040,70,32)
 	ui.button("Cancel",298,372,315,78,records,GREEN)
-	ui.button("Clear",661,372,315,78,func(): data.records.clear(); profile.save(); records(),RED)
+	ui.button("Clear",661,372,315,78,clear_records,RED)
+
+func clear_records():
+	var previous=data.records
+	data.records={}
+	if not profile.save():
+		data.records=previous
+		ui.text("Could not save. Records kept.",120,472,1040,56,25)
+		return
+	show_last=false
+	record_index=0
+	records()
 
 func send_key(key,pressed):
 	var e = InputEventKey.new()
@@ -668,6 +700,19 @@ func verify():
 	smoke_press(0,"forward",false)
 	assert(not down("forward",KEY_W) and down("right",KEY_D))
 	smoke_press(1,"right",false)
+	var modifier=InputEventKey.new()
+	modifier.keycode=KEY_SHIFT
+	modifier.pressed=true
+	modifier.location=KEY_LOCATION_LEFT
+	_input(modifier)
+	modifier.location=KEY_LOCATION_RIGHT
+	_input(modifier)
+	modifier.pressed=false
+	_input(modifier)
+	assert(down("boost",KEY_SHIFT))
+	modifier.location=KEY_LOCATION_LEFT
+	_input(modifier)
+	assert(not down("boost",KEY_SHIFT))
 	send_key(KEY_W,true)
 	await get_tree().create_timer(1.2).timeout
 	await snap("chase")
@@ -717,17 +762,35 @@ func verify():
 	home()
 	records()
 	await snap("records")
+	show_last=true
+	records()
+	await snap("last-drive")
+	show_last=false
 	home()
 	garage.open()
 	await snap("garage")
+	garage.steering_preview()
+	assert(garage.world.car.wheels[0][0].rotation.y>0.0)
+	garage.steering_preview()
+	garage.steering_preview()
 	garage.switch(1)
 	garage.paint("#1175ec")
 	await snap("paint")
 	garage.switch(2)
+	garage.builtin_badge()
+	assert(garage.d.logo!="")
 	garage.generate()
 	garage.update("logo",garage.choices[0])
 	await snap("badges")
 	garage.switch(3)
+	garage.art_library()
+	await snap("library")
+	garage.use_art(garage.d.logo)
+	assert(garage.marks().size()==2)
+	garage.add_mark("★")
+	assert(page=="question")
+	garage.refresh()
+	garage.undo()
 	garage.add_mark("★")
 	garage.move_mark(0)
 	await snap("vinyl")

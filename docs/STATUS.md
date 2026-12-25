@@ -1,6 +1,12 @@
-# RaceItUp 0.4.2 development report
+# RaceItUp 0.5.0 development report
 
-This playable alpha continues [scope 1.3](../RaceItUp-Scope.md). Version 0.4.2 adds live Free Roam scores, a saved rearview mirror toggle, faster card shuffling with sound and traffic plates from 32 Indian cities. Choose **Update** on the home screen and confirm **Update & restart** to upgrade from 0.4.1. Existing profiles keep their cars, records and settings.
+This playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The 0.5.0 build adds a saved artwork picker, built-in badge options, a wheel preview and last-drive figures. It tracks the two Shift keys independently, checks save bytes before rotating the backup and recovers interrupted writes. Route sections now cycle in groups with a different landmark order on later laps. Staggered traffic reserves more room for passing, especially near hill crests.
+
+The [endurance suite](../tests/endurance.gd) passed 100 one-minute assisted drives across all five maps and difficulties, using four seeds per combination. It checks lane separation, signal intervals, section reuse in both directions, damaged saves and failed temporary writes. The [installation probe](../tests/install_probe.gd) retained a 0.4.2 test profile after a manual replacement with the 0.5.0 Mac app. The 1080p night benchmark on Apple M3 Max measured 119.0, 120.0, 120.0 and 119.5 fps in Chase, Cockpit, Bonnet and Bumper respectively on Auto with High selected. Mirror updates averaged 59.8–60.0 per second. See the benchmark conditions below.
+
+## Earlier changes
+
+Version 0.4.2 adds live Free Roam scores, a saved rearview mirror toggle, faster card shuffling with sound and traffic plates from 32 Indian cities. Choose **Update** on the home screen and confirm **Update & restart** to upgrade from 0.4.1. Existing profiles keep their cars, records and settings.
 
 ## Repository rename
 
@@ -62,7 +68,7 @@ High frame times at the 95th percentile ranged from 8.33 to 8.57 ms. Auto downsh
 
 ## Verification
 
-- [Simulation](../tests/simulation.gd) passed 1,094 checks. It covers all 25 map clears, a simulated hour of Free Roam with 199 impacts, day cycle boundaries, assists, save recovery, music bags, Nitrox and records. The collision cases include all 25 body pairs in four views with oncoming, following and reverse approaches, a crossing within one tick, a sideswipe and a protected encounter.
+- [Simulation](../tests/simulation.gd) passed 1,094 checks. It covers all 25 map clears, a simulated hour of Free Roam with 205 impacts, day cycle boundaries, assists, save recovery, music bags, Nitrox and records. The collision cases include all 25 body pairs in four views with oncoming, following and reverse approaches, a crossing within one tick, a sideswipe and a protected encounter.
 - [Night rendering](../tests/vehicle_matrix.gd) passed 60 body, tyre and camera combinations. It checked saved paint and tint, door selection, camera layers, steering and braking lights, and produced a frame for each combination. This automated check cannot certify visual quality at every angle.
 - The graphical verification covered route changes, four cameras, reduced motion, quality switching, keyboard and simulated touch input, garage editing, badge generation, import and save reload. It accelerates the race clock for results.
 - In 0.3.1 the [packaged Mac test](../tests/drive_smoke.gd) used an isolated profile. Cards locked at 5.009 seconds on Hatchback and Cockpit, with Orchard Hills at dusk. The test verified the selected drive and advancing clock. In a separate boosted Bonnet run a pickup stopped against an oncoming SUV at 4.868 m between centres. One crash started a 240-tick recovery followed by protected driving. In 0.3.0 the [throttle test](../tests/package_smoke.gd) measured 35 km/h and 42 km/h with Shift and W.
@@ -72,10 +78,10 @@ High frame times at the 95th percentile ranged from 8.33 to 8.57 ms. Auto downsh
 
 | Scope | What still needs review |
 | --- | --- |
-| P01–P09 | Physical touch and keyboard testing, supervised child play, longer rendered drives, more traffic seeds and hill visibility. Scenery modules repeat every 400 m. Traffic placement uses heuristics. |
+| P01–P09 | Physical touch and keyboard testing, supervised child play, longer rendered drives, more traffic seeds and hill visibility. Check the shuffled landmark groups in long sessions. Traffic placement uses heuristics. |
 | V01–V06 | Both Shift keys on each OS, steering feel, near misses, protection and assistance tuning, older real-world saves. |
 | V07–V10 | Native Windows and Linux installation and play. Offline upgrades, rollback, shortcuts and removal on a clean PC. Windows signing, Mac Developer ID and notarization are pending. |
-| R01–R05 | Final photorealism and visual review. The exterior windows are reflective and opaque. Cockpits use a shared layout. Panel masks approximate seams, so some paint and art can clip. Traffic uses simpler wheels. The local badge generator combines a learned outline with preset motifs. |
+| R01–R05 | Final photorealism and visual review. The glass simulates depth using projected seats. Cockpits share components with different instrument panels and trim. Panel masks approximate seams, so some paint and art can clip. Traffic uses simpler wheels. The local badge generator combines a learned outline with preset motifs. |
 | R06–R09 | Speaker listening tests, power loss and storage exhaustion checks, lower-end graphics hardware, long rendered sessions and a final cross-platform acceptance run. |
 
 ![Pickup on Pine Valley](pine-valley.png)

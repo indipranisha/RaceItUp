@@ -16,6 +16,7 @@ var leather=S.paint("#33343a",0.64,0.04).duplicate()
 var obsidian=S.paint("#080b10",0.28,0.32)
 var alloy=S.paint("#b0b6bf",0.23,0.78)
 var active=false
+var charge=[]
 
 func build(d):
 	var model=int(d.model)
@@ -28,7 +29,7 @@ func build(d):
 	if model in [1,3,4]:
 		finish=finish.duplicate()
 		finish.albedo_texture=load("res://assets/nature/rosewood_veneer_02.jpg")
-		finish.albedo_color=Color("#ad8974")
+		finish.albedo_color=Color(["#ad8974","#ac8869","#ad8974","#704231","#c9af92"][model])
 		finish.uv1_triplanar=true
 		finish.uv1_scale=Vector3.ONE*0.97
 	var glow=S.paint(["#63e5ff","#ffbb71","#f79454","#84bfff","#76fbaa"][model],0.26,0.04,0.86)
@@ -58,10 +59,17 @@ func build(d):
 			S.box(self,seam,Vector3(0.019,0.002,0.003),"#b29d86")
 	var instrument=Node3D.new()
 	add_child(instrument)
-	instrument.position=Vector3(-0.415,pos+0.089,-0.951)
-	S.oval(instrument,Vector3(0,-0.042,-0.086),Vector3(0.303,0.19,0.136),leather)
+	instrument.position=Vector3([-0.415,-0.426,-0.438,-0.395,-0.39][model],pos+0.089,-0.951)
+	if model in [1,2,4]:
+		var width=[0.0,0.288,0.31,0.0,0.27][model]
+		C.loft(instrument,[[-0.12,width,-0.163,0.08,0.035],[0.082,width,-0.15,0.06,0.03],[0.124,width-0.039,-0.128,0.041,0.022]],leather)
+		S.box(instrument,Vector3(0,0,0.064),Vector3(width*1.85,0.203,0.019),obsidian)
+		S.box(instrument,Vector3(0,0.105,0.068),Vector3(width*1.72,0.006,0.012),alloy)
+	else:
+		S.oval(instrument,Vector3(0,-0.042,-0.086),Vector3(0.303,0.19,0.136),leather)
 	for j in 2:
-		var center=Vector3(-0.108+j*0.216,0,0.059)
+		var spread=[0.108,0.116,0.126,0.098,0.115][model]
+		var center=Vector3(spread*(2*j-1),0,0.086 if model in [1,2,4] else 0.059)
 		var rad=[0.094,0.101,0.092,0.086,0.103][model]
 		S.cyl(instrument,center,rad+0.009,0.075,obsidian,-1,48,Vector3(PI/2,0,0))
 		center.z+=0.042
@@ -92,14 +100,28 @@ func build(d):
 		for j in 5:
 			var width=0.094 if model in [0,3] else 0.19
 			S.box(self,vent+Vector3(0,0.016*(j-2),0.041),Vector3(width,0.004,0.008),finish)
-	var p=Vector3(0.09,-0.353,-0.84)
+	# Cluster and console positions follow each vehicle's cowl and ride height.
+	var p=Vector3([0.109,0.112,0.134,0.091,0.146][model],pos+[0.088,0.079,0.076,0.103,0.064][model],-0.84)
 	S.box(self,p,Vector3(0.266,0.161,0.04),alloy)
 	S.box(self,p+Vector3.BACK*0.007,Vector3(0.254,0.151,0.041),obsidian)
 	display=S.label3(self,"0",p+Vector3(-0.04,0.025,0.036),0.052,Vector3.ZERO)
 	gear=S.label3(self,"D",p+Vector3(0.079,0.025,0.036),0.037,Vector3.ZERO,"#74f6ca")
-	S.label3(self,"R A C E   I T   U P",p+Vector3(0,-0.022,0.036),0.014,Vector3.ZERO,"#a4b2c5")
+	S.label3(self,["SPORT","TRAIL","4 × 4","TOURING","TRANSIT"][model],p+Vector3(0,-0.023,0.036),0.014,Vector3.ZERO,"#a4b2c5")
+	for i in 10:
+		var bar=S.box(self,p+Vector3((i-4.5)*0.021,-0.052,0.026),Vector3(0.017,0.007,0.004),glow)
+		bar.set_meta("keep",true)
+		charge.append(bar)
+	if model==2:
+		for side in [-1,1]:
+			var foot=p+Vector3(side*0.151,0,0.03)
+			C.line(self,foot-Vector3.UP*0.081,foot+Vector3.UP*0.081,0.012,alloy,14)
+			for sign_y in [-1,1]:
+				S.cyl(self,foot+Vector3.UP*sign_y*0.073,0.014,0.032,obsidian,-1,16,Vector3(PI/2,0,0))
+	if model==3:
+		for k in 12:
+			S.box(self,Vector3(0.26+0.045*k,pos+0.091,-0.986),Vector3(0.038,0.003,0.006),alloy)
 	add_child(wheel)
-	wheel.position=Vector3(-0.258,-0.339,-0.586)
+	wheel.position=Vector3([-0.258,-0.26,-0.262,-0.24,-0.231][model],[-0.339,-0.336,-0.354,-0.344,-0.343][model],-0.586)
 	var radius=[0.159,0.17,0.176,0.163,0.181][model]
 	C.ring(wheel,Vector3.ZERO,radius-0.018,radius+0.018,leather,Vector3(PI/2,0,0))
 	C.ring(wheel,Vector3.ZERO,radius-0.022,radius-0.018,alloy,Vector3(PI/2,0,0))
@@ -117,7 +139,7 @@ func build(d):
 	C.ring(wheel,Vector3(0,0,0.036),0.024,0.027,alloy,Vector3(PI/2,0,0))
 	S.decal(wheel,preload("car.gd").BRAND_LOGO,Vector3.BACK*0.039,0.039,Vector3.ZERO)
 	for side in [-1,1]:
-		var stem=wheel.position+Vector3(0.21*side,0.053,-0.128)
+		var stem=wheel.position+Vector3(0.178*side,-0.038,-0.128)
 		C.line(self,stem,stem-Vector3(0.198*side,0.026,0.055),0.011,leather)
 		C.line(self,stem,stem+Vector3(0.063*side,0.01,0.0),0.018,obsidian)
 		for j in [0,1,2]:
@@ -134,6 +156,7 @@ static func isolate(node):
 		isolate(obj)
 
 func drive(r):
+	for i in charge.size(): charge[i].visible=r.fuel>i*600
 	mirror_mount.visible=r.opts.mirror
 	wheel.rotation.z=-r.steer*0.93
 	needles[0].rotation.z=2.25-absf(r.speed)*0.045

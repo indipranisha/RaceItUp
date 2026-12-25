@@ -47,6 +47,11 @@ var rear
 var car
 var stage
 var track = []
+var sections = []
+var track_index = -99999999
+const BLOCKS=28
+const BEHIND=9
+const AHEAD=13
 var others = []
 var finish
 var map = 0
@@ -111,6 +116,8 @@ func reset():
 	if is_instance_valid(stage): stage.free()
 	stage = group(self)
 	track.clear()
+	sections.clear()
+	track_index=-99999999
 	others.clear()
 	car = null
 	last = 0
@@ -268,11 +275,29 @@ func road_at(s):
 func tangent(s):
 	return (point(s+1)-point(s-1)).normalized()
 
+# Each 80 m group stays together (lake, gallery and approaches). Swap
+# adjacent groups per lap. The same node can recur no closer than 24
+# sections apart, outside our 23-section window in both travel directions.
+static func section_id(index:int,route:int)->int:
+	var lap=floori(index/float(BLOCKS))
+	var slot=posmod(index,BLOCKS)
+	if lap==0 or slot>=24: return slot
+	var bits=(hash(Vector2i(lap,route)) & 6) | (lap & 1)
+	return slot ^ 4 if bits & (1 << (slot/8)) else slot
+
+func load_sections(index):
+	if index==track_index: return
+	track_index=index
+	for node in sections: node.visible=false
+	sections.clear()
+	for slot in range(index-BEHIND,index+AHEAD+1):
+		sections.append(track[section_id(slot,map)])
+
 func chunk(index):
 	var o = group(stage)
 	ads.place(o,map,index)
 	for side in [-1,1]:
-		var water=(map==0 or map==2 and index in [5,6,7,8]) and side==1
+		var water=(map==0 or map==2 and index in [4,5,6,7]) and side==1
 		scenery.roadbed(o,side,water)
 		scenery.verge(o,map,index,side,water)
 		if not water:
@@ -370,7 +395,10 @@ func driving(d,run,viewport):
 	map = run.route
 	reset()
 	display_car(d)
-	for j in 20: track.append(chunk(j))
+	for j in BLOCKS:
+		var piece=chunk(j)
+		piece.visible=false
+		track.append(piece)
 	for j in run.traffic.size():
 		var ai = Car.new()
 		stage.add_child(ai)
@@ -409,9 +437,10 @@ func draw_race(r,view,dt):
 	lighting(r.world/60.0)
 	var idx=floori(last/20.0)
 	var origin=point(last)
-	for j in track.size():
-		var mid=(idx+posmod(j-idx+8,20)-8)*20.0
-		var node=track[j]
+	load_sections(idx)
+	for j in sections.size():
+		var mid=(idx+j-BEHIND)*20.0
+		var node=sections[j]
 		var a=point(mid-10)
 		var b=point(mid+10)
 		# The basis shares each join exactly, including on hills and through bends.
@@ -425,7 +454,7 @@ func draw_race(r,view,dt):
 		n.position = road_at(last+offset)+Vector3(lerpf(t.get("old_x",t.x),t.x,fraction),0.018,0)
 		n.look_at(n.position+tangent(last+offset)*(1 if t.v>=0 else -1))
 		n.visible = abs(t.d)<152
-		if not r.recovery and not r.start: n.roll(t.get("velocity",t.v)*dt,0)
+		if not r.recovery and not r.start: n.roll(absf(t.get("velocity",t.v))*dt,clampf((t.x-t.get("old_x",t.x))*20,-1,1)*signf(t.v))
 		n.lights(r.lamps or r.world<2700 or r.world>=20700,absf(t.get("velocity",t.v))<absf(t.v)*0.8,r.indicator(t))
 	var ease=1.0-exp(-dt*14)
 	turn=lerpf(turn,r.direction,ease)
@@ -448,7 +477,7 @@ func draw_race(r,view,dt):
 	var remaining = (r.target-r.active)/60.0
 	finish.visible = not r.roam and remaining<7
 	if finish.visible:
-		var offset=remaining*maxf(1.0,r.speed/3.6)
+		var offset=remaining*r.finish_pace+maxf(0.0,r.finish_mark-last)
 		finish.position=road_at(last+offset)
 		finish.look_at(finish.position+tangent(last+offset))
 	var eye = Vector3(lateral,0,0)

@@ -50,7 +50,7 @@ Section
   IfErrors rollback
   CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.4.2"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Delete "$INSTDIR\RaceItUp.old"
   StrCmp $updatePid "" done
@@ -76,7 +76,7 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${APPKEY}"
   RMDir "$INSTDIR"
-  MessageBox MB_YESNO|MB_DEFBUTTON2 "Also remove local cars, stamps, and records?" IDNO keep
+  MessageBox MB_YESNO|MB_DEFBUTTON2 "Also remove local cars, stamps, and records?" /SD IDNO IDNO keep
   Delete "$INSTDIR\Data\profile.json"
   Delete "$INSTDIR\Data\profile.json.bak"
   Delete "$INSTDIR\Data\profile.json.tmp"

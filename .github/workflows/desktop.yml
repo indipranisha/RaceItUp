@@ -1,0 +1,62 @@
+name: Desktop installation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['game/**', 'scripts/**', 'tests/**', '.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['game/**', 'scripts/**', 'tests/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Windows build and installer checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS install failed' }
+          }
+          ./scripts/setup.ps1 build
+          ./tests/windows_installer.ps1
+      - name: Install and reopen the native export
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          ./scripts/setup.sh install
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            dir="$HOME/Applications/RaceItUp"
+            binary="$dir/RaceItUp.app/Contents/MacOS/RaceItUp"
+            codesign --verify --deep --strict "$dir/RaceItUp.app"
+          else
+            dir="$HOME/.local/opt/RaceItUp"
+            binary="$dir/RaceItUp.x86_64"
+            test -x "$HOME/.local/bin/raceitup"
+            test -s "$HOME/.local/share/applications/raceitup.desktop"
+          fi
+          export RACEITUP_TEST_DATA="$dir/Data"
+          "$binary" --headless --script "$PWD/tests/install_probe.gd" -- --first
+          ./scripts/setup.sh install
+          "$binary" --headless --script "$PWD/tests/install_probe.gd"
+      - name: Simulation, recovery and traffic
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) engine=.tools/Godot_v4.4.1-stable_win64_console.exe ;;
+            macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
+            Linux) engine=.tools/Godot_v4.4.1-stable_linux.x86_64 ;;
+          esac
+          for suite in simulation endurance update_checks; do
+            "$engine" --headless --path game --script "../tests/$suite.gd"
+          done
