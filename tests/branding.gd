@@ -2,6 +2,8 @@ extends SceneTree
 # Render each model from both ends, with saved custom art and as traffic.
 const World=preload("res://src/world.gd")
 const Car=preload("res://src/car.gd")
+const Run=preload("res://src/run.gd")
+const Profile=preload("res://src/profile.gd")
 var failures=0
 
 func _initialize():
@@ -16,6 +18,7 @@ func render():
 	root.size=Vector2i(920,580)
 	var world=World.new()
 	root.add_child(world)
+	var run=Run.new(Profile.DEFAULTS,4,0,true,0,123)
 	var shots="--snapshots" in OS.get_cmdline_user_args()
 	for model in 5:
 		var d=Car.design(model)
@@ -32,10 +35,18 @@ func render():
 				world.stage.add_child(world.car)
 				world.car.build(d,true)
 			var car=world.car
-			var label=car.get_node("RearPlate/Inscription")
-			check(label.text=="CITZ. OF INDIA","literal bumper inscription")
+			if cheap:
+				var t=run.traffic[model]
+				car.set_plate(t)
+				for end in ["FrontPlate","RearPlate"]:
+					var plate=car.get_node(end)
+					check(plate.get_node("City").text==t.city and t.city in Run.CITIES,"Indian city header")
+					check(plate.get_node("Number").text.replace(" ","")==str(t.number),"matching traffic number")
+					check(plate.get_node("City").position.y>plate.get_node("Number").position.y,"city above number")
+			else:
+				check(car.get_node("RearPlate/Inscription").text=="CITZ. OF INDIA","literal bumper inscription")
 			check(car.lacquer.get_shader_parameter("brand_logo")==preload("res://assets/progressive-prateek.png"),"fixed emblem")
-			check(label.global_position.y<car.height*0.42,"on bumper")
+			check(car.get_node('RearPlate').global_position.y<car.height*0.42,"on bumper")
 			for side in ["rear","front","side"]:
 				car.rotation.y={"rear":0.0,"front":PI,"side":PI/2}[side]
 				if not shots: continue

@@ -17,6 +17,7 @@ var shell
 var lacquer
 var model
 var rest_height=0.0
+var plate_number=0
 const DOORS=[Vector3(-0.36,0.19,0.59),Vector3(-0.393,0.081,0.486),Vector3(-0.432,-0.081,0.242),Vector3(-0.392,0.08,0.489),Vector3(-0.404,0.029,0.414)]
 var beams = []
 var exhaust = []
@@ -98,8 +99,10 @@ func build(d,cheap=false):
 	shell.rotation.y=PI
 	shell.scale=metres*Vector3(2,1,2)/box.size
 	shell.position=-(shell.basis*box.get_center())+Vector3.UP*(height*0.5+rest_height)
-	mount_plate()
-	if not cheap:
+	if cheap:
+		mount_traffic_plates()
+	else:
+		mount_plate()
 		apply_art(d)
 		for side in [-1,1]:
 			for a in [axle.x,axle.y]:
@@ -123,7 +126,39 @@ func build(d,cheap=false):
 	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lights(false,false)
 
-# Independent of the editable atlas, including for simplified traffic vehicles.
+func mount_traffic_plates():
+	var city_font=FontVariation.new()
+	city_font.base_font=preload("res://assets/nunito.ttf")
+	city_font.variation_embolden=0.8
+	city_font.variation_transform=Transform2D(Vector2.RIGHT,Vector2(-0.24,1),Vector2.ZERO)
+	var white=S.paint("#fffdf3").duplicate()
+	white.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	for front in [false,true]:
+		var plate=Node3D.new()
+		plate.name="FrontPlate" if front else "RearPlate"
+		add_child(plate)
+		var y=[0.407,0.54,0.647,0.376,0.536][model] if front else BUMPER_HEIGHT[model]
+		plate.position=Vector3(0,y+rest_height,-length_z if front else length_z)
+		plate.rotation.y=PI if front else 0.0
+		plate.scale=Vector3(0.82,0.82,1.0)
+		var rim=S.box(plate,Vector3(0,0,-0.021),Vector3(0.704,0.302,0.05),S.paint("#abb5c6",0.31,0.78))
+		var face=S.box(plate,Vector3.BACK*0.007,Vector3(0.682,0.280,0.009),white)
+		var city=S.label3(plate,"",Vector3(0,0.082,0.016),0.098,Vector3.ZERO,"#c51d30")
+		city.name="City"
+		city.font=city_font
+		var number=S.label3(plate,"",Vector3(0,-0.048,0.016),0.138,Vector3.ZERO,"#102957")
+		number.name="Number"
+		for label in [city,number]: label.outline_size=0
+		for piece in [rim,face,city,number]: piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func set_plate(t):
+	plate_number=t.number
+	var digits=str(plate_number)
+	for plate in [$FrontPlate,$RearPlate]:
+		plate.get_node("City").text=t.city
+		plate.get_node("Number").text=digits.left(3)+" "+digits.right(3)
+
+# Independent of the editable atlas.
 func mount_plate():
 	var plate=Node3D.new()
 	plate.name="RearPlate"

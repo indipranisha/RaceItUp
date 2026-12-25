@@ -277,7 +277,7 @@ func badge_tab():
 	emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ui.place(emblem,48,135,42,47)
 	ui.text(Car.BUMPER_TEXT,96,133,248,29,19,WHITE,0)
-	ui.text("Fixed on every car",96,160,248,22,15,"#a6d7fc",0)
+	ui.text("Fixed on your car",96,160,248,22,15,"#a6d7fc",0)
 	if d.logo and d.logo!="initials":
 		var logo=TextureRect.new()
 		logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE

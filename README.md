@@ -1,6 +1,6 @@
 # RaceItUp
 
-**0.4.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.4.2 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
@@ -78,7 +78,7 @@ All five maps feature GhostKeys, VAOS, SMART, Progressive Prateek and LinkedIn o
 
 ## Random Free Roam
 
-Choose **Random Free Roam** on the home screen. The two cards shuffle for five seconds, settle on a saved car and a camera, then slide together. The drive begins as soon as they meet. Hold W or Up to move, or use Assisted cruise. Back or Escape cancels the draw before launch.
+Choose **Random Free Roam** on the home screen. The two cards shuffle rapidly for five seconds with a soft paper sound on each change. They slow down, settle on a saved car and camera, then slide together. Reduced motion slows the shuffle. The effects volume controls the sound. The drive begins as soon as they meet. Hold W or Up to move, or use Assisted cruise. Back or Escape cancels the draw before launch.
 
 The car card shows your actual garage design. The view card illustrates the camera angle with a sample car on Sunny Coast. The game also draws a route and a starting point in the ten-minute day. The sky changes continuously from that point. The current difficulty applies, initially Level 1. This ride leaves your normal garage selection, preferred camera and regular world clock alone. It can earn Free Roam records.
 
@@ -95,6 +95,7 @@ The car card shows your actual garage design. The view card illustrates the came
 | Nitrox | Hold either Shift together with W or Up |
 | Headlights, horn | L, H |
 | Chase, Cockpit, Bonnet, Bumper | V cycles views |
+| Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
 The normal speed cap ranges from 35 to 75 km/h. Nitrox adds 20% while held, uses 20 percentage points per second and recovers 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect.
@@ -104,6 +105,7 @@ The normal speed cap ranges from 35 to 75 km/h. Nitrox adds 20% while held, uses
 - Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive. Choose a custom 2, 3, 4 or 5 minute duration before a race or use the tier default.
 - The progress strip counts forward motion. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
+- Free Roam and Random Free Roam show your live score, near misses and top speed in the upper right. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
 - The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, duration and driving assistance.
 - **My car** opens five local slots. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
 
@@ -129,7 +131,7 @@ Auto starts known software adapters on Low and several integrated graphics famil
 
 ### Vehicle branding
 
-Every player vehicle and traffic car displays the supplied Progressive Prateek logo on the front and back. The steering wheel uses the same logo. Each rear bumper carries a fixed **CITZ. OF INDIA** plate. Garage edits, clearing personal art and resetting a car leave both markings intact. Rear bumper stickers sit beside the plate.
+Every player vehicle and traffic car displays the supplied Progressive Prateek logo on the front and back. The steering wheel uses the same logo. Your rear bumper carries a fixed **CITZ. OF INDIA** plate. Traffic cars have matching front and rear plates with a randomly chosen Indian city above a six-digit number. Garage edits, clearing personal art and resetting a car leave both markings intact. Rear bumper stickers sit beside the plate.
 
 ![Progressive Prateek and the fixed bumper plate](docs/bumper.png)
 

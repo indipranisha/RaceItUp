@@ -16,6 +16,12 @@ func snap(label):
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("user://"+label+".png")
 
+func playing_shuffle():
+	for node in game.sound.get_children():
+		if node is AudioStreamPlayer and node.stream==game.sound.bank["shuffle"] and node.playing:
+			return true
+	return false
+
 func exercise():
 	var home=OS.get_environment("RACEITUP_QA_HOME")
 	if not "qa-home" in home or not OS.get_user_data_dir().begins_with(home+"/"):
@@ -30,12 +36,16 @@ func exercise():
 	game.data.slot=2
 	game.home()
 	await snap("newhome")
+	game.opts.mute=true
 	game.random_roam()
+	check(not playing_shuffle(),"muted shuffle")
 	await snap("draw")
 	game.home()
 	await process_frame
 	check(game.page=="home","cancel")
+	game.opts.mute=false
 	game.random_roam()
+	check(playing_shuffle(),"shuffle starts a card sound")
 	var roll=game.shuffle
 	while not roll.started: await process_frame
 	await create_timer(1.25).timeout
@@ -43,7 +53,8 @@ func exercise():
 	var previous=roll.changes
 	while not roll.locked: await process_frame
 	check(roll.elapsed>=5 and roll.elapsed<5.25,"lock at 5")
-	check(roll.changes>previous+3,"shuffle continues")
+	check(roll.changes>previous+3 and roll.changes>=30,"faster shuffle continues")
+	check(game.sound.bank["shuffle"].get_length()>0.08,"paper sound sample")
 	var selected=[roll.slot,roll.view,roll.route,roll.clock]
 	print("LOCK ",roll.elapsed," seconds, ",roll.changes," deals ",selected)
 	await snap("final")
@@ -55,10 +66,33 @@ func exercise():
 	check(game.run.model==int(game.data.cars[game.active_slot].model),"saved vehicle")
 	check(game.initial_clock==selected[3] and game.run.world==(selected[3]+game.run.elapsed)%36000,"random clock progresses")
 	await snap("random")
+	check(game.hud.score.text=="0" and game.hud.mirror.visible,"live HUD starts at zero with mirror")
+	game.drive_view=1
+	game.send_key(KEY_M,true)
+	game.send_key(KEY_M,false)
+	await snap("mirror-off")
+	check(not game.hud.mirror.visible and not game.hud.frame.visible and not game.world.cockpit.mirror_mount.visible,"M hides mirror and mount")
+	check(game.world.mirror.render_target_update_mode==SubViewport.UPDATE_DISABLED,"mirror rendering disabled")
+	check(not game.Profile.new("user://qa-profile.json").data.options.mirror,"mirror preference saved")
+	game.pause()
+	game.send_key(KEY_M,true)
+	game.send_key(KEY_M,false)
+	await process_frame
+	game.resume()
+	await snap("mirror-on")
+	check(game.hud.mirror.visible and game.world.cockpit.mirror_mount.visible,"M restores mirror from pause")
+	var traffic=game.run.traffic[0]
+	var old_number=game.world.others[0].plate_number
+	game.run.recycle(traffic)
 	game.send_key(KEY_W,true)
-	await create_timer(0.45).timeout
+	for tick in 75: await physics_frame
+	await snap("live-score")
+	check(int(game.hud.score.text)>0 and game.hud.stats.text.contains("Top "),"points and speed while moving")
+	check(game.world.others[0].plate_number==traffic.number and traffic.number!=old_number,"recycled traffic updates plates")
+	var points=game.run.score()
 	game.change_view()
 	game.leave(game.home)
+	check(game.data.records.values()[0].score.value==points,"Free Roam score recorded")
 	check(game.opts.view==1 and game.data.slot==2 and game.data.clock==11000,"ordinary preferences and clock preserved")
 	game.mode=true
 	game.tier=4

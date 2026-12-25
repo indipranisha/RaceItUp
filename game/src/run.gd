@@ -42,6 +42,14 @@ var fuel = 6000 # 60 units per percentage point avoids rounding at 60 Hz.
 var lamps = false
 var traffic = []
 var rng = RandomNumberGenerator.new()
+# Cosmetic draws must never affect traffic speed or lane selection.
+var plate_rng = RandomNumberGenerator.new()
+const CITIES = [
+	"Mumbai", "Pune", "Delhi", "Kolkata", "Chennai", "Bengaluru", "Hyderabad", "Kochi",
+	"Jaipur", "Lucknow", "Ahmedabad", "Bhopal", "Nagpur", "Indore", "Surat", "Patna",
+	"Chandigarh", "Guwahati", "Srinagar", "Bhubaneswar", "Ranchi", "Panaji", "Shimla", "Nashik",
+	"Agra", "Mysuru", "Amritsar", "Shillong", "Imphal", "Raipur", "Varanasi", "Madurai"
+]
 var weave_at = 600
 var throttle = false
 var hard_brake = false
@@ -63,11 +71,20 @@ func _init(settings: Dictionary, tier:int, place:int, endless:bool, clock:int, s
 	target = int(opts.duration if opts.duration else DURATIONS[level])*HZ
 	cruising = opts.cruise
 	rng.seed = seed_value
+	plate_rng.seed = seed_value ^ 0x504C4154
 	for i in range(2+level):
 		var lane = [2,1,3,0][i%4]
 		var d = [115.0,64.0,149.0,102.0,-66.0,-112.0][i]
 		traffic.append({"model":(i+1)%5,"d":d,"x":LANES[lane],"lane":lane,"v":0.0,"pass":false,"turn":0,"to":lane,"back":false,"gap":100.0})
 		set_speed(traffic[-1])
+		assign_plate(traffic[-1])
+
+func assign_plate(t):
+	var number=plate_rng.randi_range(100000,999999)
+	while traffic.any(func(other): return other.get("number")==number):
+		number=plate_rng.randi_range(100000,999999)
+	t.number=number
+	t.city=CITIES[plate_rng.randi_range(0,CITIES.size()-1)]
 
 func set_speed(t):
 	var v = CAPS[level] / 3.6
@@ -184,6 +201,7 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	if shield: shield -= 1
 
 func recycle(t):
+	assign_plate(t)
 	var lane = rng.randi_range(0,3)
 	var d = rng.randf_range(171,187)
 	if lane<2 and speed<12: d = -d
@@ -312,8 +330,12 @@ func resolve_contacts(dz):
 		stats.passes+=1
 		events.append("pass")
 
+func score():
+	return floori(path)+50*stats.passes
+
 func result():
 	var r = stats.duplicate()
+	if roam: r.score=score()
 	r.time = elapsed if not roam else 0
 	r.metres = path
 	r.average = path*216.0/maxi(1,active)

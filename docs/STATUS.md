@@ -1,6 +1,6 @@
-# RaceItUp 0.4.1 development report
+# RaceItUp 0.4.2 development report
 
-This local playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The new home shortcut and collision fix are implemented. The table at the end covers outstanding release work.
+This playable alpha continues [scope 1.3](../RaceItUp-Scope.md). Version 0.4.2 adds live Free Roam scores, a saved rearview mirror toggle, faster card shuffling with sound and traffic plates from 32 Indian cities. Choose **Update** on the home screen and confirm **Update & restart** to upgrade from 0.4.1. Existing profiles keep their cars, records and settings.
 
 ## Repository rename
 
@@ -18,13 +18,15 @@ Five brands appear on double-sided hoardings and posters on all routes. These lo
 
 ## Fixed branding
 
-The supplied Progressive Prateek emblem is now part of the front, rear and steering wheel. The rear plate reads **CITZ. OF INDIA**. All five player bodies and all five traffic variants share the same markings. The editable badge and team name now use the side windows. Existing saves retain their artwork and names. The [branding test](../tests/branding.gd) passed in the editor and packaged Mac app. It checks the logo texture, exact text and mounting height with personal artwork present.
+The supplied Progressive Prateek emblem is now part of the front, rear and steering wheel. All five player bodies retain the fixed **CITZ. OF INDIA** rear plate. Traffic cars display the same random six-digit number and Indian city on both ends. The editable badge and team name now use the side windows. Existing saves retain their artwork and names. The [branding test](../tests/branding.gd) checks the logo, player inscription, traffic plates and mounting height with personal artwork present.
 
 ![Pickup with the fixed emblem and rear plate](bumper.png)
 
 ## Random Free Roam
 
-**Random Free Roam** draws from all five saved garage slots and the four cameras in scope 1.3. A car preview and a camera example [shuffle independently](shuffle.png) for five seconds. The two cards then lock, slide together and start the run. The camera examples are game captures from Sunny Coast. The ride itself uses the selected car's saved styling, a random route, the current tier and a random tick of the ten-minute sky cycle. Reduced motion slows the shuffle and removes card wobble. Escape, Back or switching away during the draw cancels it.
+**Random Free Roam** draws from all five saved garage slots and the four cameras in scope 1.3. A car preview and a camera example [shuffle independently](shuffle.png) for five seconds with a short paper sound on each change. The two cards then lock, slide together and start the run. The camera examples are game captures from Sunny Coast. The ride itself uses the selected car's saved styling, a random route, the current tier and a random tick of the ten-minute sky cycle. Reduced motion slows the shuffle and removes card wobble. Escape, Back or switching away during the draw cancels it.
+
+Free Roam shows points, near misses and peak speed in the upper right. One forward metre earns one point and each near miss adds 50. The personal best is saved with the other Free Roam records. Press M during a drive or use the pause menu to toggle the rearview mirror. Hiding it also stops the rear camera from rendering.
 
 Free Roam records use the body that was actually driven. The original car slot, view and world clock survive a random drive. The normal Race and Free Roam flows still use the saved clock and camera.
 
@@ -60,7 +62,7 @@ High frame times at the 95th percentile ranged from 8.33 to 8.57 ms. Auto downsh
 
 ## Verification
 
-- [Simulation](../tests/simulation.gd) passed 1,078 checks. It covers all 25 map clears, a simulated hour of Free Roam with 199 impacts, day cycle boundaries, assists, save recovery, music bags, Nitrox and records. The collision cases include all 25 body pairs in four views with oncoming, following and reverse approaches, a crossing within one tick, a sideswipe and a protected encounter.
+- [Simulation](../tests/simulation.gd) passed 1,094 checks. It covers all 25 map clears, a simulated hour of Free Roam with 199 impacts, day cycle boundaries, assists, save recovery, music bags, Nitrox and records. The collision cases include all 25 body pairs in four views with oncoming, following and reverse approaches, a crossing within one tick, a sideswipe and a protected encounter.
 - [Night rendering](../tests/vehicle_matrix.gd) passed 60 body, tyre and camera combinations. It checked saved paint and tint, door selection, camera layers, steering and braking lights, and produced a frame for each combination. This automated check cannot certify visual quality at every angle.
 - The graphical verification covered route changes, four cameras, reduced motion, quality switching, keyboard and simulated touch input, garage editing, badge generation, import and save reload. It accelerates the race clock for results.
 - In 0.3.1 the [packaged Mac test](../tests/drive_smoke.gd) used an isolated profile. Cards locked at 5.009 seconds on Hatchback and Cockpit, with Orchard Hills at dusk. The test verified the selected drive and advancing clock. In a separate boosted Bonnet run a pickup stopped against an oncoming SUV at 4.868 m between centres. One crash started a 240-tick recovery followed by protected driving. In 0.3.0 the [throttle test](../tests/package_smoke.gd) measured 35 km/h and 42 km/h with Shift and W.

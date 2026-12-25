@@ -8,6 +8,7 @@ var gear
 var accent
 var top
 var spokes=[]
+var mirror_mount
 var finish
 var dash
 var dials=[]
@@ -40,7 +41,8 @@ func build(d):
 		C.line(self,a,b,0.072,leather,18)
 		C.line(self,a-Vector3(0.067*side,0,0),b-Vector3(0.067*side,0,0),0.011,obsidian)
 	S.box(self,Vector3(0,0.69,-1.1),Vector3(2.53,0.14,0.07),leather)
-	S.box(self,Vector3(0,0.59,-1.06),Vector3(0.06,0.21,0.064),obsidian)
+	mirror_mount=S.box(self,Vector3(0,0.59,-1.06),Vector3(0.06,0.21,0.064),obsidian)
+	mirror_mount.set_meta("keep",true)
 	# Padded dash and passenger trim use real geometry so light moves across the cabin.
 	C.loft(self,[[-0.82,1.79,-1.43,-0.68,0.18],[-0.55,1.77,-1.48,-0.71,0.17],[-0.474,1.73,-1.51,-0.78,0.15],[pos-0.006,1.65,-1.44,-1.01,0.14],[pos+0.014,1.59,-1.41,-1.21,0.08]],leather)
 	S.box(self,Vector3(0,-0.479,-0.76),Vector3(2.3,0.087,0.029),finish)
@@ -132,6 +134,7 @@ static func isolate(node):
 		isolate(obj)
 
 func drive(r):
+	mirror_mount.visible=r.opts.mirror
 	wheel.rotation.z=-r.steer*0.93
 	needles[0].rotation.z=2.25-absf(r.speed)*0.045
 	needles[1].rotation.z=1.8-absf(r.speed)*0.032-(0.41 if r.boost else 0.0)

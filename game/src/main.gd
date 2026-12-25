@@ -241,7 +241,6 @@ func make_hud(fresh):
 		add_child(vp)
 		world.driving(data.cars[active_slot],run,vp)
 	mirror.texture = world.mirror.get_texture()
-	world.mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	ui.panel(24,26,352,90,"#102c50ed",22)
 	ui.text(Run.MAPS[route],46,32,275,36,23,WHITE,0)
 	hud.time = ui.text("",46,66,318,33,19,"#a9f6ff",0)
@@ -250,7 +249,12 @@ func make_hud(fresh):
 	ui.button("",1088,25,74,70,change_view,NAVY,"camera")
 	ui.button("",998,25,74,70,honk,NAVY,"sound")
 	hud.light = ui.button("",908,25,74,70,lights,NAVY,"lamp")
-	hud.info = ui.text("",870,111,380,44,21,WHITE,2)
+	if run.roam:
+		ui.panel(948,110,304,87,"#102c50ed",20)
+		ui.text("SCORE",967,115,104,42,21,GOLD,0)
+		hud.score=ui.text("",1073,114,160,43,29,WHITE,2)
+		hud.stats=ui.text("",957,157,286,29,16,"#a9f6ff")
+	hud.info = ui.text("",870,200 if run.roam else 111,380,44,21,WHITE,2)
 	hud.info.add_theme_constant_override("outline_size",8)
 	hud.info.add_theme_color_override("font_outline_color",Color(NAVY))
 	hud.gauge=ui.panel(505,598,270,100,"#102c50ee",24,2)
@@ -284,6 +288,13 @@ func change_view():
 	speak(["Chase","Cockpit","Bonnet","Bumper"][drive_view])
 	hint_time = 100
 	profile.save()
+
+func toggle_mirror():
+	opts.mirror=not opts.mirror
+	run.opts.mirror=opts.mirror
+	sound.fx("tap")
+	profile.save()
+	if page=="pause": pause()
 
 func honk():
 	sound.horn(int(data.cars[active_slot].horn))
@@ -330,6 +341,9 @@ func _input(e):
 		get_viewport().set_input_as_handled()
 		back.call()
 		return
+	if page=="pause" and e.keycode==KEY_M:
+		toggle_mirror()
+		return
 	if page!="race":
 		if not get_viewport().gui_get_focus_owner() and ui.focus_first and e.keycode in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER]:
 			gamepad_focus = true
@@ -343,6 +357,7 @@ func _input(e):
 		KEY_L: lights()
 		KEY_H: honk()
 		KEY_V: change_view()
+		KEY_M: toggle_mirror()
 		KEY_ENTER: skip_repair()
 
 func _notification(what):
@@ -407,6 +422,9 @@ func update_hud(dt):
 	dash.boosting = r.boost
 	dash.queue_redraw()
 	hud.time.text = ("Free Roam    •    %d m"%r.path) if mode else "Level %d     %s / %s"%[tier+1,clock(r.active),clock(r.target)]
+	if r.roam:
+		hud.score.text=str(r.score())
+		hud.stats.text="Near misses %d  •  Top %d km/h"%[r.stats.passes,roundi(r.stats.peak)]
 	hud.line.visible = not mode
 	hud.line.size.x = maxf(1,308*r.active/float(r.target))
 	hud.gauge.size.y=54 if drive_view==1 else 100
@@ -429,6 +447,8 @@ func update_hud(dt):
 	hud.hint.text = "W / ↑   Go      A D / ← →   Steer      S / ↓   Back" if not tutorial[0] else ("A D / ← →   Steer     •     Shift + W   Boost" if not tutorial[1] else "Shift + W   Boost     •     H   Horn     •     V   View")
 	hud.hint.visible = opts.hints and not r.recovery and not r.start and (r.active<480 or not r.rolling)
 	hud.hint_back.visible = hud.hint.visible
+	hud.frame.visible=r.opts.mirror
+	hud.mirror.visible=r.opts.mirror
 	var width = 466 if r.speed<0 else 350
 	hud.mirror.size = Vector2(width,width*0.269)
 	hud.mirror.position.x = 640-width*0.5
@@ -444,7 +464,8 @@ func pause():
 	ui.button("Settings",656,279,378,76,settings,NAVY,"gear",29)
 	ui.button("Garage",245,389,378,76,confirm.bind(garage.open),TEAL,"car",29)
 	ui.button("Home",656,389,378,76,confirm.bind(home),NAVY,"back",29)
-	if mode: ui.button("Change route",456,497,368,74,confirm.bind(maps),BLUE,"map",26)
+	ui.button("M   Mirror   "+("ON" if opts.mirror else "OFF"),245 if mode else 451,497,378,74,toggle_mirror,TEAL,"",24)
+	if mode: ui.button("Change route",656,497,378,74,confirm.bind(maps),BLUE,"map",26)
 	ui.text("L   Lights     •     H   Horn     •     V   Camera     •     Space   Brake     •     Shift + W   Nitrox",35,611,1210,56,22)
 
 func resume():
@@ -556,7 +577,7 @@ func credits():
 	ui.panel(90,111,1100,543,NAVY)
 	var body = RichTextLabel.new()
 	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.4.1   /   Original procedural soundtrack   /   CC0 1.0\n\n"
+	body.text = "RaceItUp 0.4.2   /   Original procedural soundtrack   /   CC0 1.0\n\n"
 	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
 	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
 		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
@@ -588,10 +609,12 @@ func records():
 	ui.select("Drive",ids,record_index,157,144,953,func(i): record_index=i; records())
 	var labels = {"time":"Best finish","split":"First 500 m","passes":"Near misses","peak":"Top km/h","average":"Average km/h","metres":"Metres","clean":"Clean metres","hits":"Fewest bumps","nitro":"Boost time"}
 	var i = 0
-	for key in labels:
+	for metric in labels:
+		var free_score=metric=="time" and " · Free · " in ids[record_index]
+		var key="score" if free_score else metric
 		var x = 128+(i%3)*348
 		var y = 238+floori(i/3.0)*111
-		ui.text(labels[key],x,y,325,30,21,"#9cebf6")
+		ui.text("Best score" if free_score else labels[key],x,y,325,30,21,"#9cebf6")
 		var stats = record.get(key)
 		var value = "—"
 		if stats:

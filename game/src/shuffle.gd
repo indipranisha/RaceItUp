@@ -24,6 +24,7 @@ var rng=RandomNumberGenerator.new()
 var locked=false
 var began=0
 var next=0.0
+var interval=0.0
 var changes=0
 var sound
 var started=false
@@ -127,7 +128,10 @@ func shuffle_once():
 	deck[0].caption.text=Car.TYPES[int(cars[slot].model)]
 	deck[1].image.texture=shots[view]
 	deck[1].caption.text=VIEWS[view]
-	next=elapsed+(0.47 if reduced else 0.188+0.33*pow(elapsed/DURATION,3.0))
+	# Keep the five-second draw and slow gently as the cards settle.
+	interval=0.47 if reduced else 0.092+0.155*pow(elapsed/DURATION,3.0)
+	next=elapsed+interval
+	if not locked: sound.fx("shuffle")
 
 func _process(_dt):
 	if not started: return
@@ -147,7 +151,7 @@ func animate():
 		ready_label.text=Run.MAPS[route]+"     •     "+phase
 	line.size.x=maxf(1,558*minf(elapsed/DURATION,1.0))
 	var join=smoothstep(5.38,5.96,elapsed)
-	var pulse=0.0 if locked or reduced else sin(clampf((next-elapsed)/0.19,0,1)*PI)
+	var pulse=0.0 if locked or reduced else sin(clampf((next-elapsed)/interval,0,1)*PI)
 	for i in 2:
 		var card=deck[i].root
 		var sign_x=2*i-1

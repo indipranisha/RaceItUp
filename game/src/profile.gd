@@ -1,7 +1,7 @@
 extends RefCounted
 const Car = preload("car.gd")
 const Run = preload("run.gd")
-const DEFAULTS = {"cruise":false,"duration":0,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":90,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"speech":65,"view":0}
+const DEFAULTS = {"cruise":false,"duration":0,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":90,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
 var data = {"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
 const Paths=preload("install_paths.gd")
 var file:String

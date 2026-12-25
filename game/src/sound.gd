@@ -42,14 +42,22 @@ func sample(kind):
 	wav.mix_rate = 22050
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	var buf = PackedByteArray()
-	buf.resize(44100)
+	var frames=1984 if kind=="shuffle" else 22050
+	buf.resize(2*frames)
 	var last = 0.0
-	for i in 22050:
+	for i in frames:
 		var t = i/22050.0
 		var a = t*TAU*220
 		var y = sin(a)
 		match kind:
 			"motor": y = sin(a*0.25)*0.56+sin(a*0.5+0.7*sin(4*a))*0.31+sin(a*0.75)*0.12
+			"shuffle":
+				# A short filtered paper swish and two card edges flicking past.
+				var noise=seed_audio.randf_range(-1,1)
+				last=lerpf(last,noise,0.42)
+				var edge=maxf(t-0.026,0.0)
+				var flick=sin(TAU*1250*t)*exp(-t*180)+sin(TAU*865*edge)*exp(-edge*160)
+				y=(noise-last)*0.55*sin(PI*i/frames)*exp(-t*15)+flick*0.43
 			"wind","hit","tap","skid":
 				last = lerpf(last,seed_audio.randf_range(-1,1),0.22)
 				y = last
@@ -92,7 +100,7 @@ func setup(options,bag):
 	prefs = options
 	queue = bag
 	seed_audio.seed = 121
-	for kind in ["0","1","2","3","4","horn","hit","tap","surf","meadow","woods","town","snow"]: sample(kind)
+	for kind in ["0","1","2","3","4","horn","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
 	backing=play("reverse",1,-80)
 	load_motor=play("motor",1.1,-80)
 	ambience=play("surf",1,-80)
@@ -160,6 +168,7 @@ func fx(event):
 	match event:
 		"repair": play("2",2.25,-14)
 		"stop": play("tap",0.46,-11)
+		"shuffle": play("shuffle",seed_audio.randf_range(0.94,1.09),-12)
 		"stamp": play("1",2.75,-12)
 		"level": play("3",3.0,-11)
 		"hit": play("hit",0.95,-6)

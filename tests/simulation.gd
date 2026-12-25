@@ -135,7 +135,26 @@ func test_contacts():
 		ticks(r,60,false)
 		check(r.world==(clock+60)%36000,"clock phase boundary")
 
+func test_free_roam():
+	var r=Run.new(Profile.DEFAULTS,4,0,true,0,123)
+	var numbers=[]
+	for t in r.traffic:
+		check(t.number>=100000 and t.number<=999999 and not numbers.has(t.number),"unique six-digit plate")
+		numbers.append(t.number)
+		check(t.city in Run.CITIES,"traffic city")
+	r.recycle(r.traffic[0])
+	check(not numbers.has(r.traffic[0].number),"replacement gets a new plate")
+	r.traffic.clear()
+	r.start=0
+	r.path=23.75
+	r.stats.passes=2
+	check(r.score()==123 and r.result().score==123,"distance and near-miss points")
+	ticks(r,90,false,true)
+	check(r.score()==123,"reversing earns no points")
+	check(not test_run().result().has("score"),"timed race keeps finish metric")
+
 func _initialize():
+	test_free_roam()
 	test_contacts()
 	test_scaling()
 	var r = test_run()

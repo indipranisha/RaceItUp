@@ -398,7 +398,7 @@ func driving(d,run,viewport):
 
 func draw_race(r,view,dt):
 	if quality.sample(dt): set_quality()
-	mirror.render_target_update_mode=SubViewport.UPDATE_ALWAYS if quality.mirror_tick(dt) else SubViewport.UPDATE_DISABLED
+	mirror.render_target_update_mode=SubViewport.UPDATE_ALWAYS if r.opts.mirror and quality.mirror_tick(dt) else SubViewport.UPDATE_DISABLED
 	# Interpolate between collision-checked poses. Never predict through a bumper.
 	var fraction=Engine.get_physics_interpolation_fraction() if dt>0 and not r.recovery and not r.start and not r.finished else 1.0
 	var pos=lerpf(r.prev_distance,r.distance,fraction)
@@ -420,6 +420,7 @@ func draw_race(r,view,dt):
 	for i in others.size():
 		var t = r.traffic[i]
 		var n = others[i]
+		if n.plate_number!=t.number: n.set_plate(t)
 		var offset=lerpf(t.get("old_d",t.d),t.d,fraction)
 		n.position = road_at(last+offset)+Vector3(lerpf(t.get("old_x",t.x),t.x,fraction),0.018,0)
 		n.look_at(n.position+tangent(last+offset)*(1 if t.v>=0 else -1))
