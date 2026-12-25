@@ -2,7 +2,7 @@ extends Node
 # Only the signed version and a platform-specific hash are supplied remotely.
 # Neither arbitrary URLs nor installation commands come from the network.
 const Paths=preload("install_paths.gd")
-const RELEASES="https://github.com/indipranisha/Ray-Setup/releases/"
+const RELEASES="https://github.com/indipranisha/RaceItUp/releases/"
 const FEED=RELEASES+"latest/download/RaceItUp-update.json"
 const PACKAGES={"macOS":"RaceItUp-macOS.zip","Windows":"RaceItUp-Setup.exe","Linux":"RaceItUp-Linux-x86_64.tar.gz"}
 const LIMIT=1073741824

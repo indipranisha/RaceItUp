@@ -1,10 +1,14 @@
-# RaceItUp 0.4.0 development report
+# RaceItUp 0.4.1 development report
 
 This local playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The new home shortcut and collision fix are implemented. The table at the end covers outstanding release work.
 
+## Repository rename
+
+Version 0.4.1 points the in-game updater, installation instructions and release links to [indipranisha/RaceItUp](https://github.com/indipranisha/RaceItUp). Install it over 0.4.0 with **Update** on the home screen. The installation directory and saved data format are unchanged.
+
 ## Updates and trackside posters
 
-The [public repository](https://github.com/indipranisha/Ray-Setup) contains the game, assets, installers’ source and release tools. The [release page](https://github.com/indipranisha/Ray-Setup/releases/latest) hosts binaries. The home screen checks a signed update description, offers a download with confirmation and restarts at Home. Profile files now live inside the installation. The previous Godot save and backup are migration inputs only.
+The [public repository](https://github.com/indipranisha/RaceItUp) contains the game, assets, installers’ source and release tools. The [release page](https://github.com/indipranisha/RaceItUp/releases/latest) hosts binaries. The home screen checks a signed update description, offers a download with confirmation and restarts at Home. Profile files now live inside the installation. The previous Godot save and backup are migration inputs only.
 
 ![Update available in a simulated older client](update-available.png)
 

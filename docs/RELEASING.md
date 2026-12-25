@@ -1,4 +1,4 @@
-# Ray Setup release guide
+# RaceItUp release guide
 
 RaceItUp checks the latest stable GitHub release for a small signed file named `RaceItUp-update.json`. The [updater](../game/src/updater.gd) only accepts a numeric, newer major.minor.patch version and the filename compiled for the current OS. It downloads that version's asset only after confirmation. The signed description supplies its expected length and SHA-256. The embedded public key verifies the signature. A changed package or description fails validation.
 
@@ -11,7 +11,7 @@ RaceItUp checks the latest stable GitHub release for a small signed file named `
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.4.0
+version=0.4.1
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

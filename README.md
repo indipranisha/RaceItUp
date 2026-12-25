@@ -1,6 +1,6 @@
-# RaceItUp · Ray Setup
+# RaceItUp
 
-**0.4.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.4.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
@@ -8,15 +8,15 @@ Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the count
 
 ## Download and install
 
-Use the [latest public release](https://github.com/indipranisha/Ray-Setup/releases/latest). The packages include the game engine, sounds, models and textures. Playing is offline. The update check contacts GitHub. No account is needed to play.
+Use the [latest public release](https://github.com/indipranisha/RaceItUp/releases/latest). The packages include the game engine, sounds, models and textures. Playing is offline. The update check contacts GitHub. No account is needed to play.
 
 | Computer | Download | Start the game |
 | --- | --- | --- |
-| Windows x64 | [RaceItUp-Setup.exe](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-Setup.exe) | Run Setup, then use Start → RaceItUp |
-| Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
-| Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
+| Windows x64 | [RaceItUp-Setup.exe](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Setup.exe) | Run Setup, then use Start → RaceItUp |
+| Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
+| Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
 
-The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. The Windows and Linux packages still need testing on those operating systems. The Windows installer is unsigned. The Mac app has a local ad hoc signature and is not notarized. Check [SHA256SUMS](https://github.com/indipranisha/Ray-Setup/releases/latest/download/SHA256SUMS) before opening a download. Stop if the hash differs or your computer reports that the file is damaged.
+The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. The Windows and Linux packages still need testing on those operating systems. The Windows installer is unsigned. The Mac app has a local ad hoc signature and is not notarized. Check [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS) before opening a download. Stop if the hash differs or your computer reports that the file is damaged.
 
 ### Windows
 
@@ -144,8 +144,8 @@ Every player vehicle and traffic car displays the supplied Progressive Prateek l
 Install Git and clone this public repository. The first setup downloads a pinned Godot editor and, when building, its export templates. The scripts check them against [SHA512SUMS](scripts/SHA512SUMS). Allow several GB of free space.
 
 ```sh
-git clone https://github.com/indipranisha/Ray-Setup.git
-cd Ray-Setup
+git clone https://github.com/indipranisha/RaceItUp.git
+cd RaceItUp
 ```
 
 **macOS and Linux** require Bash, curl, unzip, awk and shasum or sha512sum. Run one of these commands from the checkout.
@@ -167,7 +167,7 @@ cd Ray-Setup
 .\scripts\setup.ps1 install
 ```
 
-Open `game/project.godot` in Godot 4.4.1 to edit the project. See [release packaging](docs/RELEASING.md) for creating packages, verifying them and signing an update feed. Build artifacts are attached to [GitHub Releases](https://github.com/indipranisha/Ray-Setup/releases).
+Open `game/project.godot` in Godot 4.4.1 to edit the project. See [release packaging](docs/RELEASING.md) for creating packages, verifying them and signing an update feed. Build artifacts are attached to [GitHub Releases](https://github.com/indipranisha/RaceItUp/releases).
 
 
 ## Performance checks

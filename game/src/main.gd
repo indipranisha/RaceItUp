@@ -556,7 +556,7 @@ func credits():
 	ui.panel(90,111,1100,543,NAVY)
 	var body = RichTextLabel.new()
 	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.4.0   /   Original procedural soundtrack   /   CC0 1.0\n\n"
+	body.text = "RaceItUp 0.4.1   /   Original procedural soundtrack   /   CC0 1.0\n\n"
 	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
 	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
 		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
