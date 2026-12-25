@@ -1,0 +1,320 @@
+extends RefCounted
+# The simulation uses fixed 60 Hz ticks. Rendering, menus and audio never advance it.
+const Spec=preload("vehicle_spec.gd")
+var model=0
+var random_drive=false
+var prev_distance=0.0
+var prev_x=-5.25
+const HZ = 60
+const DT = 1.0 / HZ
+const DURATIONS = [120,150,180,240,300]
+const CAPS = [35,45,55,65,75]
+const CRUISE = [25,30,40,45,55]
+const LANES = [-5.25,-1.75,1.75,5.25]
+const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass"]
+const LEVELS = ["First drive","Explorer","Cruiser","Racer","Champion"]
+var opts: Dictionary
+var level: int
+var route: int
+var target: int
+var roam: bool
+var start = 180
+var elapsed = 0
+var active = 0
+var world = 0
+var shield = 0
+var recovery = 0
+var hidden = false
+var finished = false
+var base = 0.0
+var speed = 0.0
+var direction = 0.0
+var x = -5.25
+var distance = 0.0
+var path = 0.0
+var rolling = false
+var last_safe = -5.25
+var cruising = false
+var boost = false
+var locked = false
+var braking = false
+var fuel = 6000 # 60 units per percentage point avoids rounding at 60 Hz.
+var lamps = false
+var traffic = []
+var rng = RandomNumberGenerator.new()
+var weave_at = 600
+var throttle = false
+var hard_brake = false
+var previous_base = 0.0
+const PREVIEW=[6.0,5.0,4.0,3.5,3.0]
+var stats = {"peak":0.0,"split":0,"passes":0,"hits":0,"clean":0.0,"nitro":0}
+var clean = 0.0
+var steer = 0.0
+var events = []
+
+func _init(settings: Dictionary, tier:int, place:int, endless:bool, clock:int, seed_value:int,car_model:int=0):
+	model=car_model
+	opts = settings.duplicate()
+	level = tier
+	route = place
+	roam = endless
+	world = clock
+	lamps = opts.auto_lights and (world < 45*HZ or world >= 345*HZ)
+	target = int(opts.duration if opts.duration else DURATIONS[level])*HZ
+	cruising = opts.cruise
+	rng.seed = seed_value
+	for i in range(2+level):
+		var lane = [2,1,3,0][i%4]
+		var d = [115.0,64.0,149.0,102.0,-66.0,-112.0][i]
+		traffic.append({"model":(i+1)%5,"d":d,"x":LANES[lane],"lane":lane,"v":0.0,"pass":false,"turn":0,"to":lane,"back":false,"gap":100.0})
+		set_speed(traffic[-1])
+
+func set_speed(t):
+	var v = CAPS[level] / 3.6
+	t.v = v * (rng.randf_range(0.55,0.90) if t.lane<2 else -rng.randf_range(0.54,0.88))
+
+func crash():
+	if shield or recovery or finished: return
+	recovery = 240
+	hidden = false
+	locked = true
+	stats.hits += 1
+	clean = 0.0
+	freeze_vehicle()
+	events.append("hit")
+
+func freeze_vehicle():
+	throttle=false
+	hard_brake=false
+	speed = 0
+	base = 0
+	boost = false
+	steer = 0
+	direction = 0
+	braking = false
+
+func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
+	if finished: return
+	prev_x=x
+	prev_distance=distance
+	if start:
+		start -= 1
+		if start%60 == 0: events.append("go" if not start else "tick")
+		return
+	elapsed += 1
+	if recovery:
+		if recovery==180: events.append("repair")
+		recovery -= 1
+		if recovery == 120:
+			x = last_safe
+			for t in traffic:
+				if abs(t.d)<48:
+					recycle(t)
+		if recovery<=120 and recovery%60==0:
+			events.append("go" if not recovery else "tick")
+		if not recovery:
+			shield = 300
+			cruising = opts.cruise
+		return
+	world = (world+1)%36000
+	if opts.auto_lights and world in [2700,20700]: lamps = world==20700
+	var cap = minf(CAPS[level],opts.limit)
+	throttle=forward
+	if brake and not hard_brake and absf(speed)>10: events.append("stop")
+	hard_brake=brake
+	if forward: cruising = opts.cruise
+	if backward: cruising = false
+	braking = brake or (forward and backward) or (backward and base>0) or (forward and base<0)
+	var desired = 0.0
+	if not brake and not (forward and backward):
+		if forward: desired = cap
+		elif backward: desired = -8
+		elif cruising: desired = minf(cap,CRUISE[level])
+	var safe = false
+	if (level<2 or opts.assist or opts.get("slow",false)) and desired>0:
+		for t in traffic:
+			if t.v>0 and t.d>0 and t.d<maxf(16.0,(speed/3.6-t.v)*2.8+10) and abs(t.x-x)<2.2:
+				desired = minf(desired,maxf(0,t.get("velocity",t.v)*3.6+(t.d-10)*2))
+				safe = true
+	# A quicker launch on the two introductory tiers keeps short taps responsive.
+	var acceleration = [30,27,24,22,20][level]
+	var rate = 56 if brake else (32 if braking or safe or base<0 else (acceleration if desired else 10))
+	if base*desired<0: desired = 0
+	previous_base=base
+	base = move_toward(base,desired,rate*DT)
+	if not shift or not forward: locked = false
+	elif braking or safe or backward: locked = true
+	boost = forward and shift and not locked and base>0 and fuel>0
+	speed = minf(base*(1.2 if boost else 1.0),opts.limit)
+	if boost:
+		fuel = maxi(0,fuel-20)
+		stats.nitro += 1
+		if not fuel: locked = true
+	elif speed>0 and fuel<6000 and not braking:
+		fuel = mini(6000,fuel+5)
+		if fuel==6000: events.append("full")
+	var dz = speed*DT/3.6
+	distance += dz
+	if dz>0:
+		active += 1
+		path += dz
+		clean += dz
+		stats.clean = maxf(stats.clean,clean)
+		stats.peak = maxf(stats.peak,speed)
+		if not stats.split and distance>=500: stats.split = elapsed
+		rolling = true
+	if not roam and active >= target:
+		finished = true
+		events.append("finish")
+		return
+	steer = move_toward(steer,turn,DT*10.0)
+	direction = steer*clampf(speed/14.0,-0.7,1.0)
+	var dx = direction*(3.9+absf(speed)*0.028)*DT
+	if absf(x)<0.45: dx *= 0.65
+	x += dx
+	if not turn and absf(speed)>1 and (opts.assist or level<4):
+		var nearest = LANES[clampi(floori((x+7)/3.5),0,3)]
+		x = move_toward(x,nearest,DT*(1.3 if opts.assist else 1.1-level*0.24))
+	if absf(x)>7.25 and absf(speed)>22 and turn*x>0:
+		crash()
+	x = clampf(x,-7.25,7.25)
+	update_traffic(dz)
+	if not recovery and x<0 and absf(x)<6.1:
+		last_safe = LANES[0 if x< -3.5 else 1]
+	if shield: shield -= 1
+
+func recycle(t):
+	var lane = rng.randi_range(0,3)
+	var d = rng.randf_range(171,187)
+	if lane<2 and speed<12: d = -d
+	# Keep reserve space behind any projected conflict instead of stacking vehicles.
+	for attempt in 8:
+		var blocked=false
+		for other in traffic:
+			if is_same(other,t) or (other.lane<2)!=(lane<2): continue
+			if absf(other.d-d)<37.0: blocked=true
+		if not blocked: break
+		d+=signf(d)*39.0
+	t.d = d
+	t.old_d=d
+	t.old_x=LANES[lane]
+	t.lane = lane
+	t.x = LANES[lane]
+	t.turn = 0
+	t.to = lane
+	t.pass = false
+	t.gap = 100
+	set_speed(t)
+	t.velocity=t.v
+
+func open_lane(t):
+	var closing=maxf(0.0,CAPS[level]*1.2/3.6-t.v)
+	var preview=PREVIEW[level]
+	if t.d<maxf(38,closing*preview): return false
+	# Extra sight distance at the tops of hills on the climbing routes.
+	if route in [1,2,4] and sin((distance+t.d*0.5)/48.0)>0.48: return false
+	for other in traffic:
+		if is_same(other,t): continue
+		if other.turn: return false
+		if (other.lane<2)!=(t.lane<2): continue
+		var initial=other.d-t.d
+		var final=initial+(other.get("velocity",other.v)-t.v)*5.0
+		if initial*final<=0 or minf(absf(initial),absf(final))<30: return false
+	return true
+
+func indicator(t):
+	if not t.turn: return 0
+	var returning=t.back and t.turn<150
+	var blink=t.turn%30>=15
+	if not blink: return 0
+	return signi(t.to-t.lane)*(-1 if returning else 1)*int(signf(t.v))
+
+func update_traffic(dz):
+	for t in traffic:
+		t.old_d=t.d
+		t.old_x=t.x
+		# Same-direction cars leave a gap behind slow or stationary players.
+		var velocity = t.v
+		if t.v>0 and t.d<0 and t.d> -25 and absf(t.x-x)<2.15:
+			velocity = minf(velocity,maxf(0,speed/3.6+(-t.d-8)*0.6))
+		for ahead in traffic:
+			if ahead!=t and signf(ahead.v)==signf(t.v) and absf(ahead.x-t.x)<2.3:
+				var lead = (ahead.d-t.d)*signf(t.v)
+				if lead>0 and lead<18: velocity = signf(t.v)*minf(absf(velocity),maxf(0,(lead-6)*1.5))
+		t.velocity=velocity
+		t.d += velocity*DT-dz
+		if (t.d>242 and velocity>speed/3.6) or t.d < -159 and (t.v<0 or speed>t.v*3.6):
+			recycle(t)
+			continue
+		if level>0 and opts.weave and elapsed>=weave_at and t.d>70 and t.d<151 and open_lane(t):
+			t.turn = 300
+			t.to = t.lane ^ 1
+			t.back = level>1
+			weave_at = elapsed+[0,24,45,30,20][level]*HZ
+		if t.turn:
+			t.turn -= 1
+			if t.turn >= 240 and not open_lane(t):
+				t.turn = 0
+				t.to = t.lane
+			if t.turn<240:
+				var a = smoothstep(0,90,240-t.turn)
+				if t.back: a -= smoothstep(0,90,90-t.turn)
+				t.x = lerpf(LANES[t.lane],LANES[t.to],a)
+				if not t.turn and not t.back: t.lane = t.to
+				if not t.back and t.turn==150:
+					t.lane=t.to
+					t.turn=0
+	resolve_contacts(dz)
+
+func resolve_contacts(dz):
+	var best=2.0
+	var forward=Spec.heading(distance,route).rotated(-direction*Spec.STEER_YAW)
+	var passes=[]
+	for t in traffic:
+		var id=int(t.get("model",0))
+		var span=Spec.LENGTH[model]+Spec.LENGTH[id]
+		if minf(t.d,t.old_d)<=span+1.5 and maxf(t.d,t.old_d)>=-span-1.5:
+			var old=Vector2(t.old_x-prev_x+Spec.curve(prev_distance+t.old_d,route)-Spec.curve(prev_distance,route),t.old_d)
+			var now=Vector2(t.x-x+Spec.curve(distance+t.d,route)-Spec.curve(distance,route),t.d)
+			var axis=Spec.heading(distance+t.d,route)
+			var impact=Spec.sweep(old,now,forward,axis,model,id)
+			if impact>=0:
+				t.pass=true
+				if shield:
+					# Protection stays non-damaging without letting the camera enter a car.
+					recycle(t)
+					continue
+				best=minf(best,impact)
+			if absf(now.dot(axis))<=span:
+				var gap=absf(now.dot(axis.orthogonal()))-Spec.WIDTH[model]-Spec.WIDTH[id]
+				t.gap=minf(t.gap,gap)
+				if shield or speed<=0: t.pass=true
+		if t.d< -span-1.5 and not t.pass:
+			if t.gap>=0 and t.gap<=0.75 and speed>0 and not shield:
+				passes.append(t)
+			t.pass=true
+	if best<=1.0:
+		# Freeze all vehicles at first contact, even at a high relative speed.
+		var fraction=maxf(0.0,best-0.001)
+		distance=lerpf(prev_distance,distance,fraction)
+		x=lerpf(prev_x,x,fraction)
+		if dz>0:
+			var unused=dz*(1.0-fraction)
+			path-=unused
+			if stats.clean==clean: stats.clean-=unused
+			if stats.split==elapsed and distance<500: stats.split=0
+		for t in traffic:
+			t.d=lerpf(t.old_d,t.d,fraction)
+			t.x=lerpf(t.old_x,t.x,fraction)
+		crash()
+		return
+	for passed in passes:
+		stats.passes+=1
+		events.append("pass")
+
+func result():
+	var r = stats.duplicate()
+	r.time = elapsed if not roam else 0
+	r.metres = path
+	r.average = path*216.0/maxi(1,active)
+	return r

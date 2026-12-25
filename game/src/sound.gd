@@ -1,0 +1,197 @@
+extends Node
+# Original editable procedural score and synthesizer, CC0-1.0. No samples.
+const SONGS = [
+	["Pier Parade",104,0,[0,4,2,5,4,1,3,2]],["Apple Skip",110,2,[4,3,1,2,0,5,2,3]],
+	["Glider",92,5,[0,2,6,5,3,5,2,4]],["Little Sail",112,7,[1,3,4,1,2,3,0,2]],
+	["Paint Pots",114,0,[0,0,4,3,5,3,1,3]],["Hopping Hills",108,4,[3,2,0,4,2,3,1,5]],
+	["Pocket Drum",98,7,[5,3,4,0,3,2,1,4]],["Lime Twist",115,2,[0,3,0,5,1,2,1,4]],
+	["Blue Kite",101,5,[2,4,3,6,3,4,1,0]],["Loop Lights",107,7,[1,0,5,3,2,1,4,3]],
+	["Puddle Pop",113,3,[4,1,2,5,3,2,0,4]],["Radar",96,0,[2,5,3,0,2,4,1,5]],
+	["Tiny Keys",95,4,[0,3,2,4,1,5,4,0]],["Cloud Train",88,2,[4,2,5,3,0,2,6,3]],
+	["Meadow Waltz",92,0,[2,1,0,2,3,6,4,5]],["Cable Cars",99,7,[1,3,2,4,6,5,0,3]],
+	["Warm Glow",86,5,[3,4,1,5,3,2,4,0]],["Lanterns",89,3,[5,2,3,0,4,3,1,2]],
+	["Star Ferry",91,0,[0,5,4,2,6,2,4,1]],["Sleepy Bay",85,7,[2,0,3,5,4,3,0,1]]
+]
+var prefs
+var queue
+var bank = {}
+var engine
+var rush
+var skid
+var road_noise
+var brake_noise
+var old_mute = false
+var track = -1
+var beat = 0
+var remaining = 0.0
+var paused = false
+var vehicle=0
+var load_motor
+var backing
+var ambience
+var changing=false
+var fading_track=-1
+var fading_beat=0
+var fading_wait=0.0
+var blend=3.0
+var seed_audio = RandomNumberGenerator.new()
+
+func sample(kind):
+	if bank.has(kind): return bank[kind]
+	var wav = AudioStreamWAV.new()
+	wav.mix_rate = 22050
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	var buf = PackedByteArray()
+	buf.resize(44100)
+	var last = 0.0
+	for i in 22050:
+		var t = i/22050.0
+		var a = t*TAU*220
+		var y = sin(a)
+		match kind:
+			"motor": y = sin(a*0.25)*0.56+sin(a*0.5+0.7*sin(4*a))*0.31+sin(a*0.75)*0.12
+			"wind","hit","tap","skid":
+				last = lerpf(last,seed_audio.randf_range(-1,1),0.22)
+				y = last
+				if kind=="skid": y += 0.26*sin(4*a+sin(0.05*a)*1.5)
+				if kind=="hit": y = (y+0.53*sin(a*0.42/(1+t*2)))*exp(-t*7)
+				if kind=="tap": y *= exp(-t*53)
+			"reverse": y=sin(a*0.75+0.17*sin(0.05*a))+0.1*sin(a*2)
+			"surf","meadow","woods","town","snow":
+				var idx=["surf","meadow","woods","town","snow"].find(kind)
+				last=lerpf(last,seed_audio.randf_range(-1.0,1.0),[0.18,0.08,0.11,0.05,0.035][idx])
+				y=last*0.86
+				if idx==1: y+=sin(a*12)*pow(maxf(0.0,sin(TAU*12*t)),4.0)*0.045
+				if idx==2: y+=sin(a*1.75+sin(t*TAU)*4.0)*pow(maxf(0.0,sin(TAU*t)),3.0)*0.1
+				if idx==3: y+=sin(a*0.5)*0.08
+				if idx==4: y+=sin(a*1.0+sin(TAU*t)*10.0)*0.035
+			"horn": y = (y+sin(a*1.25)*0.37+sin(a*2)*0.21)*minf(t*35,1)*clampf((0.45-t)*12,0,1)*0.6
+			_:
+				var harmonics = [0.25,0.5,0.12,0.33,0.08][int(kind)]
+				y = (y*0.66+harmonics*sin(a*2+sin(a*3)*0.24))*minf(t*70,1)*exp(-(8.0-int(kind))*t)*(1-t)
+		buf.encode_s16(i*2,int(clampf(y,-1,1)*32000))
+	wav.data = buf
+	if kind in ["motor","wind","skid","reverse","surf","meadow","woods","town","snow"]:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_end = 22050
+	bank[kind] = wav
+	return wav
+
+func play(kind,pitch,db,music=false):
+	if prefs.mute and not kind in ["motor","wind","skid","reverse","surf","meadow","woods","town","snow"]: return
+	var n = AudioStreamPlayer.new()
+	add_child(n)
+	n.stream = sample(kind)
+	n.pitch_scale = pitch
+	n.volume_db = db+linear_to_db(maxf(0.0001,(prefs.music if music else prefs.sound)/100.0))
+	n.finished.connect(n.queue_free)
+	n.play()
+	return n
+
+func setup(options,bag):
+	prefs = options
+	queue = bag
+	seed_audio.seed = 121
+	for kind in ["0","1","2","3","4","horn","hit","tap","surf","meadow","woods","town","snow"]: sample(kind)
+	backing=play("reverse",1,-80)
+	load_motor=play("motor",1.1,-80)
+	ambience=play("surf",1,-80)
+	engine = play("motor",1,-80)
+	rush = play("wind",1,-80)
+	skid = play("skid",1,-80)
+	road_noise = play("wind",0.53,-80)
+	brake_noise = play("wind",1.7,-80)
+	skip()
+
+func skip():
+	if track>=0:
+		fading_track=track
+		fading_beat=beat
+		fading_wait=remaining
+		blend=0.0
+	if queue.is_empty():
+		for i in SONGS.size(): queue.append(i)
+		queue.shuffle()
+		if queue.back()==track: queue.reverse()
+	track = int(queue.pop_back())
+	beat = 0
+	remaining = 0
+
+func _process(dt):
+	if old_mute!=prefs.mute:
+		AudioServer.set_bus_mute(0,prefs.mute)
+		old_mute=prefs.mute
+	if paused or prefs.mute or not prefs.music: return
+	blend=minf(3.0,blend+dt)
+	if blend<3.0 and fading_track>=0:
+		fading_wait-=dt
+		if fading_wait<=0:
+			fading_wait+=30.0/SONGS[fading_track][1]
+			note(fading_track,fading_beat,cos(blend*PI/6.0))
+			fading_beat+=1
+	remaining-=dt
+	if remaining>0: return
+	remaining+=30.0/SONGS[track][1]
+	note(track,beat,sin(blend*PI/6.0))
+	beat+=1
+	if beat>=480: skip()
+
+func note(track_id,beat_id,gain):
+	var song=SONGS[track_id]
+	var bar = int(beat_id/8.0)
+	var step = beat_id%8
+	var chord = [[0,3,5,4],[0,5,1,4],[3,0,4,5],[0,2,3,1]][track_id%4][bar%4]
+	var degree = (song[3][step]+chord+(2 if bar%8==7 else 0))%10
+	var semis = [0,2,4,5,7,9,11,12,14,16]
+	var kind = str(int(track_id/4.0))
+	var db = linear_to_db(maxf(gain,0.001))
+	if step%2==0 or (step+bar+track_id)%3==0:
+		play(kind,pow(2,(song[2]+semis[degree])/12.0),-15+db,true)
+	if step%4==0: play("4",pow(2,(song[2]+semis[chord]-12)/12.0),-14+db,true)
+	if step in [2,6]: play("tap",0.7,-19+db,true)
+
+func horn(id):
+	play("horn",[1.9,2.2,1.27,3.2,0.95][id],-11)
+	if id==1:
+		await get_tree().create_timer(0.18).timeout
+		play("horn",2.6,-13)
+
+func fx(event):
+	match event:
+		"repair": play("2",2.25,-14)
+		"stop": play("tap",0.46,-11)
+		"stamp": play("1",2.75,-12)
+		"level": play("3",3.0,-11)
+		"hit": play("hit",0.95,-6)
+		"go","finish": play("0",3.0,-8)
+		"tick": play("2",1.5,-10)
+		"pass","full": play("3",4.0,-14)
+		_: play("tap",1.65,-8)
+
+func drive(r):
+	var db = -80.0 if prefs.mute or not r or r.recovery or r.start or paused else linear_to_db(maxf(0.001,prefs.sound/100.0))
+	load_motor.volume_db=db-28 if r and r.throttle and r.speed>0 and not r.braking else -80
+	backing.volume_db=db-35 if r and r.speed<0 else -80
+	ambience.volume_db=-80
+	engine.volume_db = db-22
+	road_noise.volume_db = db-36
+	brake_noise.volume_db = db-22 if r and r.braking and absf(r.speed)>0 else -80
+	rush.volume_db = db-18 if r and r.boost else -80
+	if not r:
+		skid.volume_db=-80
+		return
+	var bed=bank[["surf","meadow","woods","town","snow"][r.route]]
+	if ambience.stream!=bed:
+		ambience.stream=bed
+		ambience.play()
+	var time=r.world/60.0
+	var dusk=1-smoothstep(0,90,time)+smoothstep(300,390,time)
+	ambience.volume_db=db-29.0+(dusk*6 if r.route in [1,2] else -dusk*4)
+	ambience.pitch_scale=0.94+0.08*sin(time*TAU/10)
+	load_motor.pitch_scale=1.31+absf(r.speed)*0.026
+	skid.volume_db=move_toward(skid.volume_db,-80.0,get_process_delta_time()*210) if db> -70 else -80
+	road_noise.pitch_scale = [0.43,0.55,0.62,0.72,0.85][r.route]+absf(r.speed)*0.005
+	engine.pitch_scale = 1.65 if r.speed<0 else [0.92,0.78,0.71,0.89,0.65][vehicle]+absf(r.speed)*0.026
+	if r.speed>0.6*r.CAPS[r.level] and (r.braking or abs(r.steer)>0.8):
+		skid.volume_db = db-22
+		skid.pitch_scale = 0.86 if r.braking else 1.23

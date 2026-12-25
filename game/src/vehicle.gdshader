@@ -1,0 +1,150 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D brand_logo : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+uniform sampler2D original : source_color,filter_linear_mipmap_anisotropic;
+uniform sampler2D details : hint_normal,filter_linear_mipmap;
+uniform sampler2D orm : filter_linear_mipmap;
+uniform sampler2D artwork : source_color,filter_linear,repeat_disable;
+uniform vec3 center;
+uniform vec3 extent;
+uniform vec3 metres;
+uniform vec3 axle;
+uniform vec3 doors;
+uniform vec4 paint[14];
+uniform vec3 tint;
+uniform float tint_strength;
+uniform float finish;
+uniform int model;
+uniform int selected;
+uniform int signal;
+uniform bool stripes;
+uniform bool player;
+uniform bool lights;
+uniform bool brake;
+uniform bool reverse_lights;
+uniform bool bonnet_view;
+varying vec3 pos;
+varying vec3 direction;
+void vertex(){
+	pos=(VERTEX-center)/extent*vec3(-1.,0.5,-1.)+vec3(0.,0.5,0.);
+	direction=NORMAL*vec3(-1.,1.,-1.);
+}
+vec4 stamp(int part,vec2 p){
+	p.y=-p.y;
+	vec2 tile=vec2(float(part%4),float(part/4));
+	return texture(artwork,(tile+clamp(p+0.5,0.004,0.996))*0.25)*step(max(abs(p.x),abs(p.y)),0.499);
+}
+void fragment(){
+	float x=abs(pos.x);
+	float z=pos.z;
+	float y=pos.y;
+	vec3 dir=abs(direction);
+	if(bonnet_view && (z>doors.x+0.03 || y<0.39 || x>0.991)) discard;
+	vec3 rgb=texture(original,UV).rgb;
+	vec3 pack=texture(orm,UV).rgb;
+	float brightness=max(max(rgb.r,rgb.b),rgb.g);
+	float blue=(rgb.b-rgb.r)/max(0.04,brightness);
+	float colored=smoothstep(0.125,0.36,blue)*smoothstep(0.018,0.084,brightness);
+	float tire=length(vec2((z-(z<0.?axle.x:axle.y))*metres.z,y*metres.y-axle.z));
+	if(player && x>0.51 && tire<axle.z*1.025 && colored<0.44) discard;
+	bool side=dir.x>dir.z && dir.x>dir.y*0.66;
+	bool rear=z>0.0;
+	float belt=model==2?0.681:(model==4?0.589:0.62);
+	bool window=y>belt && y<0.947 && x<0.953 && z>doors.x-0.125 && z<doors.z+0.31 && colored<0.31 && brightness<0.49;
+	int part=0;
+	vec2 point=vec2(2.);
+	if(side){
+		int hand=pos.x>0.0?1:0;
+		bool front=z<doors.y;
+		float w=front?doors.y-doors.x:doors.z-doors.y;
+		float mid=front?doors.x+0.5*w:doors.y+0.5*w;
+		if(z>doors.x && z<doors.z && tire>axle.z*1.11){
+			part=(front?1:3)+hand;
+			point=vec2(-sign(pos.x)*(z-mid)*metres.z,(y-0.405)*metres.y)/min(w*metres.z,metres.y*0.385);
+		} else if(y<belt+0.055){
+			part=(rear?7:5)+hand;
+			point=vec2(-sign(pos.x)*(z-(rear?axle.y:axle.x))*metres.z,(y-belt+0.061)*metres.y)/0.238;
+		}
+	}
+	if(dir.y>0.53 && y>0.89){
+		part=12;
+		point=vec2(pos.x*metres.x,(z-0.075)*metres.z)/1.12;
+	} else if(dir.y>0.44 && z<doors.x-0.04 && y>0.36){
+		part=11;
+		point=vec2(pos.x*metres.x,(z-(doors.x-1.)*0.5)*metres.z)/0.73;
+	} else if(abs(z)>0.795 && y<(rear && model==2?0.435:0.362)){
+		part=rear?10:9;
+		// Keep the centre of the bumper clear for the permanent plate.
+		float sticker_y=rear?(model==2?0.391:(model==1?0.327:0.289)):0.251;
+		point=vec2(sign(z)*pos.x*metres.x-(rear?0.565:0.0),(y-sticker_y)*metres.y)/(rear?0.194:0.255);
+	} else if(z>0.67 && dir.z>dir.x && y<0.71){
+		part=13;
+		point=vec2((pos.x-0.41)*metres.x,(y-0.412)*metres.y)/0.267;
+	}
+	vec3 body=paint[part].rgb;
+	float coat=colored;
+	if(stripes && (part==11 || part==12)){
+		body=mix(body,vec3(0.95,0.94,0.905),1.-smoothstep(0.071,0.076,abs(x-0.136)));
+	}
+	float tone=clamp(0.34+rgb.b*1.46,0.28,1.31);
+	vec3 base=mix(rgb*0.79,body*tone*0.65,coat);
+	float rough=mix(clamp(pack.g,0.24,0.84),finish,coat);
+	float metallic=mix(pack.b*0.78,0.45,coat);
+	if(y>belt && y<0.936 && brightness<0.2 && blue<0.6) window=true;
+	if(window){
+		base=mix(rgb*0.38,tint*0.6,tint_strength);
+		rough=0.093;
+		metallic=0.49;
+	}
+	bool front_lamp=z< -0.8 && x>0.47 && y>0.33 && y<0.604 && colored<0.27 && brightness>0.26;
+	bool rear_lamp=z>0.78 && rgb.r>rgb.g*1.28 && rgb.r>0.19 && y>0.295;
+	vec3 emission=vec3(0.);
+	if(rear_lamp) emission=vec3(1.0,0.025,0.007)*(brake?1.65:(lights?0.56:0.07));
+	if(front_lamp && lights) emission=vec3(0.84,0.91,1.0)*1.5;
+	if(abs(z)>0.85 && y>0.41 && y<0.53 && signal!=0 && pos.x*float(signal)>0.75) emission=vec3(1.,0.46,0.026)*1.86;
+	if(z>0.93 && reverse_lights && y>0.37 && y<0.415 && x>0.52 && x<0.68) emission=vec3(1.4);
+	if(player){
+		if(part>0 && !window && !front_lamp && !rear_lamp && colored>0.45){
+			vec4 ink=stamp(part,point);
+			base=mix(base,ink.rgb,ink.a);
+		}
+		// The player's optional team crest and name share the rear side glass.
+		if(side && z>doors.y && z<doors.z && y>belt && y<0.90){
+			vec2 offset=vec2(-sign(pos.x)*(z-(doors.y+doors.z)*0.5)*metres.z,(y-belt)*metres.y);
+			vec4 crest=stamp(0,(offset-vec2(0.,0.268))/0.19);
+			vec4 team=stamp(14,(offset-vec2(0.,0.135))/0.62);
+			base=mix(mix(base,crest.rgb,crest.a),team.rgb,team.a);
+		}
+		if(z<0.0 && y>0.685 && y<0.964 && dir.z>0.28){
+			vec4 name=stamp(15,vec2(-pos.x*metres.x,(y-0.864)*metres.y*0.95)/1.04);
+			base=mix(base,name.rgb,name.a);
+		}
+		if(part==selected && colored>0.42) emission+=vec3(0.17,0.105,0.006);
+	}
+	// Apply the maker's badge last on both the full and traffic materials.
+	// Preserve the uploaded 76:88 aspect and read left-to-right on either end.
+	if(abs(z)>0.80 && x<0.15 && !bonnet_view){
+		float grille=model==2?0.56:(model==1?0.507:(model==4?0.456:0.451));
+		float h=rear?(model==2?0.546:0.494):grille;
+		vec2 q=vec2(pos.x*sign(z)*metres.x,-(y-h)*metres.y);
+		vec2 edges=abs(q)-vec2(0.069,0.081);
+		float dist=length(max(edges,0.0))+min(max(edges.x,edges.y),0.0)-0.014;
+		if(dist<0.004){
+			vec3 emblem=texture(brand_logo,q/vec2(0.166,0.192)+0.5).rgb;
+			base=mix(emblem,vec3(0.54,0.59,0.66),smoothstep(-0.002,0.002,dist));
+			emission=emblem*0.48;
+			rough=0.31;
+			metallic=0.15;
+			coat=0.0;
+		}
+	}
+	ALBEDO=base;
+	NORMAL_MAP=texture(details,UV).rgb;
+	NORMAL_MAP_DEPTH=0.56;
+	ROUGHNESS=rough;
+	METALLIC=metallic;
+	CLEARCOAT=window?0.92:coat*(1.0-finish);
+	CLEARCOAT_ROUGHNESS=0.15;
+	AO=pack.r;
+	EMISSION=emission;
+}

@@ -1,0 +1,75 @@
+# RaceItUp 0.4.0 development report
+
+This local playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The new home shortcut and collision fix are implemented. The table at the end covers outstanding release work.
+
+## Updates and trackside posters
+
+The [public repository](https://github.com/indipranisha/Ray-Setup) contains the game, assets, installers’ source and release tools. The [release page](https://github.com/indipranisha/Ray-Setup/releases/latest) hosts binaries. The home screen checks a signed update description, offers a download with confirmation and restarts at Home. Profile files now live inside the installation. The previous Godot save and backup are migration inputs only.
+
+![Update available in a simulated older client](update-available.png)
+
+![Confirm version and size before downloading](update-confirm.png)
+
+Five brands appear on double-sided hoardings and posters on all routes. These local designs include the supplied portrait on Progressive Prateek and LinkedIn panels.
+
+## Fixed branding
+
+The supplied Progressive Prateek emblem is now part of the front, rear and steering wheel. The rear plate reads **CITZ. OF INDIA**. All five player bodies and all five traffic variants share the same markings. The editable badge and team name now use the side windows. Existing saves retain their artwork and names. The [branding test](../tests/branding.gd) passed in the editor and packaged Mac app. It checks the logo texture, exact text and mounting height with personal artwork present.
+
+![Pickup with the fixed emblem and rear plate](bumper.png)
+
+## Random Free Roam
+
+**Random Free Roam** draws from all five saved garage slots and the four cameras in scope 1.3. A car preview and a camera example [shuffle independently](shuffle.png) for five seconds. The two cards then lock, slide together and start the run. The camera examples are game captures from Sunny Coast. The ride itself uses the selected car's saved styling, a random route, the current tier and a random tick of the ten-minute sky cycle. Reduced motion slows the shuffle and removes card wobble. Escape, Back or switching away during the draw cancels it.
+
+Free Roam records use the body that was actually driven. The original car slot, view and world clock survive a random drive. The normal Race and Free Roam flows still use the saved clock and camera.
+
+![The selected pair in the Mac build](random-free-roam.png)
+
+## Bonnet collision
+
+The old fixed contact threshold could let long vehicles overlap before impact. The renderer could also draw ahead of the checked simulation position. The old protection behaviour allowed passage through a vehicle. The exact original play session had no recorded inputs, so the tests cover each of those cases.
+
+- The [contact calculation](../game/src/vehicle_spec.gd) uses length and width for both models. The simulation sweeps relative motion along four oriented axes over each 60 Hz tick and stops all vehicles at first contact. Rendering interpolates between checked positions. Camera selection is independent of collision handling.
+- The first two seconds cover repair and lane clearance. Two more seconds count down to Go. During the five protected seconds, conflicting traffic moves out of the way without adding another impact.
+- The Bonnet view uses the car's painted surface. The minibus shows a short front sill. The bumper camera stays within the body length.
+
+![The yellow pickup stops against an approaching SUV](bonnet-impact.png)
+
+## Art and rendering
+
+All five cars use textured meshes from [Mint](https://mint.gg/free-realistic-3d-car-models). The minibus uses a passenger minivan. Paint, glass tint, lamps, badges and vinyl use a custom shader. The player's wheels rotate and steer with individual damped vertical movement. Garage clicks trace the actual mesh. The cockpit adds leather grain, stitching, stalks, wipers and wood trim on selected models. The road mixes worn and clean asphalt with wear in the tyre tracks. Rock formations, shrubs, wall lanterns and benches supplement the route scenery. See the [asset register](../game/assets/Scenery.txt).
+
+![Orchard Hills at night in the cockpit test](orchard-night.png)
+
+## Rendering baseline on Apple M3 Max (0.3.0)
+
+The [render benchmark](../tests/benchmark.gd) requested 1920 × 1080 on macOS with the Godot 4.4.1 OpenGL compatibility renderer. It drove Rainbow Town at night with Level 5 traffic, headlights, mirror and protection, using seed 123. Each camera had a one-second warmup and three measured seconds. The test excludes menus, audio and race HUD. It measures rendered frames. Physical input latency and minimum hardware remain unmeasured.
+
+| Quality | Chase fps | Cockpit fps | Bonnet fps | Bumper fps | Mirror updates/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Auto selected High | 120.4 | 119.3 | 120.0 | 120.0 | 59.8–60.2 |
+| Balanced | 120.0 | 119.9 | 120.0 | 120.0 | 29.9–30.0 |
+| Low | 120.1 | 118.6 | 120.0 | 120.0 | 19.9–20.3 |
+
+High frame times at the 95th percentile ranged from 8.33 to 8.57 ms. Auto downshifts after sustained slow frames. Low and Reduced motion disable radial motion blur. The operating system chooses the GPU.
+
+## Verification
+
+- [Simulation](../tests/simulation.gd) passed 1,078 checks. It covers all 25 map clears, a simulated hour of Free Roam with 199 impacts, day cycle boundaries, assists, save recovery, music bags, Nitrox and records. The collision cases include all 25 body pairs in four views with oncoming, following and reverse approaches, a crossing within one tick, a sideswipe and a protected encounter.
+- [Night rendering](../tests/vehicle_matrix.gd) passed 60 body, tyre and camera combinations. It checked saved paint and tint, door selection, camera layers, steering and braking lights, and produced a frame for each combination. This automated check cannot certify visual quality at every angle.
+- The graphical verification covered route changes, four cameras, reduced motion, quality switching, keyboard and simulated touch input, garage editing, badge generation, import and save reload. It accelerates the race clock for results.
+- In 0.3.1 the [packaged Mac test](../tests/drive_smoke.gd) used an isolated profile. Cards locked at 5.009 seconds on Hatchback and Cockpit, with Orchard Hills at dusk. The test verified the selected drive and advancing clock. In a separate boosted Bonnet run a pickup stopped against an oncoming SUV at 4.868 m between centres. One crash started a 240-tick recovery followed by protected driving. In 0.3.0 the [throttle test](../tests/package_smoke.gd) measured 35 km/h and 42 km/h with Shift and W.
+- The macOS app has a verified local ad hoc signature. Archive checks cover the Mac ZIP, Linux tarball and Windows NSIS package, including a byte comparison of the Windows payload against the export. The Windows and Linux packages still need native testing.
+
+## Remaining acceptance work
+
+| Scope | What still needs review |
+| --- | --- |
+| P01–P09 | Physical touch and keyboard testing, supervised child play, longer rendered drives, more traffic seeds and hill visibility. Scenery modules repeat every 400 m. Traffic placement uses heuristics. |
+| V01–V06 | Both Shift keys on each OS, steering feel, near misses, protection and assistance tuning, older real-world saves. |
+| V07–V10 | Native Windows and Linux installation and play. Offline upgrades, rollback, shortcuts and removal on a clean PC. Windows signing, Mac Developer ID and notarization are pending. |
+| R01–R05 | Final photorealism and visual review. The exterior windows are reflective and opaque. Cockpits use a shared layout. Panel masks approximate seams, so some paint and art can clip. Traffic uses simpler wheels. The local badge generator combines a learned outline with preset motifs. |
+| R06–R09 | Speaker listening tests, power loss and storage exhaustion checks, lower-end graphics hardware, long rendered sessions and a final cross-platform acceptance run. |
+
+![Pickup on Pine Valley](pine-valley.png)

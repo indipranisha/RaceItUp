@@ -1,0 +1,197 @@
+# RaceItUp · Ray Setup
+
+**0.4.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+
+Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
+
+![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
+
+## Download and install
+
+Use the [latest public release](https://github.com/indipranisha/Ray-Setup/releases/latest). The packages include the game engine, sounds, models and textures. Playing is offline. The update check contacts GitHub. No account is needed to play.
+
+| Computer | Download | Start the game |
+| --- | --- | --- |
+| Windows x64 | [RaceItUp-Setup.exe](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-Setup.exe) | Run Setup, then use Start → RaceItUp |
+| Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
+| Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/Ray-Setup/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
+
+The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. The Windows and Linux packages still need testing on those operating systems. The Windows installer is unsigned. The Mac app has a local ad hoc signature and is not notarized. Check [SHA256SUMS](https://github.com/indipranisha/Ray-Setup/releases/latest/download/SHA256SUMS) before opening a download. Stop if the hash differs or your computer reports that the file is damaged.
+
+### Windows
+
+1. Close any running copy. Run **RaceItUp-Setup.exe** from Downloads and choose **Install**. This per-user installer works offline and includes the Godot runtime. No separate Godot, Python or NSIS installation is required to play.
+2. Choose **Run RaceItUp** on the last screen or open it from Start. If Windows flags an unknown publisher, verify the download and follow your device's security policy.
+3. Keep the default install directory, `%LOCALAPPDATA%\Programs\RaceItUp`, for automatic updates. To upgrade from an older build without the Update button, run Setup once. To uninstall, use Settings → Apps → Installed apps → RaceItUp. Choose **No** when asked to delete saved data if you want to keep it.
+
+Check the downloaded file in PowerShell.
+
+```powershell
+Get-FileHash "$HOME\Downloads\RaceItUp-Setup.exe" -Algorithm SHA256
+```
+
+### macOS
+
+1. Quit the old game. Double-click **RaceItUp-macOS.zip** in Finder. Move the extracted **RaceItUp** folder into **Applications** inside your home folder. Create that folder if needed. Keep the game in a writable location.
+2. Open **~/Applications/RaceItUp/RaceItUp.app**. If macOS blocks the app, review the security message and the file hash. See [Apple's instructions for downloaded apps](https://support.apple.com/en-us/102445).
+3. For manual upgrades, replace only **RaceItUp.app** inside the folder. Keep **Data**. To uninstall, remove the app bundle. Move the whole folder to Trash only if you also want to remove your saves.
+
+```sh
+shasum -a 256 "$HOME/Downloads/RaceItUp-macOS.zip"
+```
+
+### Linux
+
+Use an x86_64 graphical desktop with working OpenGL and audio drivers. The archive includes the engine. It uses the system display, C runtime, audio libraries, tar and sha256sum. From a terminal, check the hash, then extract and launch as your normal user.
+
+```sh
+sha256sum "$HOME/Downloads/RaceItUp-Linux-x86_64.tar.gz"
+mkdir -p "$HOME/.local/opt"
+tar -xzf "$HOME/Downloads/RaceItUp-Linux-x86_64.tar.gz" -C "$HOME/.local/opt"
+chmod +x "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"
+"$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"
+```
+
+If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and install any missing system libraries through your distribution. Manual upgrades use the same extraction command after closing the game. To uninstall, remove the executable and retain **Data** for a future reinstall. Source installs also create a shortcut in `~/.local/bin`, a desktop entry in `~/.local/share/applications` and an icon in `~/.local/share/icons`.
+
+### Updates and saves
+
+The home-screen **Update** button checks the latest stable release at startup, periodically and on demand. A green dot means a newer signed package is available. Open **Update** to see the version and download size. Choose **Update & restart** to save, download, verify and install, or **Not now** to continue. Downloading can be cancelled. Wait for the installer to reopen the game at Home. A race is never interrupted by an automatic install. If GitHub is unreachable, you can still play. An editor checkout can check for new versions but must be updated with Git.
+
+Keep the entire RaceItUp folder in a location your account can write to. Scores, statistics, stamps, cars, uploaded artwork, settings and other game preferences live in **Data/profile.json** inside the installation folder. **Data/profile.json.bak** holds the previous save. Make a backup of Data with the game closed before moving computers or reinstalling. If you move just the Mac bundle into a general Applications folder, it looks for a sibling `RaceItUp/Data`. Editor play uses `.player/Data` in the checkout. Godot may maintain separate system logs and shader caches.
+
+On the first launch with no local profile, the game checks the previous Godot save folder and copies the first valid profile or backup. The original is left intact. Old builds should be closed before migration. Copies installed in different directories have separate profiles.
+
+| System | Previous profile directory |
+| --- | --- |
+| Windows | `%APPDATA%\Godot\app_userdata\RaceItUp` |
+| macOS | `~/Library/Application Support/Godot/app_userdata/RaceItUp` |
+| Linux | `~/.local/share/godot/app_userdata/RaceItUp` by default |
+
+The updater fetches a signed release description from GitHub and checks the package size and SHA-256 digest before running the installer. Scores and personal artwork stay local. The roadside billboards and posters are bundled with the game. They contain no tracking, web views or clickable links.
+
+## Along the road
+
+All five maps feature GhostKeys, VAOS, SMART, Progressive Prateek and LinkedIn on freestanding hoardings and smaller posters. The last two designs feature the supplied portrait of Prateek Dubey.
+
+![Progressive Prateek roadside artwork](docs/roadside.png)
+
+## Random Free Roam
+
+Choose **Random Free Roam** on the home screen. The two cards shuffle for five seconds, settle on a saved car and a camera, then slide together. The drive begins as soon as they meet. Hold W or Up to move, or use Assisted cruise. Back or Escape cancels the draw before launch.
+
+The car card shows your actual garage design. The view card illustrates the camera angle with a sample car on Sunny Coast. The game also draws a route and a starting point in the ten-minute day. The sky changes continuously from that point. The current difficulty applies, initially Level 1. This ride leaves your normal garage selection, preferred camera and regular world clock alone. It can earn Free Roam records.
+
+![The two selected cards joining before the drive](docs/random-free-roam.png)
+
+## Playing
+
+| Action | Keys |
+| --- | --- |
+| Drive forward | W or Up |
+| Steer | A and D or Left and Right |
+| Brake and then reverse | Hold S or Down |
+| Hard brake | Space |
+| Nitrox | Hold either Shift together with W or Up |
+| Headlights, horn | L, H |
+| Chase, Cockpit, Bonnet, Bumper | V cycles views |
+| Pause, back | Escape |
+
+The normal speed cap ranges from 35 to 75 km/h. Nitrox adds 20% while held, uses 20 percentage points per second and recovers 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect.
+
+![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
+
+- Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive. Choose a custom 2, 3, 4 or 5 minute duration before a race or use the tier default.
+- The progress strip counts forward motion. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go.
+- The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
+- The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, duration and driving assistance.
+- **My car** opens five local slots. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
+
+![Offline badge generation and custom paint](docs/badge-studio.png)
+
+## Graphics and responsiveness
+
+![The 3D cockpit on Sunny Coast](docs/cockpit.png)
+
+Open **Settings → Graphics & voice** to see the renderer's device and active quality. Auto is the default. The driver picks the GPU. RaceItUp uses that device through Godot's compatibility renderer and adapts quality from measured frames. You can also select a preset manually. The game still requires a working graphics driver.
+
+| Setting | 3D resolution per axis | Edge smoothing | Shadows | Rear mirror target |
+| --- | --- | --- | --- | --- |
+| High | 100% | 4× MSAA | 4096 atlas, 60 m | 60 fps |
+| Balanced | 85% | 2× MSAA | 2048 atlas, 32 m | 30 fps |
+| Low | 69% | Off | Contact shading | 20 fps |
+
+Auto starts known software adapters on Low and several integrated graphics families on Balanced. Other devices start on High. Two consecutive two-second intervals under 48 fps reduce quality during a drive. Auto can raise an initial Balanced setting after ten seconds at 58 fps or better. It avoids retrying a failed tier until a new drive. The mirror cannot exceed the main frame rate. UI stays at the display resolution.
+
+**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 1.17 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 75 km/h or 90 km/h under Nitrox with the default limit.
+
+![Early morning light](docs/dawn.png)
+
+### Vehicle branding
+
+Every player vehicle and traffic car displays the supplied Progressive Prateek logo on the front and back. The steering wheel uses the same logo. Each rear bumper carries a fixed **CITZ. OF INDIA** plate. Garage edits, clearing personal art and resetting a car leave both markings intact. Rear bumper stickers sit beside the plate.
+
+![Progressive Prateek and the fixed bumper plate](docs/bumper.png)
+
+### Editing and assists
+
+- Open **My car → Badge** to set a team name, add initials, design an offline team badge, or select a picture. Saved team names and badges appear on the sides of the car. Upload supports PNG, JPEG and WebP up to 5 MiB and 4096 pixels per side. Full restores the original crop. Zoom and directional controls move the crop. Toggle background removes colours close to the top-left pixel. Use confirms a local copy up to 384 pixels per side.
+- Choose **Vinyl** to edit two layers per panel. The minibus has a short nose and shows a sill in Bonnet view. Use Move to roof to relocate a bonnet sticker. Clear artwork removes the current slot's personal badge and stickers after confirmation. Undo is available until you save.
+- Use **Auto slow** for additional braking help on higher levels. The introductory tiers always enable it. A fresh boost press is required after an impact. Hold forward to drive as soon as the repair countdown ends.
+
+## Build from source
+
+Install Git and clone this public repository. The first setup downloads a pinned Godot editor and, when building, its export templates. The scripts check them against [SHA512SUMS](scripts/SHA512SUMS). Allow several GB of free space.
+
+```sh
+git clone https://github.com/indipranisha/Ray-Setup.git
+cd Ray-Setup
+```
+
+**macOS and Linux** require Bash, curl, unzip, awk and shasum or sha512sum. Run one of these commands from the checkout.
+
+```sh
+./scripts/setup.sh run       # Play the source version
+./scripts/setup.sh test      # Run simulation tests
+./scripts/setup.sh verify    # Run the graphical test
+./scripts/setup.sh build     # Export the current OS into dist/
+./scripts/setup.sh install   # Install for the current user
+```
+
+**Windows** uses PowerShell. To build Setup from source, install NSIS 3 with Modern UI and put makensis.exe in PATH or its default Program Files (x86) directory. Running and testing the source do not need NSIS.
+
+```powershell
+.\scripts\setup.ps1 run
+.\scripts\setup.ps1 test
+.\scripts\setup.ps1 build
+.\scripts\setup.ps1 install
+```
+
+Open `game/project.godot` in Godot 4.4.1 to edit the project. See [release packaging](docs/RELEASING.md) for creating packages, verifying them and signing an update feed. Build artifacts are attached to [GitHub Releases](https://github.com/indipranisha/Ray-Setup/releases).
+
+
+## Performance checks
+
+Use the downloaded editor for a local 1080p rendering benchmark. For example, from the repository root on macOS run the following.
+
+```sh
+.tools/Godot.app/Contents/MacOS/Godot --path game --script ../tests/benchmark.gd -- --preset=0
+```
+
+Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
+
+## Source and credits
+
+- [Scope v1.3](RaceItUp-Scope.md) and [development status](docs/STATUS.md) track requirements and remaining work.
+- [Simulation](game/src/run.gd), [world](game/src/world.gd), [car](game/src/car.gd), [garage](game/src/garage.gd), [menus](game/src/main.gd) and [save data](game/src/profile.gd) are separate scripts. Physics runs at 60 steps per second.
+- The local badge generator uses a small neural decoder for the outline and hand-drawn star, bolt and mountain motifs. It works offline and generates four variants. This is a constrained badge designer. It does not accept text prompts. To retrain it, use Python with NumPy 2.0.2 and run `python3 scripts/train_badges.py`. Training data is synthetic and defined in that script. The trained coefficients ship in game/assets/badges.json.
+- The [editable soundtrack register and synthesizer](game/src/sound.gd) contain 20 original procedural pieces under CC0 1.0. The SONGS array defines each title, tempo, key offset and phrase. The same file generates the effects. No third-party audio or samples are required.
+- Game engine and bundled notices are in [Godot license](game/assets/Godot-License.txt) and [third-party notices](game/assets/Godot-ThirdParty.txt). Fonts are [Nunito](game/assets/Nunito-License.txt) and [Russo One](game/assets/Russo-License.txt). Credits are available under Settings.
+- The Progressive Prateek logo and the portrait of Prateek Dubey were supplied for this game. CC0 notices for other assets do not cover these two files. Names and trademarks belong to their respective owners.
+- The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The five body meshes, adapted materials and scenery ship locally. Wheel assemblies, cockpit components, trees and road sections are built by the game.
+
+### Working on the models
+
+Editable geometry is in [art](art). The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
+
+For night-time camera and steering coverage, run the editor with `--path game --script ../tests/vehicle_matrix.gd`. Add `-- --snapshots` to write each frame to the application's data directory. The test uses temporary car data. The separate [drive test](tests/drive_smoke.gd) requires an isolated home directory containing `qa-home`, with `RACEITUP_QA_HOME` pointing to that directory. It refuses to use an ordinary player profile.

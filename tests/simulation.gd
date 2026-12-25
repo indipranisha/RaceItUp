@@ -1,0 +1,243 @@
+extends SceneTree
+const Run = preload("res://src/run.gd")
+const Profile = preload("res://src/profile.gd")
+const Badge = preload("res://src/badges.gd")
+const Sound = preload("res://src/sound.gd")
+var assertions = 0
+var failures = 0
+func check(condition,label):
+	assertions+=1
+	if not condition:
+		failures+=1
+		printerr("FAIL: ",label)
+
+func test_run():
+	var r = Run.new(Profile.DEFAULTS,4,0,false,0,30)
+	r.traffic.clear()
+	r.start = 0
+	return r
+
+func ticks(r,count,go=true,reverse=false,turn=0,brake=false,boost=false):
+	for i in count: r.step(go,reverse,turn,brake,boost)
+
+func test_scaling():
+	var q=preload("res://src/graphics.gd").new()
+	q.configure(0,"Apple M3 Max")
+	check(q.tier==3,"high on graphics adapter")
+	for i in 260: q.sample(1.0/30)
+	check(q.tier==2,"sustained slow frames reduce quality")
+	for i in 200: q.sample(1.0/25)
+	check(q.tier==1,"fallback to Low")
+	q.configure(0,"llvmpipe")
+	check(q.tier==1,"software adapter")
+	q.configure(0,"Intel Iris")
+	check(q.tier==2,"integrated adapter")
+	for i in 780: q.sample(1.0/60)
+	check(q.tier==3,"raise quality after sustained headroom")
+	for tier in [1,2,3]:
+		q.configure(tier,"GPU")
+		var count=0
+		for frame in 600:
+			q.sample(1.0/30)
+			if q.mirror_tick(1.0/30): count+=1
+		check(q.tier==tier and count>=300,"manual preset with live mirror")
+	var r=test_run()
+	ticks(r,1,true,false,1)
+	check(r.speed>0 and r.steer>0,"immediate throttle and steering response")
+	ticks(r,100,true,false,0,false,true)
+	r.crash()
+	ticks(r,240,true,false,0,false,true)
+	ticks(r,1,true,false,0,false,true)
+	check(r.speed>0 and not r.boost,"held forward after impact, no automatic boost")
+	ticks(r,1)
+	ticks(r,1,true,false,0,false,true)
+	check(r.boost,"fresh boost after respawn")
+	for level in 5:
+		var road=Run.new(Profile.DEFAULTS,level,2,true,0,34)
+		road.start=0
+		ticks(road,1800,false)
+		check(road.stats.hits==0,"stationary player safe in starting lane")
+		var a=road.traffic[0]
+		a.d=110.0
+		a.turn=285
+		a.to=a.lane^1
+		var sign1=road.indicator(a)
+		a.back=true
+		a.turn=135
+		check(sign1==-road.indicator(a),"return signals")
+	var p=Profile.new("user://not-used-read-only-qa.json")
+	for key in ["view","graphics","music","limit","duration"]:
+		var obj=p.data.duplicate(true)
+		obj.options[key]=9999
+		check(not p.valid(obj),"reject bad option "+key)
+	for key in ["tyre","finish","tint","model","horn"]:
+		var obj=p.data.duplicate(true)
+		obj.cars[0][key]=-1
+		check(not p.valid(obj),"reject damaged car "+key)
+	var damaged=p.data.duplicate(true)
+	damaged.cars[0].vinyl["Left front door"][0].image="bogus"
+	check(not p.valid(damaged),"reject damaged art")
+	check(p.valid(p.data),"accept default profile")
+
+func test_contacts():
+	var spec=preload("res://src/vehicle_spec.gd")
+	for camera in 4:
+		for player in 5:
+			for other in 5:
+				for approach in [0,1,2]:
+					var r=Run.new(Profile.DEFAULTS,4,player,true,7000,78,player)
+					r.opts.view=camera
+					r.start=0
+					var t=r.traffic[0]
+					r.traffic=[t]
+					t.model=other
+					t.x=r.x
+					t.d=-8.0 if approach==2 else 12.0
+					t.v=[-17.0,9.0,0.0][approach]
+					r.base=-8 if approach==2 else 75
+					for i in 140:
+						r.step(approach!=2,approach==2,0,false,true)
+						if r.recovery: break
+					check(r.recovery==240 and r.stats.hits==1 and r.speed==0,"contact %d/%d/%d/%d"%[camera,player,other,approach])
+					check(absf(t.d)>0.88*(spec.LENGTH[player]+spec.LENGTH[other]),"no penetration at contact")
+					ticks(r,1)
+					check(r.stats.hits==1,"single impact")
+		var r=Run.new(Profile.DEFAULTS,4,0,true,0,39,2)
+		r.start=0
+		r.opts.view=camera
+		var t=r.traffic[0]
+		t.x=r.x
+		t.model=4
+		t.d=4.91
+		t.v=-17.0
+		ticks(r,1)
+		check(r.recovery==240 and t.d>4.05,"long bodies register before old threshold")
+		ticks(r,240)
+		t.d=4.58
+		t.x=r.x
+		t.v=-17
+		ticks(r,1)
+		check(absf(t.d)>152 and r.stats.hits==1,"no shield overlap")
+		r.shield=0
+		t.d=0
+		t.x=r.x+2.02
+		t.v=0
+		r.base=40
+		r.steer=1
+		ticks(r,1,true,false,1)
+		check(r.recovery>0,"side swipe during turn")
+	var axis=Vector2(0,1)
+	check(spec.sweep(Vector2(0,15),Vector2(0,-15),axis,axis,2,4)>0,"swept impact between ticks")
+	check(spec.sweep(Vector2(3,15),Vector2(3,-15),axis,axis,2,4)<0,"passing in adjacent lane")
+	for clock in [0,5399,17999,23399,35999]:
+		var r=Run.new(Profile.DEFAULTS,0,1,true,clock,72,3)
+		r.start=0
+		ticks(r,60,false)
+		check(r.world==(clock+60)%36000,"clock phase boundary")
+
+func _initialize():
+	test_contacts()
+	test_scaling()
+	var r = test_run()
+	ticks(r,150)
+	check(absf(r.speed-50)<0.001,"acceleration")
+	# Test at a fixed baseline of 50 with no accumulated boost multiplier.
+	r.base = 50-20/60.0
+	ticks(r,1,true,false,0,false,true)
+	check(is_equal_approx(r.speed,60.0),"50 -> 60")
+	ticks(r,119,true,false,0,false,true)
+	check(r.fuel==3600,"60% after two seconds")
+	ticks(r,180,true,false,0,false,true)
+	check(r.fuel==0 and r.speed==90,"boost cap and depletion")
+	ticks(r,600,true,false,0,false,true)
+	check(not r.boost and r.fuel==3000,"lockout + 50% recharge")
+	ticks(r,600)
+	check(r.fuel==6000,"20 second refill")
+	ticks(r,60,true,false,1,true,true)
+	check(not r.boost and r.x> -5.25,"brake overrides boost, steer")
+	ticks(r,150,false,true)
+	check(r.speed==-8,"one hold to reverse")
+	ticks(r,60,false)
+	check(r.speed==0,"reverse release")
+	r = test_run()
+	r.target = 7200
+	for i in 2:
+		ticks(r,1200)
+		var clock = r.world
+		var pos = r.distance
+		r.x = 5
+		r.crash()
+		ticks(r,119)
+		check(r.x==5 and r.recovery==121,"repair in place")
+		ticks(r,1)
+		check(r.x<0 and r.recovery==120,"respawn at 2s")
+		ticks(r,120)
+		check(r.distance==pos and r.world==clock and r.shield==300,"4s no movement")
+		ticks(r,299)
+		r.crash()
+		check(r.shield==1 and not r.recovery,"last shield tick")
+		ticks(r,1)
+		check(not r.shield,"shield expires")
+	ticks(r,4200)
+	check(r.finished and r.elapsed==7680 and r.active==7200,"2:08 after two impacts")
+	check(r.stats.split>0,"500m split")
+	r = test_run()
+	r.target=1
+	r.traffic.append({"d":0,"v":0,"x":-5.25})
+	ticks(r,1)
+	check(r.finished and not r.recovery,"finish wins collision")
+	for gap in [0.5,1.0,-0.4]:
+		r = test_run()
+		r.traffic.append({"d":6.0,"v":-12.0,"x":r.x+1.86+gap,"lane":1,"turn":0,"pass":false,"gap":100})
+		ticks(r,50)
+		check(r.stats.passes==int(gap==0.5) and r.stats.hits==int(gap<0),"pass at "+str(gap))
+	var file = "user://simulation-%d.json"%Time.get_ticks_usec()
+	var p = Profile.new(file)
+	for level in 5:
+		for route in 5:
+			r = Run.new(p.data.options,level,route,false,0,7)
+			r.traffic.clear()
+			ticks(r,r.target+180)
+			check(r.finished and r.active==Run.DURATIONS[level]*60,"timed map")
+			p.record(r)
+			p.record(r)
+			check(p.open_level()==mini(4,level+int(route==4)),"unlock distinct clears")
+	check(p.data.records.size()==25 and p.data.stamps.size()==25,"25 records and stamps")
+	p=Profile.new(file)
+	check(p.open_level()==4 and p.count(4)==5,"reloaded stamps")
+	check(p.data.records.size()==25,"reloaded records")
+	var f = FileAccess.open(file,FileAccess.WRITE)
+	f.store_string("{broken")
+	f.close()
+	p=Profile.new(file)
+	check(p.data.records.size()==25 and p.warning=="Restored backup","recovered save")
+	for suffix in ["",".tmp",".bak",".damaged"]:
+		if FileAccess.file_exists(file+suffix): DirAccess.remove_absolute(file+suffix)
+	r = Run.new(Profile.DEFAULTS,4,4,true,0,8)
+	r.start=0
+	for j in 3600:
+		ticks(r,60,true,false,sin(j*0.4)*0.24,false,j%13==0)
+		r.events.clear()
+	check(not r.finished and r.elapsed==216000 and r.active>120000,"one hour simulated")
+	check(r.traffic.size()==6 and is_finite(r.distance),"bounded traffic")
+	print("Free Roam: ",r.elapsed," ticks, ",r.stats.hits," impacts, ",r.path," m")
+	r=test_run()
+	ticks(r,72000,false)
+	check(r.world==0 and r.elapsed==72000 and r.active==0,"two complete cycles")
+	var sound = Sound.new()
+	sound.queue=[]
+	var last = -1
+	for i in 2:
+		var songs = []
+		for j in 20:
+			sound.skip()
+			check(sound.track!=last and not songs.has(sound.track),"track shuffle")
+			songs.append(sound.track)
+			last=sound.track
+	sound.free()
+	for j in 3:
+		var img = Image.new()
+		var bytes = Marshalls.base64_to_raw(Badge.render(Badge.generate(j,j,"ef3240")))
+		check(img.load_png_from_buffer(bytes)==OK and img.get_width()==256,"generated badge")
+	print(assertions," checks, ",failures," failures")
+	quit(int(failures>0))
