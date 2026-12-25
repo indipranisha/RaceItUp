@@ -29,11 +29,15 @@ try {
     New-Item -ItemType Directory .tools/templates -Force | Out-Null
     [IO.Compression.ZipFileExtensions]::ExtractToFile($Zip.GetEntry($Template), (Join-Path $PWD ".tools/$Template"), $true)
 } finally { $Zip.Dispose() }
-& $Editor --headless --path game --export-release Windows
-if ($LASTEXITCODE) { throw 'Windows export failed' }
+$Payload = Join-Path $PWD 'dist\windows\RaceItUp.exe'
+& $Editor --headless --path game --export-release Windows $Payload
+if ($LASTEXITCODE -or !(Test-Path $Payload -PathType Leaf)) { throw 'Windows export failed' }
 $Nsis = Get-Command makensis.exe -ErrorAction SilentlyContinue
 if ($Nsis) { $Compiler = $Nsis.Source } else { $Compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
 if (!(Test-Path $Compiler)) { throw 'Install NSIS 3 with the Modern UI and run setup again. The game is already available in dist/windows.' }
-& $Compiler scripts/windows.nsi
-if ($LASTEXITCODE) { throw 'Installer compilation failed' }
+Push-Location $PSScriptRoot
+try {
+    & $Compiler windows.nsi
+    if ($LASTEXITCODE -or !(Test-Path '..\dist\RaceItUp-Setup.exe')) { throw 'Installer compilation failed' }
+} finally { Pop-Location }
 if ($Action -eq 'install') { Start-Process -Wait .\dist\RaceItUp-Setup.exe }

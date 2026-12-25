@@ -1,6 +1,6 @@
 Unicode true
 Name "RaceItUp"
-OutFile "../dist/RaceItUp-Setup.exe"
+OutFile "..\dist\RaceItUp-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\RaceItUp"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
@@ -35,7 +35,7 @@ Section
   Abort
   installFiles:
   ClearErrors
-  File /oname=RaceItUp.new "../dist/windows/RaceItUp.exe"
+  File /oname=RaceItUp.new "..\dist\windows\RaceItUp.exe"
   IfErrors failure
   Delete "$INSTDIR\RaceItUp.old"
   IfFileExists "$INSTDIR\RaceItUp.exe" 0 install
