@@ -23,7 +23,7 @@ Use the [latest public release](https://github.com/indipranisha/RaceItUp/release
 | Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
 | Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
 
-The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. The Windows and Linux packages still need testing on those operating systems. The Windows installer is unsigned. The Mac app has a local ad hoc signature and is not notarized. Check [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS) before opening a download. Stop if the hash differs or your computer reports that the file is damaged.
+The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. Windows and Ubuntu 26.04 passed automated installation and save-reload checks on [GitHub runners](https://github.com/indipranisha/RaceItUp/actions/runs/51838431408). They still need hands-on graphics and audio testing. The Windows installer is unsigned. The Mac app has a local ad hoc signature and is not notarized. Check [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS) before opening a download. Stop if the hash differs or your computer reports that the file is damaged.
 
 ### Windows
 
