@@ -15,15 +15,26 @@ func check_start():
 		if button is Button and button.text=="About":
 			button.pressed.emit()
 			break
-	var found_site=false
-	for button in game.ui.get_children():
-		if button is Button and button.text=="https://raceitup.prateekdubey.in":
-			found_site=button.is_visible_in_tree() and not button.disabled and button.pressed.has_connections()
-	if game.page!="about" or not found_site:
-		printerr("The About screen is missing the website button")
+	var links=["https://raceitup.prateekdubey.in","Developer website","GitHub"]
+	var version_visible=false
+	for item in game.ui.get_children():
+		if item is RichTextLabel:
+			printerr("Unexpected scrolling text on About")
+			quit(1)
+			return
+		if item is Label and item.text=="Version "+str(ProjectSettings.get_setting("application/config/version")):
+			version_visible=item.is_visible_in_tree()
+		if item is Button and item.is_visible_in_tree() and not item.disabled and item.pressed.has_connections():
+			links.erase(item.text)
+	if game.page!="about" or not links.is_empty() or not version_visible:
+		printerr("About screen is incomplete")
 		quit(1)
 		return
-	print("About screen website button verified")
+	game.back.call()
+	if game.page!="settings":
+		quit(1)
+		return
+	print("About screen version, three links and Back verified")
 	game.home()
 	game.opts.view=0
 	game.drive_menu()
@@ -32,7 +43,7 @@ func check_start():
 	game.run.world=7000
 	game.send_key(KEY_W,true)
 	await create_timer(1.3).timeout
-	print("0.6.0 driving at ",game.run.speed," km/h")
+	print("0.6.1 driving at ",game.run.speed," km/h")
 	game.send_key(KEY_SHIFT,true)
 	await create_timer(0.3).timeout
 	print("Shift+W speed ", game.run.speed, " km/h ")

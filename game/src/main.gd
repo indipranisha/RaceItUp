@@ -612,32 +612,16 @@ func open_posters():
 func about():
 	screen("about",settings)
 	ui.heading("About",settings)
-	ui.panel(245,117,790,527,NAVY)
-	ui.text("RaceItUp",323,135,634,67,50,GOLD)
-	ui.text("Developed by Prateek Dubey",323,204,634,39,24)
-	ui.text("Version %s   •   Godot %s   •   Audio %s"%[ProjectSettings.get_setting("application/config/version"),Engine.get_version_info().string.get_slice("-",0).get_slice(".stable",0),sound.backend],275,252,730,36,18)
+	ui.panel(285,159,710,402,NAVY)
+	ui.text("RaceItUp",323,190,634,67,50,GOLD)
+	ui.text("Version "+str(ProjectSettings.get_setting("application/config/version")),323,258,634,38,21)
 	var hint=ui.text("Open the game website in your browser",323,309,634,37,19,"#aceeff")
 	ui.button(WEBSITE,343,354,594,64,func():
 		if OS.shell_open(WEBSITE) != OK:
 			hint.text = "Enter this address in your browser to visit."
 	,BLUE,"",24)
-	ui.button("Developer website",343,438,344,60,func(): OS.shell_open("https://prateekdubey.in/"),TEAL,"",21)
-	ui.button("GitHub",709,438,228,60,func(): OS.shell_open("https://github.com/indipranisha/RaceItUp"),BLUE,"",21)
-
-	ui.button("Credits and licences",343,516,594,52,licences,NAVY,"",20)
-	ui.text("Made with FMOD Studio by Firelight Technologies Pty Ltd.",270,581,740,37,17,"#aceeff")
-
-func licences():
-	screen("licences",about)
-	ui.heading("Credits and licences",about)
-	ui.panel(90,111,1100,543,NAVY)
-	var body=RichTextLabel.new()
-	body.add_theme_font_size_override("normal_font_size",19)
-	body.text="RaceItUp   •   Prateek Dubey\nOriginal procedural soundtrack   •   CC0 1.0\n\n"
-	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
-	for name in ["FMOD-Notice","FMOD-Bindings","Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
-		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
-	ui.place(body,123,135,1032,494)
+	ui.button("Developer website",343,449,344,60,func(): OS.shell_open("https://prateekdubey.in/"),TEAL,"",21)
+	ui.button("GitHub",709,449,228,60,func(): OS.shell_open("https://github.com/indipranisha/RaceItUp"),BLUE,"",21)
 
 func toggle(key):
 	opts[key] = not opts[key]

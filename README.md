@@ -1,12 +1,16 @@
 # RaceItUp
 
-**0.6.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.6.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
 
-## World Tour in 0.6.0
+## What’s new in 0.6.1
+
+World Tour now uses the compact **Settings → About** screen from 0.5.2. It shows your installed version and links to the game website, the developer website and GitHub.
+
+## World Tour
 
 Select **World Tour** at Home to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and ten connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
 
@@ -38,7 +42,7 @@ Use the [latest public release](https://github.com/indipranisha/RaceItUp/release
 | Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
 | Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
 
-The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. The 0.6.0 game passed Windows and Linux installation and save-reload checks on [GitHub runners](https://github.com/indipranisha/RaceItUp/actions/runs/51911923494). They still need hands-on graphics and audio testing. File hashes are available in [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS). Stop if the hash differs or your computer reports that the file is damaged.
+The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. See the [desktop installation checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for all three platforms. Windows and Linux still need hands-on graphics and audio testing. File hashes are available in [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS). Stop if the hash differs or your computer reports that the file is damaged.
 
 ### Windows
 
@@ -214,8 +218,8 @@ Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traff
 - [Simulation](game/src/run.gd), [world](game/src/world.gd), [car](game/src/car.gd), [garage](game/src/garage.gd), [menus](game/src/main.gd) and [save data](game/src/profile.gd) are separate scripts. Physics runs at 60 steps per second.
 - The local badge generator uses a small neural decoder for the outline and hand-drawn star, bolt and mountain motifs. It works offline and generates four variants. This is a constrained badge designer. It does not accept text prompts. To retrain it, use Python with NumPy 2.0.2 and run `python3 scripts/train_badges.py`. Training data is synthetic and defined in that script. The trained coefficients ship in game/assets/badges.json.
 - The [editable soundtrack register and synthesizer](game/src/sound.gd) contain 20 original procedural pieces under CC0 1.0. The SONGS array defines each title, tempo, key offset and phrase. The same file generates the effects. No third-party audio or samples are required.
-- Made with FMOD Studio by Firelight Technologies Pty Ltd. The native runtime uses [separate FMOD terms](https://www.fmod.com/licensing). See the [binding licence](game/assets/FMOD-Bindings.txt). The mixer writes generated WAVs under `Data/Sound`. Godot handles playback when the extension is unavailable. **Settings → About** shows the active backend and links to developer Prateek Dubey, the project site and GitHub.
-- Game engine and bundled notices are in [Godot license](game/assets/Godot-License.txt) and [third-party notices](game/assets/Godot-ThirdParty.txt). Fonts are [Nunito](game/assets/Nunito-License.txt) and [Russo One](game/assets/Russo-License.txt). Credits are available under Settings.
+- Made with FMOD Studio by Firelight Technologies Pty Ltd. The native runtime uses [separate FMOD terms](https://www.fmod.com/licensing). See the [binding licence](game/assets/FMOD-Bindings.txt). The mixer writes generated WAVs under `Data/Sound`. Godot handles playback when the extension is unavailable.
+- Game engine and bundled notices are in [Godot license](game/assets/Godot-License.txt) and [third-party notices](game/assets/Godot-ThirdParty.txt). Fonts are [Nunito](game/assets/Nunito-License.txt) and [Russo One](game/assets/Russo-License.txt).
 - The Progressive Prateek logo and the portrait of Prateek Dubey were supplied for this game. CC0 notices for other assets do not cover these two files. Names and trademarks belong to their respective owners.
 - The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The five body meshes, adapted materials and scenery ship locally. Blender wheel assemblies accompany the five body meshes. Godot constructs cockpit components, trees and road sections.
 

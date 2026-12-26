@@ -51,8 +51,17 @@ func test():
 	await process_frame
 	RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_png(output+"/about.png")
-	game.licences()
-	check(game.page=="licences","credit notices")
+	check(game.page=="about","About screen")
+	var buttons=[]
+	for item in game.ui.get_children():
+		check(not item is RichTextLabel,"no scrolling notices on About")
+		if item is Button and item.text:
+			buttons.append(item.text)
+		if item is Label:
+			check(not item.text.contains("Made with") and not item.text.contains("Developed by"),"no extra credits")
+	check(buttons==[game.WEBSITE,"Developer website","GitHub"],"only the three About links")
+	game.back.call()
+	check(game.page=="settings","About returns to Settings")
 	for file in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(file))
 	DirAccess.remove_absolute(dir)
 	print("WORLD TEST ",failures," failures, audio ",game.sound.backend)
