@@ -47,7 +47,8 @@ kbd{display:inline-block;min-width:30px;text-align:center;background:#203858;col
 #download{padding:58px 0;background:#102748}
 .packages{grid-template-columns:repeat(3,1fr)}
 .packages a{gap:10px;justify-content:space-between;padding:16px 20px}
-.notes,footer{font-size:15px;color:var(--muted);margin-top:30px}
+footer{font-size:15px;color:var(--muted);margin-top:30px}
+.links{margin-top:30px}
 footer,.links{gap:24px;flex-wrap:wrap}
 footer .brand{margin-right:auto;font-size:22px}
 .links{color:var(--ice);font-size:16px}
