@@ -32,6 +32,19 @@ func _initialize():
 	for tick in 120: drive.step(true,false,0.0,false,true)
 	valid=valid and drive.speed>40 and drive.boost
 	if not first:
+		# Check the raw PNG as loaded by the engine before scene import.
+		var logo_path=ProjectSettings.get_setting("application/boot_splash/image","")
+		var logo=Image.new()
+		if logo_path!="res://assets/boot.png" or logo.load_png_from_buffer(FileAccess.get_file_as_bytes(logo_path))!=OK:
+			printerr("Missing packaged boot logo")
+			quit(7)
+			return
+		var ink=logo.get_used_rect()
+		valid=valid and ProjectSettings.get_setting("application/boot_splash/show_image",true)
+		valid=valid and ProjectSettings.get_setting("application/boot_splash/bg_color").a==0
+		valid=valid and logo.get_pixel(0,0).a==0 and ink.get_center().distance_to(logo.get_size()/2)<=2
+		valid=valid and ink.size.x>logo.get_width()*.38 and ink.size.x<logo.get_width()*.46
+		print("Installed transparent RaceItUp splash ",ink.size)
 		# Verify the installed candidate reads the previous unrestricted setting.
 		drive.traffic.clear()
 		for tick in 320: drive.step(true,false,0.0,false,false)

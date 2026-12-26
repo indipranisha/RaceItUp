@@ -1,4 +1,10 @@
-# RaceItUp 0.8.3
+# RaceItUp development
+
+## RaceItUp 0.8.4
+
+The game opens with a transparent RaceItUp splash. Car World joins the campaign as the seventh course, with new scenery on the original five. The [scope 1.3 review and map gallery](SCOPE-1.3-AUDIT.md) covers migration rules, tests and remaining work. [Desktop checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) cover source installs and published upgrades.
+
+## RaceItUp 0.8.3
 
 At Full speed, the five tiers reach 90, 120, 150, 180 and 210 km/h. Holding Shift with W or Up adds up to 60 km/h at each tier’s top speed. [The cockpit](level-5-nitrox.png) and dashboard have a 300 km/h scale. Previously unrestricted profiles keep full speed. Custom limits still apply during boost.
 

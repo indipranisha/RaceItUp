@@ -14,7 +14,7 @@ const GOLD = UI.GOLD
 const RED = UI.RED
 const WHITE = UI.WHITE
 const TEAL = UI.TEAL
-const COLORS = ["#038eac","#d26a16","#14885f","#a94baf","#4877ce","#f066aa"]
+const COLORS = ["#038eac","#d26a16","#14885f","#a94baf","#4877ce","#f066aa","#d44333"]
 var players=preload("players.gd").new()
 var introduction=true
 var arrival
@@ -87,6 +87,9 @@ func _ready():
 	tier = profile.open_level()
 	suggest()
 	home()
+	# Only the native boot logo floats over the desktop. Restore the normal
+	# game window as soon as the first scene is ready.
+	if get_window().transparent: get_window().transparent=false
 	if smoke: verify.call_deferred()
 
 func suggest():
@@ -202,23 +205,31 @@ func maps():
 	for i in 5:
 		var x = 62+i*233
 		var locked = not mode and i>profile.open_level()
-		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else "%d/6"%profile.count(i)]
+		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else "%d/%d"%[profile.count(i),Run.COURSES.size()]]
 		if mode: t="Level %d\n%d km/h"%[i+1,Run.CAPS[i]]
 		var n = ui.button(t,x,223,220,63,pick_level.bind(i),BLUE if tier!=i else "#e7840b","",18 if mode else 21)
 		n.disabled = locked
 	for j in Run.COURSES.size():
 		var i=Run.COURSES[j]
-		var x=43+j*201
+		var x=43+j*172
 		var y=319
-		ui.button("",x,y,189,183,pick_map.bind(i),COLORS[j],"",19).focus_mode=Control.FOCUS_NONE
+		var card=ui.button(Run.MAPS[i],x,y,162,183,pick_map.bind(i),GREEN if route==i else NAVY,"",17)
+		for state in ["normal","hover","pressed","focus"]:
+			var style=card.get_theme_stylebox(state)
+			style.set_corner_radius_all(15)
+			style.content_margin_top=63
+			if state!="focus":
+				style.border_color=Color(GOLD if route==i else COLORS[j])
+				style.set_border_width_all(4)
 		var picture=TextureRect.new()
 		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		picture.texture=load("res://assets/route%d.jpg"%i)
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		ui.place(picture,x+8,y+8,173,83)
-		ui.button(Run.MAPS[i],x+5,y+94,179,54,pick_map.bind(i),NAVY if route!=i else GREEN,"",18)
-		ui.text("Cleared!" if data.stamps.has(Run.stamp(tier,i)) else ("Selected" if route==i else ""),x,y+153,189,24,16)
+		ui.place(picture,x+7,y+7,148,84)
+		var cleared=data.stamps.has(Run.stamp(tier,i))
+		var status="Cleared!" if cleared else ("Selected" if route==i else "")
+		ui.text(status,x,y+143,162,24,15,GOLD if cleared else WHITE)
 	ui.text(Run.LEVELS[tier]+"     /     "+("Endless drive" if mode else "1 lap   •   "+km(opts.length_m))+"     /     "+Run.MAPS[route],140,518,1000,48,23)
 	ui.focus_first = ui.button("Play",438,578,404,94,start,GREEN,"drive",43)
 	ui.button("Settings",941,592,225,65,settings,NAVY,"gear",21)
@@ -576,7 +587,7 @@ func results():
 	ui.heading("Champion!" if completed and tier==4 else ("Level cleared!" if completed else "Map cleared!"),home)
 	ui.panel(207,132,866,356,NAVY,34,3)
 	ui.text(Run.MAPS[route],220,160,840,68,47,GOLD)
-	ui.text("Level %d     •     %d of 6 stamps"%[tier+1,profile.count(tier)],230,239,820,46,27)
+	ui.text("Level %d     •     %d of %d stamps"%[tier+1,profile.count(tier),Run.COURSES.size()],230,239,820,46,27)
 	ui.text("%s      •      %s      •      %d km/h"%[km(result.metres),precise_clock(result.time),result.peak],226,310,828,54,32)
 	ui.text("New personal best!" if wins else "Great driving!",240,390,800,64,36,"#56f2c2")
 	if wins: ui.button("",248,379,76,70,records,GOLD,"cup")

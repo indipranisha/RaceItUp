@@ -1,12 +1,22 @@
 # RaceItUp
 
-**[RaceItUp 0.8.3](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.3)** · Single player · Godot 4.4.1 · Offline driving
+**[RaceItUp 0.8.4](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.4)** · Single player · Godot 4.4.1 · Offline driving
 
 Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![The car entering the RaceItUp showroom](docs/showroom.png)
 
-## New in 0.8.3
+## New in 0.8.4
+
+The game opens with a centered [RaceItUp logo](game/assets/boot.png) on a transparent background.
+
+Choose **Drive → Race → Car World → Play** to drive through a tyre arch, past pit garages and under a moving car coaster. Sunny Coast, Orchard Hills, Pine Valley, Rainbow Town and Snowcap Pass have new scenery, lighting and road surfaces. Candy Circuit stays sixth. World Tour remains separate.
+
+![Car World theme park](docs/car-world.jpg)
+
+Upgrading keeps your previous stamps and unlocked levels. Each new level now has seven stamps to earn. Keep a backup of your Data folder before upgrading if you plan to return to 0.8.3. That version cannot read Car World stamps. See the [map gallery and scope 1.3 review](docs/SCOPE-1.3-AUDIT.md).
+
+## Speed limits
 
 With **Settings → Maximum speed → Full speed**, the speed limits in km/h are
 
@@ -85,7 +95,7 @@ Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the hi
 
 - Collect 30 gold stars across the loops and shortcuts. Follow the cyan marker to the first gate in Paris, then clear ten gates within four minutes. You can retry indefinitely and keep exploring. Stars and gates reset on a new tour.
 - Watch for star signs at the junctions. Driving forward on Levels 1 and 2 or with steering assistance on, tap Left just before a junction on the outer ring or Right on the inner ring. The car follows the link. Reverse cancels the assist. To choose a different tier, open **Drive → Free Roam**, pick the level and select **World Tour**.
-- The six race courses have their own stamps. World Tour is an endless drive.
+- Race courses have their own stamps. World Tour is an endless drive.
 - Keyboard driving dims the touch pedals and arrows. Move the mouse or touch the screen to restore them. The odometer shows forward distance in kilometres to two decimals.
 
 ## About RaceItUp
@@ -195,11 +205,11 @@ The car card shows your actual garage design. The view card illustrates the came
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
-In 0.8.3, Nitrox builds over 1.5 seconds and adds 60 km/h at each level’s top speed. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. Earlier unrestricted defaults migrate to Full speed. Manually selected limits carry over.
+Nitrox builds over 1.5 seconds and adds 60 km/h at each level’s top speed. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. Earlier unrestricted defaults migrate to Full speed. Manually selected limits carry over.
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
-- Each tier has six maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
+- Each tier has seven maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
 - The progress strip follows your position on the course. Reversing moves you away from the line. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go. A countdown and a low-contrast, 15 Hz paint effect indicate protection. Reduced motion keeps the glow steady.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
 - Free Roam and Random Free Roam show your score next to distance. Pause for near misses and peak speed. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
@@ -277,7 +287,7 @@ Use the downloaded editor for a local 1080p rendering benchmark. For example, fr
 .tools/Godot.app/Contents/MacOS/Godot --path game --script ../tests/benchmark.gd -- --preset=0
 ```
 
-Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. Append `--tour` for World Tour or `--candy` for Candy Circuit. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
+Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. Append `--tour` for World Tour, `--candy` for Candy Circuit or `--park` for Car World. Use `--map=4` for Snowcap Pass. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
 
 ## Source and credits
 

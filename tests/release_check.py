@@ -44,9 +44,11 @@ def download(version, label):
 def probe(script, *args):
     log = tmp / (script + ".log")
     flags = [] if script == "native_audio" else ["--headless"]
+    if script == "courses":
+        flags = ["--disable-render-loop", "--fixed-fps", "60"]
     cmd = [exe, *flags, "--verbose", "--log-file", log,
            "--script", tests / (script + ".gd"), "--", *args]
-    result = subprocess.run(cmd, timeout=240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    result = subprocess.run(cmd, timeout=480 if script == "courses" else 240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     text = log.read_text(errors="replace") if log.exists() else ""
     if result.returncode or "SCRIPT ERROR" in text:
         print(text[-2500:])
@@ -54,9 +56,14 @@ def probe(script, *args):
     if script == "audio_shutdown" and ("Audio shutdown passed" not in text or "leaked at exit" in text or "Leaked instance:" in text):
         print(text[-2500:])
         raise SystemExit("Audio shutdown check failed")
+    if script == "courses":
+        if ("Course frames 56, failures 0" not in text or "SHADER ERROR" in text):
+            print(text[-2500:])
+            raise SystemExit("Course rendering failed")
+        print("All seven courses passed 56 camera checks")
     if script == "native_audio":
         print(*[line for line in text.splitlines() if "Native " in line])
-        if (text.count("Native views 4 on") != 2 or "route Candy Circuit" not in text
+        if (text.count("Native views 4 on") != 2 or "route Candy Circuit" not in text or "route Car World" not in text
                 or "Native mixer FMOD tracks 20 failures 0" not in text
                 or "SHADER ERROR" in text or "ObjectDB instances leaked" in text):
             print(text[-2500:])
@@ -127,7 +134,8 @@ print("Confirmed executable replacement and automatic relaunch")
 probe("install_probe")
 # Mac graphics and FMOD playback run on a local Mac with a display.
 if not mac:
-    probe("native_audio")
+    probe("native_audio", "--park")
+    probe("courses")
 for _ in range(4):
     probe("audio_shutdown")
 print("Verified", previous, "to", target, "with preserved profile and clean audio shutdown")

@@ -2,6 +2,10 @@
 
 RaceItUp checks the latest stable GitHub release for a small signed file named `RaceItUp-update.json`. The [updater](../game/src/updater.gd) only accepts a numeric, newer major.minor.patch version and the filename compiled for the current OS. It downloads that version's asset only after confirmation. The signed description supplies its expected length and SHA-256. The embedded public key verifies the signature. A changed package or description fails validation.
 
+## Startup and graphics checks
+
+If the title or fonts change, run the pinned Godot editor with `--fixed-fps 60 --disable-render-loop --path game --script ../scripts/boot_logo.gd` after importing fonts. Reimport the generated PNG before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all seven courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
+
 ## Prepare a release
 
 1. Update the version together in game/project.godot, game/export_presets.cfg, scripts/windows.nsi, tests/package_smoke.gd and the README. Use a fresh version for each release.
@@ -11,7 +15,7 @@ RaceItUp checks the latest stable GitHub release for a small signed file named `
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.8.3
+version=0.8.4
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

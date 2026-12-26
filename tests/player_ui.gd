@@ -66,7 +66,8 @@ func test():
 	game._input(down)
 	check(game.world.spin!=rot and game.rotating==-1,"Drag")
 	game.drive_menu()
-	game.pick_map(6)
+	var park="--park" in OS.get_cmdline_user_args()
+	game.pick_map(7 if park else 6)
 	await snap("maps")
 	game.data.slot=6
 	game.start()
@@ -76,12 +77,13 @@ func test():
 	game.send_key(KEY_W,true)
 	await create_timer(1.8).timeout
 	game.send_key(KEY_W,false)
-	await snap("candy")
+	await snap("park" if park else "candy")
 	game.run.active=10200
 	game.run.elapsed=10250
 	game.run.distance=2000
 	game.run.finished=true
 	game.results()
+	check(game.data.stamps==[30 if park else 25],"Correct campaign stamp for "+game.data.player)
 	game.start()
 	game.players.choose(game)
 	await snap("switch")
@@ -92,6 +94,7 @@ func test():
 	game.run.distance=2000
 	game.run.finished=true
 	game.results()
+	check(game.data.stamps==[30 if park else 25],"Correct campaign stamp for "+game.data.player)
 	game.home()
 	game.records()
 	await snap("personal")

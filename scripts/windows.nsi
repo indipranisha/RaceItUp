@@ -60,7 +60,7 @@ Section
   IfErrors rollback
   CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.3"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.4"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Delete "$INSTDIR\RaceItUp.old"
   StrCmp $updatePid "" done

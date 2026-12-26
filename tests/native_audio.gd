@@ -29,7 +29,11 @@ func check_frames(route):
 		for i in 4:
 			drive.step(true,false,0,false,false)
 			world.draw_race(drive,view,1.0/60)
-			await RenderingServer.frame_post_draw
+			if RenderingServer.render_loop_enabled:
+				await RenderingServer.frame_post_draw
+			else:
+				await process_frame
+				RenderingServer.force_draw(false)
 		var img=root.get_texture().get_image()
 		if img==null or img.is_empty():
 			check(false,"missing render")
@@ -52,7 +56,8 @@ func exercise():
 	if allow.is_empty() or folder.to_lower()!=allow.to_lower() or DisplayServer.get_name()=="headless":
 		quit(2)
 		return
-	await check_frames(0)
+	var course=7 if "--park" in OS.get_cmdline_user_args() else 0
+	await check_frames(course)
 	await check_frames(6)
 	var sound=load("res://src/sound.gd").new()
 	root.add_child(sound)
@@ -64,7 +69,7 @@ func exercise():
 		printerr("Native FMOD mixer unavailable")
 		quit(3)
 		return
-	var r=load("res://src/run.gd").new(opts,4,0,true,0,22)
+	var r=load("res://src/run.gd").new(opts,4,course,true,0,22)
 	r.start=0
 	r.traffic.clear()
 	for i in 150: r.step(true,false,0,false,true)
