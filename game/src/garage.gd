@@ -121,7 +121,7 @@ func refresh():
 	ui.button("",29,29,68,63,cancel,NAVY,"back")
 	ui.panel(115,23,360,88,NAVY,19)
 	var slots = []
-	for i in 5:
+	for i in main.data.cars.size():
 		var design=d if slot==i else main.data.cars[i]
 		var title=Car.TYPES[int(design.model)]
 		if slots.has(title):
@@ -218,6 +218,9 @@ func update(key,value):
 	d[key]=value
 	refresh()
 
+func panel_names():
+	return Car.OPEN_WHEEL_PARTS if d.model==6 else Car.PARTS
+
 func car_tab():
 	ui.select("Body shape",Car.TYPES,d.model,770,123,459,func(i): update("model",i))
 	ui.select("Tyre size",["Small","Standard","Large"],d.tyre,770,223,223,func(i): update("tyre",i))
@@ -244,7 +247,7 @@ func select_part(i):
 	refresh()
 
 func paint_tab():
-	ui.select("Paint a part",Car.PARTS,part,770,113,456,select_part)
+	ui.select("Paint a part",panel_names(),part,770,113,456,select_part)
 	for i in 24:
 		var col = Car.PALETTE[i]
 		var chosen = d.parts.get(Car.PARTS[part],d.body)==col
@@ -453,7 +456,7 @@ func marks():
 
 func vinyl_tab():
 	if not part: part = 1
-	ui.select("Sticker panel",Car.PARTS.slice(1),part-1,769,105,294,func(i): select_part(i+1))
+	ui.select("Sticker panel",panel_names().slice(1),part-1,769,105,294,func(i): select_part(i+1))
 	ui.button("Upload",1075,132,148,48,upload.bind(false),TEAL,"",19)
 	for j in 32:
 		var n = ui.button(Car.ICONS[j],770+(j%8)*58,197+floori(j/8.0)*43,49,36,add_mark.bind(Car.ICONS[j]),"#31618a","",21)
@@ -490,7 +493,7 @@ func add_mark(symbol,image=""):
 func put_mark(mark,dest,force=false):
 	var arr = d.vinyl.get(Car.PARTS[dest],[])
 	if arr.size()>=2 and not force:
-		question("Replace layer %d on %s?"%[layer_id+1,Car.PARTS[dest]],put_mark.bind(mark,dest,true))
+		question("Replace layer %d on %s?"%[layer_id+1,panel_names()[dest]],put_mark.bind(mark,dest,true))
 		return
 	remember()
 	if force: arr[layer_id] = mark

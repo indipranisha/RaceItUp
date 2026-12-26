@@ -42,8 +42,18 @@ var fading_wait=0.0
 var blend=3.0
 var seed_audio = RandomNumberGenerator.new()
 
+# Keep only paths in script constants so shutdown can release every clip.
+const DRIVING={
+	"horn":"res://assets/driving/horn.wav",
+	"shift":"res://assets/driving/shift.wav",
+	"stripe":"res://assets/driving/stripe.wav",
+	"tire":"res://assets/driving/tire.wav"
+}
 func sample(kind):
 	if bank.has(kind): return bank[kind]
+	if DRIVING.has(kind):
+		bank[kind]=load(DRIVING[kind])
+		return bank[kind]
 	var wav = AudioStreamWAV.new()
 	wav.mix_rate = 22050
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
@@ -103,7 +113,6 @@ func sample(kind):
 				if idx==2: y+=sin(a*1.75+sin(t*TAU)*4.0)*pow(maxf(0.0,sin(TAU*t)),3.0)*0.1
 				if idx==3: y+=sin(a*0.5)*0.08
 				if idx==4: y+=sin(a*1.0+sin(TAU*t)*10.0)*0.035
-			"horn": y = (y+sin(a*1.25)*0.37+sin(a*2)*0.21)*minf(t*35,1)*clampf((0.45-t)*12,0,1)*0.6
 			_:
 				var harmonics = [0.25,0.5,0.12,0.33,0.08][int(kind)]
 				y = (y*0.66+harmonics*sin(a*2+sin(a*3)*0.24))*minf(t*70,1)*exp(-(8.0-int(kind))*t)*(1-t)
@@ -175,7 +184,7 @@ func setup(options,bag):
 	old_mute=not prefs.mute
 	queue = bag
 	seed_audio.seed = 121
-	for kind in ["0","1","2","3","4","lead0","lead1","lead2","lead3","lead4","bass","chop","kick","snare","hat","clap","horn","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
+	for kind in ["0","1","2","3","4","lead0","lead1","lead2","lead3","lead4","bass","chop","kick","snare","hat","clap","horn","shift","stripe","tire","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
 	backing=play("reverse",1,-80)
 	load_motor=play("motor",1.1,-80)
 	ambience=play("surf",1,-80)
@@ -266,15 +275,22 @@ func note(track_id,beat_id,gain):
 		play("chop",root_pitch*2,-19+db,true)
 
 func horn(id):
-	play("horn",[1.9,2.2,1.27,3.2,0.95][id],-11)
+	var pitch=[1.,1.12,.81,1.46,.68][id]
+	play("horn",pitch,-11)
+	if id in [0,2,4]: play("horn",pitch*1.189,-16)
 	if id==1:
 		await get_tree().create_timer(0.18).timeout
-		play("horn",2.6,-13)
+		play("horn",1.14,-12)
 
-func fx(event):
+func fx(event,gear=0):
 	match event:
 		"repair": play("2",2.25,-14)
-		"stop": play("tap",0.46,-11)
+		"stop": play("stripe",.75,-17)
+		"hard_stop": play("tire",seed_audio.randf_range(.91,1.06),-15)
+		"lane": play("stripe",seed_audio.randf_range(1.19,1.37),-25)
+		"engage": play("shift",.74,-17)
+		"upshift": play("shift",.94+.043*gear,-15)
+		"downshift": play("shift",.84+.034*gear,-21)
 		"shuffle": play("shuffle",seed_audio.randf_range(0.94,1.09),-12)
 		"stamp": play("1",2.75,-12)
 		"level": play("3",3.0,-11)
@@ -292,12 +308,12 @@ func drive(r):
 	ambience.volume_db=-80
 	engine.volume_db = db-22
 	road_noise.volume_db = db-36
-	brake_noise.volume_db = db-22 if r and r.braking and absf(r.speed)>0 else -80
+	brake_noise.volume_db=db-24+linear_to_db(clampf(absf(r.speed)/40.,.04,1.)) if r and r.braking else -80
 	rush.volume_db = db-18+linear_to_db(maxf(.001,r.boost_power)) if r and r.boost_power>0 else -80
 	if not r:
 		skid.volume_db=-80
 		return
-	var region=r.tour.BIOMES[r.tour.region] if r.tour else r.route
+	var region=r.tour.BIOMES[r.tour.region] if r.tour else (1 if r.route==6 else r.route)
 	var bed=bank[["surf","meadow","woods","town","snow"][region]]
 	if ambience.stream!=bed:
 		ambience.stream=bed
@@ -306,10 +322,15 @@ func drive(r):
 	var dusk=1-smoothstep(0,90,time)+smoothstep(300,390,time)
 	ambience.volume_db=db-29.0+(dusk*6 if region in [1,2] else -dusk*4)
 	ambience.pitch_scale=0.94+0.08*sin(time*TAU/10)
-	load_motor.pitch_scale=1.31+absf(r.speed)*0.017
+	var revs=clampf((r.rpm-850.)/6100.,0.,1.)
+	var clutch=sin(PI*r.shift_ticks/10.)
+	load_motor.pitch_scale=1.06+revs*2.73
+	load_motor.volume_db-=clutch*8.
+	engine.volume_db-=clutch*4.
+	brake_noise.pitch_scale=.62+absf(r.speed)*.009
 	skid.volume_db=move_toward(skid.volume_db,-80.0,get_process_delta_time()*210) if db> -70 else -80
 	road_noise.pitch_scale = [0.43,0.55,0.62,0.72,0.85][region]+absf(r.speed)*0.005
-	engine.pitch_scale = 1.65 if r.speed<0 else [0.92,0.78,0.71,0.89,0.65][vehicle]+absf(r.speed)*0.017
+	engine.pitch_scale = 1.65 if r.speed<0 else [0.92,0.78,0.71,0.89,0.65,1.35,1.86,.95,.84][vehicle]+revs*2.08
 	if r.speed>0.6*r.CAPS[r.level] and (r.braking or abs(r.steer)>0.8):
-		skid.volume_db = db-22
+		skid.volume_db = db-(31 if r.braking else 24)
 		skid.pitch_scale = 0.86 if r.braking else 1.23

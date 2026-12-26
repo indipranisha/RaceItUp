@@ -2,7 +2,7 @@ extends Control
 var view = 0
 var tour
 var driver = ""
-var repair=0
+var gear="N"
 var return_arrow=false
 const CLUSTER=preload("res://assets/cluster.png")
 const FONT=preload("res://assets/russo.ttf")
@@ -22,7 +22,7 @@ func instruments():
 		var v=Vector2.from_angle(end_angle)
 		draw_line(origin+v*147,origin+v*168,Color("#ff6545"),5,true)
 		draw_line(origin+v*148,origin+v*168,Color.WHITE,1.6,true)
-		draw_string(FONT,Vector2(566,671),"R" if speed<0 else "D" if speed>0 else "N",0,-1,16,ink)
+		draw_string(FONT,Vector2(566,671),gear,0,-1,21,ink)
 		draw_string(FONT,Vector2(681,671),"km/h",0,-1,14,Color("#c5d9ec"))
 	else:
 		draw_rect(Rect2(519,668,242,34),Color("#06101ce8"))
@@ -51,11 +51,7 @@ func _draw():
 		var p=mid+tour.pos*.133
 		var n=tour.facing(tour.yaw)
 		draw_colored_polygon([p+n*10,p-n*6+n.orthogonal()*7,p-n*6-n.orthogonal()*7],Color("#ff5854"))
-	if return_arrow and not repair:
+	if return_arrow:
 		draw_string(preload("res://assets/nunito.ttf"),Vector2(552,270),"←",0,160,84,Color.GOLD)
-	if repair>120:
-		var p=Vector2(640,485)
-		draw_arc(p,40,0,TAU,72,Color("#112747"),12,true)
-		draw_arc(p,40,-PI/2,-PI/2+TAU*(240-repair)/120.0,72,Color("#50f2c6"),8,true)
 	if view==1 and driver:
 		draw_string(preload("res://assets/russo.ttf"),Vector2(125,23),driver,0,302,22,Color.WHITE)

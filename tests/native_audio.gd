@@ -98,6 +98,17 @@ func exercise():
 	await process_frame
 	check(sound.engine.channel.get_volume()>0,"unmute")
 	check(sound.backend=="FMOD","no fallback")
+	for cue in ["engage","upshift","downshift","lane","stop","hard_stop","horn"]:
+		if cue=="horn": sound.horn(0)
+		else: sound.fx(cue,3)
+		var kind="horn" if cue=="horn" else ("stripe" if cue in ["lane","stop"] else ("tire" if cue=="hard_stop" else "shift"))
+		await create_timer(.035).timeout
+		var active=false
+		for voice in sound.get_children():
+			if voice.stream==sound.bank[kind] and voice.playing and voice.channel.is_playing():
+				active=true
+		check(active and sound.backend=="FMOD","FMOD "+cue)
+		await create_timer(.28).timeout
 	sound.horn(1)
 	sound.fx("hit")
 	sound.shutdown()

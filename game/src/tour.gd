@@ -48,23 +48,23 @@ static func connector(p):
 	var a=angle(p)
 	return (roundf(a/STEP-0.5)+0.5)*STEP
 static func gate(i):
-	return radial((i+0.12)*STEP)*(R-3.5)
+	return radial((i+0.12)*STEP)*(R-5.25)
 func _init(r):
 	yaw=-0.266
-	pos=radial(yaw)*(R-3.5)
+	pos=radial(yaw)*(R-5.25)
 	safe=pos
 	safe_yaw=yaw
 	before=pos
 	old_yaw=yaw
 	for i in 10:
-		stars.append(radial(i*STEP)*(R-3.5))
+		stars.append(radial(i*STEP)*(R-5.25))
 		stars.append(radial((i+0.34)*STEP)*(INNER+2.0))
 		stars.append(radial((i+0.5)*STEP)*((R+INNER)*0.5))
 	# A sparse two-way highway. No traffic on the hidden loop or shortcuts.
 	for i in r.traffic.size():
 		var t=r.traffic[i]
 		t.orbit=yaw+(i+1.0)*TAU/(r.traffic.size()+1)
-		t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 3.5))
+		t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 		t.before=t.pos
 		vehicles.append(t)
 
@@ -81,7 +81,7 @@ func restore(r):
 	for t in vehicles:
 		if t.pos.distance_to(pos)<60:
 			t.orbit+=0.5
-			t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 3.5))
+			t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 			t.before=t.pos
 
 func drive(r,dz,turn):
@@ -95,7 +95,7 @@ func drive(r,dz,turn):
 	var road_angle=a if facing(a).dot(facing(yaw))>=0 else a+PI
 	var sign_travel=1 if dz>=0 else -1
 	var direction=signf(facing(a).dot(facing(road_angle)))
-	var bend=direction/target
+
 	var steering=r.steer*clampf(0.29-absf(r.speed)*0.0017,0.051,0.265)
 	# A single tap toward a marked junction guides young drivers through
 	# the turn. Reverse cancels the assist so a driver can back out.
@@ -109,17 +109,19 @@ func drive(r,dz,turn):
 		destination=INNER if target==R else R
 	if crossing:
 		var entry=link_angle+(PI/2 if destination==INNER else -PI/2)
-		var point_on_link=radial(link_angle)*move_toward(radius,destination-3.5,7.0)
+		var point_on_link=radial(link_angle)*move_toward(radius,destination-5.25,7.0)
 		var diff=point_on_link-pos
 		var desired=angle(diff)-PI/2 if diff.length()>.01 else entry
-		if absf(radius-(destination-3.5))<6:
+		if absf(radius-(destination-5.25))<2.75:
 			desired=link_angle
 			if absf(angle_difference(yaw,desired))<.26: crossing=false
 		yaw=lerp_angle(yaw,desired,minf(.42,absf(dz)*.42))
 	# Free steering with gentle path following along either circular road.
 	elif not turn and absf(gap)<8.8 and absf(angle_difference(yaw,road_angle))<0.59:
-		var desired=road_angle+direction*sign_travel*(gap+3.5*direction)*0.046
-		yaw+=bend*dz+clampf(angle_difference(yaw,desired),-0.55,0.55)*minf(0.25,absf(dz)*0.21)
+		# Follow road curvature at the driver's chosen lateral offset.
+		var centre=clampf(floorf(gap/3.5)*3.5+1.75,-5.25,5.25)
+		var correction=clampf((gap-centre)*.13,-.22,.22)*sign_travel if r.opts.assist else 0.0
+		yaw=road_angle+direction*(dz/(2.0*radius)+correction)
 	elif not turn and absf(angle_difference(a,connector(pos)))*radius<8.0:
 		var approach=connector(pos)+PI/2
 		if facing(approach).dot(facing(yaw))<0: approach+=PI
@@ -146,12 +148,12 @@ func drive(r,dz,turn):
 	pos=candidate
 	region=zone(pos)
 	if not crossing and absf(pos.length()-target)<6.5:
-		safe=radial(angle(pos))*(target-3.5)
+		safe=radial(angle(pos))*(target-5.25)
 		safe_yaw=angle(pos)
 	for t in vehicles:
 		t.before=t.pos
 		t.orbit+=t.v/60.0/R
-		t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 3.5))
+		t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 		if t.pos.distance_squared_to(pos)>81:
 			t.pass=false
 			continue
@@ -160,7 +162,7 @@ func drive(r,dz,turn):
 		if hit>=0:
 			if r.shield:
 				t.orbit+=0.65
-				t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 3.5))
+				t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 				t.before=t.pos
 				continue
 			pos=before.lerp(pos,maxf(0.0,hit-0.01))

@@ -12,7 +12,7 @@ func check(ok,label):
 	failures+=1
 
 func verify_road():
-	for route in 5:
+	for route in Run.COURSES:
 		var active=[]
 		for slot in range(-2800,2800):
 			var id=World.section_id(slot,route)
@@ -58,7 +58,7 @@ func verify_traffic(tier,route,seed_id):
 	var opts=Profile.DEFAULTS.duplicate()
 	opts.weave=seed_id!=0
 	opts.slow=true
-	var r=Run.new(opts,tier,route,true,0,seed_id,seed_id%5)
+	var r=Run.new(opts,tier,route,true,0,seed_id,(seed_id+route)%Run.Spec.FILES.size())
 	r.start=0
 	var last_change=-10000
 	for frame in 3600:
@@ -85,8 +85,8 @@ func _initialize():
 	verify_road()
 	verify_saves()
 	for tier in 5:
-		for route in 5:
+		for route in Run.COURSES:
 			for seed_id in [0,1,43,5729]: verify_traffic(tier,route,seed_id)
 	check(changes>0 and recycles>0,"traffic exercised")
-	print("100 seeded drives, ",changes," indicators, ",recycles," distant resets, ",failures," failures")
+	print("120 seeded drives, ",changes," indicators, ",recycles," distant resets, ",failures," failures")
 	quit(int(failures>0))

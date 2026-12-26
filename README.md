@@ -1,10 +1,39 @@
 # RaceItUp
 
-**0.7.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**[RaceItUp 0.8.1](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.1)** · Single player · Godot 4.4.1 · Offline driving
 
-Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
+Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
-![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
+![The car entering the RaceItUp showroom](docs/showroom.png)
+
+## Driving in 0.8.1
+
+- Press **V** to switch to Cockpit. The driver's gloved hands follow the steering wheel. Raised speed and RPM gauges sit above the rim. The centre display shows km/h and the current gear.
+- The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
+- Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
+- Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
+- During five seconds of protection, a faint paint highlight blinks 15 times per second. Use **Settings → Reduced motion** for steady paint, no speed blur and no camera zoom. The shield countdown stays visible in every view.
+
+![Boost in Chase on Rainbow Town](docs/nitrox.png)
+
+## Cars, courses and players
+
+- Drag the car at Home or in **My car** to turn it. **Settings → Reduced motion** skips the opening drive-in and sparkles.
+- Choose the new **Race car GT**, **Formula 1**, **Sedan · Renault Scala** or **SUV · Creta II** in **My car**. The last two are original interpretations inspired by the [Scala](https://www.autocarindia.com/car-reviews-amp/renault-scala-review-test-drive-and-video-312968) and the [second-generation Creta](https://www.autocarindia.com/car-reviews/2020-hyundai-creta-review-test-drive-416610).
+- Release A, D, Left or Right to hold your position across the road. Turn on **Settings → Lane centring** for help returning to the nearest lane. **Assisted cruise** controls forward motion separately.
+- Race through the rainbow arches of **Candy Circuit**, the sixth course in every difficulty tier. World Tour is under **Drive**.
+
+![Formula car on Candy Circuit](docs/candy-circuit.png)
+
+### Sharing the game
+
+The first nickname takes over the existing records, stamps and unlocked levels. The game remembers the most recent player. Use the person icon at the top right of Home or a drive to pick a saved name or add another one. Selecting another driver saves Free Roam results and starts a fresh drive. An unfinished race earns no stamp. If the new player has yet to unlock that tier, choose another race. Back resumes the same drive.
+
+Open the trophy for **Personal** bests and the last result by event. **Global** ranks the players saved in this installation by their best result for the selected drive and statistic. It works offline. Names, records, stamps and tier unlocks are separate. Cars, artwork and settings are shared. Clearing records affects the active driver only.
+
+![Two local drivers ranked by finish time using sample results](docs/leaderboard.png)
+
+For an existing installation, choose **Update → Update & restart**. The first time you play 0.8.1, enter a nickname to keep your existing progress under that name. Before a manual upgrade, close the game and back up the **Data** folder. Keep that backup if you plan to return to an older version, since earlier builds cannot read nine-car saves.
 
 ## Distance racing in 0.7.0
 
@@ -12,11 +41,11 @@ Choose **Drive → Race → Play** for a 2.00 km lap. Cross the chequered line t
 
 The cockpit has backlit speed and RPM dials, raised needles, a digital readout and a simulated gear indicator. Other driving views show a speed arc and a segmented Nitrox gauge. The 20 original tracks now run at 136–156 BPM with drums, syncopated bass, five lead sounds and a second section that adds percussion and backing chords. Use **Settings** to adjust music separately from driving sounds.
 
-All five Blender bodies have smoother panels, revised glass and paint reflections, door seams, handles, grilles and lights. The route and camera cards show the current game. The body corrections are baked into the vehicle meshes before export.
+The original five Blender bodies have smoother panels, revised glass and paint reflections, door seams, handles, grilles and lights. The route and camera cards show the current game. The body corrections are baked into the vehicle meshes before export.
 
 ![Revised SUV bodywork in the garage](docs/coachwork.png)
 
-## Upgrading from 0.6.3
+## Upgrading from timed races
 
 Choose **Update → Update & restart**. The installer keeps your cars, records, settings and map stamps in the Data folder. Your first new race defaults to 2.00 km. Scores from timed races remain under their previous categories.
 
@@ -26,18 +55,18 @@ World Tour now uses the compact **Settings → About** screen from 0.5.2. It sho
 
 ## World Tour
 
-Select **World Tour** at Home to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and ten connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
+Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and ten connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
 
 ![London approaching Tower Bridge and Big Ben](docs/world-tour.png)
 
 - Collect 30 gold stars across the loops and shortcuts. Follow the cyan marker to the first gate in Paris, then clear ten gates within four minutes. You can retry indefinitely and keep exploring. Stars and gates reset on a new tour.
 - Watch for star signs at the junctions. Driving forward on Levels 1 and 2 or with steering assistance on, tap Left just before a junction on the outer ring or Right on the inner ring. The car follows the link. Reverse cancels the assist. To choose a different tier, open **Drive → Free Roam**, pick the level and select **World Tour**.
-- The five race maps and their stamps remain separate from the tour. The garage now lists Hatchback, SUV, Truck, Sedan and Minivan by body type.
+- The six race courses have their own stamps. World Tour is an endless drive.
 - Keyboard driving dims the touch pedals and arrows. Move the mouse or touch the screen to restore them. The odometer shows forward distance in kilometres to two decimals.
 
 ## About RaceItUp
 
-Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the five maps, find keyboard controls and download the latest desktop release. The game still works offline.
+Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the maps, find keyboard controls and download the latest desktop release. The game still works offline.
 
 ## Highlights from 0.5.0
 
@@ -98,7 +127,7 @@ If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and insta
 
 ### Updates and saves
 
-The home-screen **Update** button checks the latest stable release at startup, periodically and on demand. A green dot means a newer signed package is available. Open **Update** to see the version and download size. Choose **Update & restart** to save, download, verify and install, or **Not now** to continue. Downloading can be cancelled. Wait for the installer to reopen the game at Home. A race is never interrupted by an automatic install. If GitHub is unreachable, you can still play. An editor checkout can check for new versions but must be updated with Git.
+The home-screen **Update** button checks the latest stable release at startup, every five minutes and on demand. An unsuccessful check retries automatically, starting after 20 seconds. Returning to Home or bringing the app back into focus triggers a fresh check after 30 seconds away from the last check. A green dot means a newer signed package is available. Open **Update** to see the version and download size. Choose **Update & restart** to save, download, verify and install, or **Not now** to continue. Downloading can be cancelled. Wait for the installer to reopen the game at Home. A race is never interrupted by an automatic install. If GitHub is unreachable, you can still play. An editor checkout can check for new versions but must be updated with Git.
 
 Keep the entire RaceItUp folder in a location your account can write to. Scores, statistics, stamps, cars, uploaded artwork, settings and other game preferences live in **Data/profile.json** inside the installation folder. **Data/profile.json.bak** holds the previous save. Make a backup of Data with the game closed before moving computers or reinstalling. If you move just the Mac bundle into a general Applications folder, it looks for a sibling `RaceItUp/Data`. Editor play uses `.player/Data` in the checkout. Godot may maintain separate system logs and shader caches.
 
@@ -146,18 +175,18 @@ Level caps are 49, 63, 77, 91 and 105 km/h. Nitrox builds to a 50% increase over
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
-- Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
-- The progress strip follows your position on the course. Reversing moves you away from the line. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go. A countdown and two gentle pulses of light per second indicate protection. Reduced motion keeps the glow steady.
+- Each tier has six maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
+- The progress strip follows your position on the course. Reversing moves you away from the line. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go. A countdown and a low-contrast, 15 Hz paint effect indicate protection. Reduced motion keeps the glow steady.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
 - Free Roam and Random Free Roam show your score next to distance. Pause for near misses and peak speed. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
 - The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, lap distance and driving assistance. Existing timed records stay separate and previous stamps carry over.
-- **My car** lists five local vehicles by body style. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
+- **My car** lists nine local vehicles by body style. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
 
 ![Offline badge generation and custom paint](docs/badge-studio.png)
 
 ## Graphics and responsiveness
 
-![The 3D cockpit on Sunny Coast](docs/cockpit.png)
+![The six-speed cockpit on Rainbow Town](docs/cockpit.png)
 
 Open **Settings → Graphics & voice** to see the renderer's device and active quality. Auto is the default. The driver picks the GPU. RaceItUp uses that device through Godot's compatibility renderer and adapts quality from measured frames. You can also select a preset manually. The game still requires a working graphics driver.
 
@@ -231,15 +260,15 @@ Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traff
 - [Scope v1.3](RaceItUp-Scope.md) and [development status](docs/STATUS.md) track requirements and remaining work.
 - [Simulation](game/src/run.gd), [world](game/src/world.gd), [car](game/src/car.gd), [garage](game/src/garage.gd), [menus](game/src/main.gd) and [save data](game/src/profile.gd) are separate scripts. Physics runs at 60 steps per second.
 - The local badge generator uses a small neural decoder for the outline and hand-drawn star, bolt and mountain motifs. It works offline and generates four variants. This is a constrained badge designer. It does not accept text prompts. To retrain it, use Python with NumPy 2.0.2 and run `python3 scripts/train_badges.py`. Training data is synthetic and defined in that script. The trained coefficients ship in game/assets/badges.json.
-- The [editable soundtrack register and synthesizer](game/src/sound.gd) contain 20 original procedural pieces under CC0 1.0. The SONGS array defines each title, tempo, key offset and phrase. The same file generates the effects. No third-party audio or samples are required.
+- The [editable soundtrack register and synthesizer](game/src/sound.gd) contain 20 original procedural pieces under CC0 1.0. The SONGS array defines each title, tempo, key offset and phrase. The mixer combines synthesis with four original [driving effects](game/assets/driving) made with OpenAI Sound and edited for the game. The game plays them offline.
 - Made with FMOD Studio by Firelight Technologies Pty Ltd. The native runtime uses [separate FMOD terms](https://www.fmod.com/licensing). See the [binding licence](game/assets/FMOD-Bindings.txt). The mixer writes generated WAVs under `Data/Sound`. Godot handles playback when the extension is unavailable.
 - Game engine and bundled notices are in [Godot license](game/assets/Godot-License.txt) and [third-party notices](game/assets/Godot-ThirdParty.txt). Fonts are [Nunito](game/assets/Nunito-License.txt) and [Russo One](game/assets/Russo-License.txt).
 - The Progressive Prateek logo and the portrait of Prateek Dubey were supplied for this game. CC0 notices for other assets do not cover these two files. Names and trademarks belong to their respective owners.
-- The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The five body meshes, adapted materials and scenery ship locally. Blender wheel assemblies accompany the five body meshes. Godot constructs cockpit components, trees and road sections.
+- The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The nine body meshes, Blender wheel assemblies, adapted materials and scenery ship locally. Godot constructs cockpit components, trees and road sections.
 
 ### Working on the models
 
-Five editable Blender assemblies and their processed shells are in [art/coachwork](art/coachwork). To regenerate these from the original meshes, use a Python environment with Blender bpy 5.2.6 and run `python scripts/blender/models.py`. This replaces the generated files, including the .blend files. Back up manual edits first. Run `python scripts/blender/landmarks.py` for the World Tour miniatures and reimport the project. The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
+Nine editable Blender assemblies and their processed shells are in [art/coachwork](art/coachwork). Run `python scripts/blender/specials.py` with Blender bpy to regenerate the GT, open-wheel, Scala and Creta bodies. To regenerate the other five from the original meshes, use a Python environment with Blender bpy 5.2.6 and run `python scripts/blender/models.py`. This replaces the generated files, including the .blend files. Back up manual edits first. Run `python scripts/blender/landmarks.py` for the World Tour miniatures and reimport the project. The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
 
 The [desktop workflow](.github/workflows/desktop.yml) builds each native edition, writes a disposable test save and checks it after reinstall. To check route reuse, seeded traffic and interrupted saves locally, run the editor with `--headless --path game --script ../tests/endurance.gd`.
 

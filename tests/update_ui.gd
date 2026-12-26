@@ -14,6 +14,7 @@ func test():
 		quit(2)
 		return
 	var previous=load("res://src/profile.gd").new("user://profile.json")
+	if previous.data.has("player"): previous.data.player="Update QA"
 	previous.data.slot=2
 	previous.data.cars[2].name="MIGRATED"
 	previous.data.options.music=12

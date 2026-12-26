@@ -14,12 +14,14 @@ func exercise():
 	if not sound.engine.playing or sound.get_child_count()<=8:
 		quit(1)
 		return
-	var clip=weakref(sound.bank["horn"])
+	var clips=[]
+	for kind in sound.DRIVING:
+		clips.append(weakref(sound.sample(kind)))
 	sound.shutdown()
 	sound.shutdown()
 	sound.fx("hit")
 	await sound.drain()
-	if sound.get_child_count() or not sound.bank.is_empty() or clip.get_ref()!=null:
+	if sound.get_child_count() or not sound.bank.is_empty() or clips.any(func(clip): return clip.get_ref()!=null):
 		printerr("Audio survived shutdown")
 		quit(1)
 		return

@@ -34,7 +34,7 @@ func build(ui,garage,environment,quiet,sound_node,seed_value):
 	reduced=quiet
 	sound=sound_node
 	rng.seed=seed_value
-	route=rng.randi_range(0,4)
+	route=Run.COURSES[rng.randi_range(0,Run.COURSES.size()-1)]
 	clock=rng.randi_range(0,35999)
 	size=Vector2(1280,720)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -121,7 +121,7 @@ func build(ui,garage,environment,quiet,sound_node,seed_value):
 	started=true
 
 func shuffle_once():
-	slot=(slot+rng.randi_range(1,4))%5 if slot>=0 else rng.randi_range(0,4)
+	slot=(slot+rng.randi_range(1,cars.size()-1))%cars.size() if slot>=0 else rng.randi_range(0,cars.size()-1)
 	view=(view+rng.randi_range(1,3))%4 if view>=0 else rng.randi_range(0,3)
 	changes+=1
 	deck[0].image.texture=previews[slot]

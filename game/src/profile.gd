@@ -10,7 +10,10 @@ var warning = ""
 var recent_key=""
 func _init(location="",legacy="user://profile.json"):
 	file = location if location else Paths.data_dir().path_join("profile.json")
-	for i in 5: data.cars.append(Car.design(i))
+	data.player=""
+	data.others={}
+	data.unlocked=0
+	for i in Car.TYPES.size(): data.cars.append(Car.design(i))
 	if not location:
 		if DirAccess.make_dir_recursive_absolute(file.get_base_dir())!=OK:
 			warning="Move RaceItUp to a writable folder to save"
@@ -35,6 +38,15 @@ func _init(location="",legacy="user://profile.json"):
 			data.queue = data.queue.map(func(value): return int(value))
 			data.options.view = int(data.options.view)
 			data.clock = int(data.clock)
+			if not data.has("player"):
+				# Preserve any tier unlocked before the sixth map was added.
+				data.player=""
+				data.others={}
+				data.unlocked=0
+				for tier in 4:
+					if count(tier)<5: break
+					data.unlocked=tier+1
+			for i in range(data.cars.size(),Car.TYPES.size()): data.cars.append(Car.design(i))
 			if suffix:
 				warning = "Restored backup" if suffix==".bak" else "Recovered interrupted save"
 				if FileAccess.file_exists(file):
@@ -93,7 +105,7 @@ func valid_car(d):
 	if not d is Dictionary: return false
 	if not d.has("stripes"): d.stripes=false
 	if not d.has_all(Car.design().keys()) or not d.parts is Dictionary or not d.vinyl is Dictionary: return false
-	var bounds={"model":4,"tyre":2,"tint":3,"horn":4,"finish":2}
+	var bounds={"model":Car.TYPES.size()-1,"tyre":2,"tint":3,"horn":4,"finish":2}
 	for k in bounds:
 		if not index_ok(d[k],bounds[k]): return false
 	for k in ["brand","name","body","glass","logo"]:
@@ -115,8 +127,8 @@ func valid_car(d):
 	return true
 
 func valid(v):
-	if not (v is Dictionary and v.get("version")==1 and v.get("options") is Dictionary and v.get("cars") is Array and v.cars.size()==5 and v.get("records") is Dictionary and v.get("stamps") is Array and v.get("queue") is Array): return false
-	if not index_ok(v.get("slot"),4) or not index_ok(v.get("clock"),35999): return false
+	if not (v is Dictionary and v.get("version")==1 and v.get("options") is Dictionary and v.get("cars") is Array and v.cars.size() in [5,Car.TYPES.size()] and v.get("records") is Dictionary and v.get("stamps") is Array and v.get("queue") is Array): return false
+	if not index_ok(v.get("slot"),v.cars.size()-1) or not index_ok(v.get("clock"),35999): return false
 	if v.has("posters"):
 		if not v.posters is Array or v.posters.size()>6: return false
 		for id in v.posters:
@@ -131,10 +143,24 @@ func valid(v):
 		elif allowed.has(key):
 			if not number(val) or not int(val) in allowed[key] or int(val)!=val: return false
 		elif not index_ok(val,3 if key in ["view","graphics"] else 100): return false
-	for stamp in v.stamps:
-		if not index_ok(stamp,24) or v.stamps.count(stamp)!=1: return false
+	if v.has("player"):
+		if not v.player is String or v.player.length()>18 or not v.get("others") is Dictionary: return false
+		if not valid_scores(v): return false
+		var names=[v.player.to_lower()]
+		for name in v.others:
+			if not name is String or name.is_empty() or name.length()>18 or name.to_lower() in names: return false
+			names.append(name.to_lower())
+			if not valid_scores(v.others[name]): return false
+	else:
+		if not valid_scores(v): return false
 	for song in v.queue:
 		if not index_ok(song,19) or v.queue.count(song)!=1: return false
+	return true
+
+func valid_scores(v):
+	if not v is Dictionary or not v.get("records") is Dictionary or not v.get("stamps") is Array or not index_ok(v.get("unlocked",0),4): return false
+	for stamp in v.stamps:
+		if not index_ok(stamp,29) or v.stamps.count(stamp)!=1: return false
 	for record_set in v.records.values():
 		if not record_set is Dictionary: return false
 		for k in record_set:
@@ -172,22 +198,59 @@ func save():
 	warning = "Cannot save"
 	return false
 
+func players():
+	var names=data.others.keys()
+	if data.player: names.append(data.player)
+	names.sort_custom(func(a,b): return a.naturalnocasecmp_to(b)<0)
+	return names
+
+func scores(name):
+	return data.records if name==data.player else data.others[name].records
+
+func switch_player(raw):
+	var name=raw.strip_edges()
+	if name.is_empty() or name.length()>18 or "\n" in name or "\t" in name or "\r" in name: return false
+	for existing in players():
+		if name.nocasecmp_to(existing)==0: name=existing
+	if data.player==name: return save()
+	var old=data.player
+	var prior={"records":data.records,"stamps":data.stamps,"unlocked":data.unlocked}
+	var next=data.others.get(name)
+	# The first named player inherits the old single-driver save.
+	if old:
+		data.others[old]=prior
+		data.others.erase(name)
+		data.records=next.records if next else {}
+		data.stamps=next.stamps if next else []
+		data.unlocked=int(next.unlocked) if next else 0
+	data.player=name
+	if save():
+		recent_key=""
+		return true
+	data.player=old
+	data.others.erase(old)
+	if next: data.others[name]=next
+	data.records=prior.records
+	data.stamps=prior.stamps
+	data.unlocked=prior.unlocked
+	return false
+
 func open_level():
-	for tier in 5:
-		if count(tier)<5: return tier
+	for tier in range(int(data.unlocked),5):
+		if count(tier)<Run.COURSES.size(): return tier
 	return 4
 
 func count(level):
 	var n = 0
-	for j in 5:
-		if data.stamps.has(level*5+j): n += 1
+	for j in Run.COURSES:
+		if data.stamps.has(Run.stamp(level,j)): n += 1
 	return n
 
 func record(r):
 	if not r.random_drive: data.clock = r.world
 	var improved = []
 	if r.active>0 and (r.roam or r.finished):
-		var id = r.level*5+r.route
+		var id = Run.stamp(r.level,r.route)
 		if not r.roam and not data.stamps.has(id): data.stamps.append(id)
 		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%.2f km"%(r.finish_m/1000.0),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==158 else " %d"%r.opts.limit]
 		recent_key=key

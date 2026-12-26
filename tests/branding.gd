@@ -20,7 +20,7 @@ func render():
 	root.add_child(world)
 	var run=Run.new(Profile.DEFAULTS,4,0,true,0,123)
 	var shots="--snapshots" in OS.get_cmdline_user_args()
-	for model in 5:
+	for model in Car.TYPES.size():
 		var d=Car.design(model)
 		d.brand="RED CLUB"
 		d.logo="initials"
@@ -36,7 +36,7 @@ func render():
 				world.car.build(d,true)
 			var car=world.car
 			if cheap:
-				var t=run.traffic[model]
+				var t=run.traffic[model%run.traffic.size()]
 				car.set_plate(t)
 				for end in ["FrontPlate","RearPlate"]:
 					var plate=car.get_node(end)
@@ -54,5 +54,5 @@ func render():
 				var prefix="traffic" if cheap else "player"
 				var path="res://../.tools/%s-%d-%s.png"%[prefix,model,side]
 				check(root.get_texture().get_image().save_png(ProjectSettings.globalize_path(path))==OK,"save shot")
-	print("BRANDING 10 vehicles, ",failures," failures")
+	print("BRANDING 18 vehicles, ",failures," failures")
 	quit(1 if failures else 0)

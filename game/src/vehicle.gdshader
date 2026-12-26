@@ -48,7 +48,8 @@ float upholstery(vec3 origin,vec3 ray,vec3 centre,vec3 size){
 	float r=length(v-axis*along);
 	return 1.0-smoothstep(0.94,1.04,r);
 }
-vec3 interior(float belt){
+vec3 interior(float belt,out vec3 driver_light){
+	driver_light=vec3(0.);
 	vec3 ray=normalize(pos-cabin_eye);
 	float seats=0.;
 	float rests=0.;
@@ -63,21 +64,53 @@ vec3 interior(float belt){
 	float sky=smoothstep(belt-0.04,belt+0.27,pos.y+ray.y*0.88);
 	vec3 reflected=mix(vec3(0.055,0.069,0.083),vec3(0.42,0.53,0.59),sky);
 	vec3 fabric=mix(vec3(0.05,0.047,0.043),vec3(0.155,0.15,0.143),sky);
-	return mix(reflected,fabric,max(seats,rests));
+	vec3 cabin=mix(reflected,fabric,max(seats,rests));
+	// Project the helmet and suit behind the windshield with the seat geometry.
+	vec3 head=vec3(-.435,belt+.117,doors.y-.153);
+	vec3 size=vec3(.163,.108,.079);
+	vec3 v=(head-pos)/size;
+	vec3 axis=normalize(ray/size);
+	float t=dot(v,axis);
+	float d=length(v-t*axis);
+	float shoulders=upholstery(pos,ray,head-vec3(0.,.15,0.),vec3(.27,.107,.081));
+	cabin=mix(cabin,vec3(.094,.115,.154),shoulders);
+	if(t>0. && d<1.){
+		vec3 n=axis*(t-sqrt(max(0.,1.-d*d)))-v;
+		vec3 helmet=mix(vec3(.61,.64,.7),vec3(.95,.18,.045),smoothstep(.26,.34,abs(n.x)));
+		if(abs(n.y-.12)<.335 && n.z<.18) helmet=mix(vec3(.012,.024,.046),vec3(.09,.29,.44),smoothstep(.02,.38,n.y));
+		if(abs(n.y+.36)<.04) helmet=vec3(.025);
+		driver_light=helmet*(.22+.08*n.y)*(1.-tint_strength);
+		cabin=helmet*(.64+.34*n.y)+vec3(.11)*pow(max(0.,dot(n,vec3(-.48,.66,-.57))),18.);
+	}
+	return cabin;
 }
 void fragment(){
 	float x=abs(pos.x);
 	float z=pos.z;
 	float y=pos.y;
 	vec3 dir=abs(direction);
-	if(bonnet_view && (z>doors.x+0.03 || y<0.39 || x>0.991)) discard;
+	if(bonnet_view && (z>doors.x+0.03 || y<(model==6?.14:.39) || x>0.991)) discard;
+	// New Blender bodies use a compact surface palette in the first UV.
+	bool bespoke=model>=5;
+	int surface=int(floor(UV.x*8.0));
 	vec3 rgb=texture(original,UV).rgb;
+	if(bespoke){
+		rgb=vec3(.029,.031,.039);
+		if(surface==0) rgb=vec3(.04,.19,.61);
+		if(surface==3) rgb=vec3(.55,.58,.62);
+		if(surface==4) rgb=vec3(.78,.85,.94);
+		if(surface==5) rgb=vec3(.65,.02,.017);
+		if(surface==6) rgb=vec3(.98,.59,.054);
+		if(surface==7) rgb=vec3(.88,.28,.025);
+	}
 	vec3 pack=texture(orm,UV).rgb;
+	if(bespoke) pack=vec3(1.,surface==1?.49:.21,surface==3?.92:.18);
 	float brightness=max(max(rgb.r,rgb.b),rgb.g);
 	float blue=(rgb.b-rgb.r)/max(0.04,brightness);
 	float colored=smoothstep(0.125,0.36,blue)*smoothstep(0.018,0.084,brightness);
 	float tire=length(vec2((z-(z<0.?axle.x:axle.y))*metres.z,y*metres.y-axle.z));
-	if(separate_wheels && x>0.51 && tire<axle.z*1.025 && (tire<axle.z*0.955 || colored<0.44)) discard;
+	if(bespoke && model!=6 && x>.53 && tire<axle.z*1.098 && surface==0) discard;
+	if(!bespoke && separate_wheels && x>0.51 && tire<axle.z*1.025 && (tire<axle.z*0.955 || colored<0.44)) discard;
 	bool side=dir.x>dir.z && dir.x>dir.y*0.66;
 	bool rear=z>0.0;
 	float belt=model==2?0.681:(model==4?0.589:0.62);
@@ -91,7 +124,7 @@ void fragment(){
 		float mid=front?doors.x+0.5*w:doors.y+0.5*w;
 		if(z>doors.x && z<doors.z && tire>axle.z*1.11){
 			part=(front?1:3)+hand;
-			point=vec2(-sign(pos.x)*(z-mid)*metres.z,(y-0.405)*metres.y)/min(w*metres.z,metres.y*0.385);
+			point=vec2(-sign(pos.x)*(z-mid)*metres.z,(y-(model==6?.32:.405))*metres.y)/min(w*metres.z,metres.y*0.385);
 		} else if(y<belt+0.055){
 			part=(rear?7:5)+hand;
 			point=vec2(-sign(pos.x)*(z-(rear?axle.y:axle.x))*metres.z,(y-belt+0.061)*metres.y)/0.238;
@@ -122,10 +155,12 @@ void fragment(){
 	float rough=mix(clamp(pack.g,0.24,0.84),finish,coat);
 	float metallic=mix(pack.b*0.78,0.26,coat);
 	if(y>belt && y<0.936 && brightness<0.2 && blue<0.6) window=true;
+	if(bespoke) window=surface==2;
+	vec3 driver_light=vec3(0.);
 	if(window){
 		vec3 cabin=rgb*0.38;
-		if(player && x<0.945 && z>doors.x-0.18 && z<doors.z+(model==4?0.51:0.33)){
-			cabin=interior(belt);
+		if(player && x<.945 && z>doors.x-.18 && (z<doors.z+.33 || dir.z>.43)){
+			cabin=interior(belt,driver_light);
 			if(z>doors.z && dir.z>0.54 && y>belt+0.035 && y<0.91){
 				float heat=abs(fract(y*33.)-0.5);
 				cabin*=0.78+0.22*smoothstep(0.0,0.065,heat);
@@ -144,7 +179,7 @@ void fragment(){
 	}
 	// Panel breaks follow the editable door boundaries in metres. Keep
 	// sheet metal smooth and leave the small-scale detail to the trim.
-	if(side && !window && x>0.71 && y<belt+0.065 && colored>0.42){
+	if(model!=6 && side && !window && x>0.71 && y<belt+0.065 && colored>0.42){
 		float sill=model==2?0.29:(model==1?0.224:0.175);
 		float span=(y-sill)*metres.y;
 		float along=(z-doors.y)*metres.z;
@@ -177,14 +212,14 @@ void fragment(){
 	float arch=sign(z)*(z-(z<0.?axle.x:axle.y))*metres.z;
 	float liner=length(vec2(arch,max(y*metres.y-axle.z,0.)));
 	float lip=model==2?1.32:(model==1?1.20:1.075);
-	if(x>.48 && (liner<axle.z*lip || y<.105 || (y<.22 && model==2 && x<.83))){
+	if(!bespoke && x>.48 && (liner<axle.z*lip || y<.105 || (y<.22 && model==2 && x<.83))){
 		base=vec3(.015,.018,.024);
 		metallic=.07;
 		rough=.69;
 		coat=0.;
 	}
 	// A recessed louvred grille instead of the irregular scanned grille.
-	if(z<-.86 && x<.56 && !bonnet_view){
+	if(!bespoke && z<-.86 && x<.56 && !bonnet_view){
 		float centre=model==2?.56:(model==1?.507:(model==4?.456:.451));
 		float h=(y-centre)*metres.y;
 		float half_h=model==2?.17:(model==1?.148:.116);
@@ -199,7 +234,7 @@ void fragment(){
 		}
 	}
 	// Dark lower intake with inset satin trim.
-	if(z<-.91 && model!=2 && x<.68){
+	if(!bespoke && z<-.91 && model!=2 && x<.68){
 		float lip_y=(model==3?.215:.223)+(model==1?.06:0.);
 		vec2 q=vec2(x*metres.x,abs(y-lip_y)*metres.y)-vec2(.482,.072)+.043;
 		float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-.043;
@@ -215,7 +250,7 @@ void fragment(){
 	vec3 emission=vec3(0.);
 	// Carry a shaped tail lamp around the rear corners. The marker
 	// and brake share the lens, including on the four darker paint options.
-	if(z>.846 && dir.z>.39 && !window){
+	if(!bespoke && z>.846 && dir.z>.39 && !window){
 		float h=model==2?.53:(model==3?.562:(model==1?.538:.548));
 		float dy=(y-h)*metres.y;
 		float dx=x*metres.x;
@@ -232,6 +267,11 @@ void fragment(){
 			metallic=.72;
 			rough=.24;
 		}
+	}
+	if(bespoke){
+		front_lamp=surface==4;
+		rear_lamp=surface==5;
+		if(model==6 && lights && z<-.80 && y<.23 && x>.7) front_lamp=true;
 	}
 	if(rear_lamp){
 		base=vec3(.36,.008,.005)+vec3(.22,.02,.008)*smoothstep(.43,.68,fract(y*66.));
@@ -265,6 +305,7 @@ void fragment(){
 	if(abs(z)>0.80 && x<0.15 && !bonnet_view){
 		float grille=model==2?0.56:(model==1?0.507:(model==4?0.456:0.451));
 		float h=rear?(model==2?0.546:0.494):grille;
+		if(bespoke) h=rear?(model==6?.778:(model==8?.486:.51)):(model==6?.263:(model==5?.37:.36));
 		vec2 q=vec2(pos.x*sign(z)*metres.x,-(y-h)*metres.y);
 		vec2 edges=abs(q)-vec2(0.069,0.081);
 		float dist=length(max(edges,0.0))+min(max(edges.x,edges.y),0.0)-0.014;
@@ -279,12 +320,13 @@ void fragment(){
 	}
 	ALBEDO=base;
 	NORMAL_MAP=texture(details,UV).rgb;
-	NORMAL_MAP_DEPTH=window?0.0:0.24*(1.0-coat);
+	NORMAL_MAP_DEPTH=bespoke||window?0.0:0.24*(1.0-coat);
 	ROUGHNESS=rough;
 	METALLIC=metallic;
 	CLEARCOAT=window?0.5:coat*(0.69-finish);
 	CLEARCOAT_ROUGHNESS=0.15;
 	AO=mix(pack.r,smoothstep(0.0,0.82,pack.r),coat);
 	// A warm pearlescent glint leaves the road and the windshield clear.
-	EMISSION=emission+vec3(0.33,0.22,0.085)*protection*(window ? 0.24 : 1.0);
+	float edge=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.);
+	EMISSION=emission+driver_light+vec3(.105,.076,.027)*protection*coat*(.28+.72*edge);
 }

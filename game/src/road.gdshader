@@ -3,6 +3,7 @@ render_mode cull_disabled;
 uniform sampler2D asphalt : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D wear : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform bool tour=false;
+uniform bool candy=false;
 varying vec2 local;
 void vertex(){local=tour?UV:VERTEX.xz;}
 float line(float x,float width){
@@ -24,6 +25,12 @@ void fragment(){
 	color=mix(color,vec3(1.0,0.69,0.12)*grit,line(x-0.145,0.059));
 	float edge = step(7.53,x);
 	color=mix(color,mix(vec3(0.46,0.12,0.073),vec3(0.67),step(2.0,mod(z,4.0)))*grit,edge);
+	if(candy){
+		color=mix(vec3(.18,.147,.35),vec3(.27,.20,.47),smoothstep(0.,7.,x));
+		color=mix(color,vec3(1.,.96,.82),stripe);
+		color=mix(color,vec3(1.,.73,.08),line(x-.145,.065));
+		color=mix(color,mix(vec3(.94,.074,.20),vec3(1.,.92,.8),step(1.,mod(z+x*.48,2.))),edge);
+	}
 	ALBEDO=color;
 	ROUGHNESS=0.84-stripe*0.21;
 }

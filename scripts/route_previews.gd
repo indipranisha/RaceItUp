@@ -10,12 +10,12 @@ func capture():
 	root.size=Vector2i(1200,675)
 	var world=World.new()
 	root.add_child(world)
-	for i in 5:
+	for i in ([6] if "--candy" in OS.get_cmdline_user_args() else Run.COURSES):
 		var mirror=SubViewport.new()
 		root.add_child(mirror)
 		var race=Run.new(Profile.DEFAULTS,3,i,true,9600,123)
-		race.distance=[38,46,42,72,97][i]
-		world.driving(Car.design(i),race,mirror)
+		race.distance=[38,46,42,72,97,0,0][i]
+		world.driving(Car.design(i if i<5 else 0),race,mirror)
 		world.draw_race(race,3,0)
 		world.cam.position.y=2.2
 		world.cam.fov=52

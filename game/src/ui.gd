@@ -10,6 +10,7 @@ const TEAL = "#00a5ac"
 const FONT = preload("res://assets/russo.ttf")
 const BODY = preload("res://assets/nunito.ttf")
 const ICONS = {
+"player":'<circle cx="32" cy="18" r="13"/><path d="M6 57C6 27 58 27 58 57Z"/>',
 "update":'<path d="M32 8V40M17 27L32 42L47 27M9 41V54H55V41" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
 "shuffle":'<path d="M6 17H15C30 17 32 47 47 47H51M6 47H15C30 47 32 17 47 17H51" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/><path d="M46 5L61 17L46 29ZM46 35L61 47L46 59Z"/>',
 "drive":'<path d="M16 10 Q16 5 22 8 L54 28 Q59 32 54 36 L22 56 Q16 59 16 53Z"/>',

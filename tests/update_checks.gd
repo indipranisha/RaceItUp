@@ -10,6 +10,15 @@ func verify(result,label):
 		failures+=1
 
 func _initialize():
+	var updater=Updater.new()
+	updater.transition("checking")
+	updater.received(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray())
+	verify(updater.state=="error" and updater.failures==1 and updater.retry_after-Time.get_ticks_msec()<=20000,"retry first offline startup")
+	updater.transition("checking")
+	updater.transition("current")
+	verify(updater.failures==0 and updater.retry_after>Time.get_ticks_msec()+290000,"resume ordinary checks after recovery")
+	updater.http.free()
+	updater.free()
 	for a in ["0.4.0","0.9.9","1.0.0","1.25.46"]:
 		verify(not Updater.newer(a,a),"no reinstall")
 	verify(Updater.newer("0.10.0","0.9.99"),"numeric comparison")

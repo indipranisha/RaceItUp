@@ -18,7 +18,12 @@ const BOOST=1.5
 const LIMITS=[35,45,55,65,75,90,105,120,158]
 const CRUISE = [35,42,56,63,77]
 const LANES = [-5.25,-1.75,1.75,5.25]
-const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass","World Tour"]
+const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass","World Tour","Candy Circuit"]
+# Index 5 belongs to the open world in previous saves.
+const COURSES=[0,1,2,3,4,6]
+static func stamp(tier,course):
+	return 25+tier if course==6 else tier*5+course
+
 const LEVELS = ["First drive","Explorer","Cruiser","Racer","Champion"]
 var opts: Dictionary
 var level: int
@@ -37,6 +42,12 @@ var boost_ramp=0.0
 var boost_power=0.0
 var base = 0.0
 var speed = 0.0
+# One transmission for engine sound, shift cues and both instrument clusters.
+const SHIFT_KMH=[19.,36.,54.,76.,98.,160.]
+var gear=0
+var rpm=850.0
+var shift_ticks=0
+var stripe_ticks=0
 var direction = 0.0
 var x = -5.25
 var distance = 0.0
@@ -61,7 +72,6 @@ const CITIES = [
 ]
 var weave_at = 600
 var throttle = false
-var hard_brake = false
 var previous_base = 0.0
 const PREVIEW=[6.0,5.0,4.0,3.5,3.0]
 var stats = {"peak":0.0,"split":0,"passes":0,"hits":0,"clean":0.0,"nitro":0}
@@ -111,9 +121,42 @@ func crash():
 	freeze_vehicle()
 	events.append("hit")
 
+func gear_label():
+	return "R" if gear<0 else ("N" if gear==0 else str(gear))
+
+func transmission():
+	var previous=gear
+	var v=absf(speed)
+	if shift_ticks>0: shift_ticks-=1
+	if stripe_ticks>0: stripe_ticks-=1
+	if v<.1: gear=0
+	elif speed<0: gear=-1
+	else:
+		gear=maxi(1,gear)
+		while gear<6 and v>=SHIFT_KMH[gear-1]: gear+=1
+		# Separate shift points prevent chatter on the speed boundary.
+		while gear>1 and v<SHIFT_KMH[gear-2]-4.: gear-=1
+	if gear!=previous and gear!=0:
+		events.append("engage" if previous<=0 or gear<0 else ("upshift" if gear>previous else "downshift"))
+		shift_ticks=10
+	var target=850.
+	if gear>0:
+		target+=v/SHIFT_KMH[gear-1]*(5200. if gear<6 else 6240.)
+	elif gear<0: target+=v*240.
+	rpm=lerpf(rpm,target,.29)
+
+func stripe(old_offset,offset):
+	if stripe_ticks or absf(speed)<6 or not direction: return
+	if floori(old_offset/3.5)!=floori(offset/3.5):
+		events.append("lane")
+		stripe_ticks=13
+
 func freeze_vehicle():
+	gear=0
+	rpm=850.
+	shift_ticks=0
+	stripe_ticks=0
 	throttle=false
-	hard_brake=false
 	speed = 0
 	base = 0
 	boost = false
@@ -151,11 +194,12 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	if opts.auto_lights and world in [2700,20700]: lamps = world==20700
 	var cap = minf(CAPS[level],opts.limit)
 	throttle=forward
-	if brake and not hard_brake and absf(speed)>10: events.append("stop")
-	hard_brake=brake
+	var was_braking=braking
 	if forward: cruising = opts.cruise
 	if backward: cruising = false
 	braking = brake or (forward and backward) or (backward and base>0) or (forward and base<0)
+	if braking and not was_braking and absf(speed)>5:
+		events.append("hard_stop" if absf(speed)>42 else "stop")
 	var desired = 0.0
 	if not brake and not (forward and backward):
 		if forward: desired = cap
@@ -195,6 +239,7 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	elif speed>0 and fuel<6000 and not braking:
 		fuel = mini(6000,fuel+5)
 		if fuel==6000: events.append("full")
+	transmission()
 	var dz = speed*DT/3.6
 	# Race progress is a position, not accumulated throttle or forward
 	# travel. Backing up must cost the same metres on the way back.
@@ -211,15 +256,20 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	steer = move_toward(steer,turn,DT*10.0)
 	direction = steer*clampf(speed/14.0,-0.7,1.0)
 	if tour:
+		var old_radius=tour.pos.length()
 		tour.drive(self,dz,turn)
+		var ring=Tour.lane(tour.pos)
+		if not tour.crossing and absf(old_radius-ring)<7 and absf(tour.pos.length()-ring)<7:
+			stripe(old_radius-ring,tour.pos.length()-ring)
 		if shield: shield-=1
 		return
-	var dx = direction*(3.9+absf(speed)*0.028)*DT
+	var dx = (direction if turn or opts.assist else 0.0)*(3.9+absf(speed)*0.028)*DT
 	if absf(x)<0.45: dx *= 0.65
 	x += dx
-	if not turn and absf(speed)>1 and (opts.assist or level<4):
+	stripe(prev_x,x)
+	if not turn and absf(speed)>1 and opts.assist:
 		var nearest = LANES[clampi(floori((x+7)/3.5),0,3)]
-		x = move_toward(x,nearest,DT*(1.3 if opts.assist else 1.1-level*0.24))
+		x = move_toward(x,nearest,DT*1.3)
 	if absf(x)>7.25 and absf(speed)>22 and turn*x>0:
 		crash()
 	x = clampf(x,-7.25,7.25)
@@ -372,8 +422,8 @@ func resolve_contacts(dz):
 func protection_strength():
 	if shield<=0: return 0.0
 	if opts.reduced: return .55
-	# Two soft pulses per second, local to the vehicle, never a strobe.
-	return .5-.5*cos(TAU*2.0*shield/HZ)
+	# Four fixed ticks per blink. Only the paint highlight uses this phase.
+	return .5+.5*cos(TAU*15.0*shield/HZ)
 
 func progress_m():
 	return path if roam else clampf(distance,0.0,finish_m)

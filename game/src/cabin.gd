@@ -1,6 +1,7 @@
 extends Node3D
 const C=preload("coachwork.gd")
 const S=preload("shapes.gd")
+var grips=[]
 var wheel=Node3D.new()
 var needles=[]
 var display
@@ -19,7 +20,7 @@ var active=false
 var charge=[]
 
 func build(d):
-	var model=int(d.model)
+	var model=[0,1,2,3,4,3,0,3,1][int(d.model)]
 	leather.albedo_texture=load("res://assets/nature/leather_white.jpg")
 	leather.uv1_triplanar=true
 	leather.uv1_scale=Vector3.ONE*4.0
@@ -33,15 +34,28 @@ func build(d):
 		finish.uv1_triplanar=true
 		finish.uv1_scale=Vector3.ONE*0.97
 	var glow=S.paint(["#63e5ff","#ffbb71","#f79454","#84bfff","#76fbaa"][model],0.26,0.04,0.86)
+	# A restrained instrument fill illuminates hands and the wheel at night.
+	var fill=OmniLight3D.new()
+	fill.position=Vector3(-.16,-.12,-.29)
+	fill.light_color=Color("#9ebde6")
+	fill.light_energy=.18
+	fill.omni_range=1.06
+	fill.light_cull_mask=2
+	add_child(fill)
 	var pos=[-0.434,-0.41,-0.426,-0.46,-0.385][model]
 	var vents=[3,2,2,4,3][model]
 	# A-pillar covers and the top windscreen strip frame the clear viewing area.
-	for side in [-1,1]:
+	for side in ([] if d.model==6 else [-1,1]):
 		var a=Vector3(1.46*side,-0.45,-1.1)
 		var b=Vector3([1.04,1.09,1.06,0.98,1.12][model]*side,0.76,-1.1)
 		C.line(self,a,b,0.072,leather,18)
 		C.line(self,a-Vector3(0.067*side,0,0),b-Vector3(0.067*side,0,0),0.011,obsidian)
-	S.box(self,Vector3(0,0.69,-1.1),Vector3(2.53,0.14,0.07),leather)
+	if d.model==6:
+		# Protective halo and a low, open cockpit.
+		C.line(self,Vector3(0,-.29,-1.18),Vector3(0,.46,-1.12),.018,obsidian)
+		for side in [-1,1]:
+			C.line(self,Vector3(0,.46,-1.12),Vector3(side*1.37,.53,-.91),.049,obsidian)
+	else: S.box(self,Vector3(0,0.69,-1.1),Vector3(2.53,0.14,0.07),leather)
 	mirror_mount=S.box(self,Vector3(0,0.59,-1.06),Vector3(0.06,0.21,0.064),obsidian)
 	mirror_mount.set_meta("keep",true)
 	# Padded dash and passenger trim use real geometry so light moves across the cabin.
@@ -59,7 +73,10 @@ func build(d):
 			S.box(self,seam,Vector3(0.019,0.002,0.003),"#b29d86")
 	var instrument=Node3D.new()
 	add_child(instrument)
-	instrument.position=Vector3([-0.415,-0.426,-0.438,-0.395,-0.39][model],pos+0.114,-0.951)
+	# The gauges sit above the rim, aligned to the steering column in screen space.
+	instrument.position=Vector3(-.419,-.188,-.986)
+	instrument.scale=Vector3(1.08,1.08,1)
+	instrument.rotation.x=-.18
 	if model in [1,2,4]:
 		var width=[0.0,0.288,0.31,0.0,0.27][model]
 		C.loft(instrument,[[-0.12,width,-0.163,0.08,0.035],[0.082,width,-0.15,0.06,0.03],[0.124,width-0.039,-0.128,0.041,0.022]],leather)
@@ -107,13 +124,14 @@ func build(d):
 			var width=0.094 if model in [0,3] else 0.19
 			S.box(self,vent+Vector3(0,0.016*(j-2),0.041),Vector3(width,0.004,0.008),finish)
 	# Cluster and console positions follow each vehicle's cowl and ride height.
-	var p=Vector3([0.109,0.112,0.134,0.091,0.146][model],pos+[0.088,0.079,0.076,0.103,0.064][model],-0.84)
+	var p=Vector3(.096,-.277,-.84)
+	S.box(self,p+Vector3(0,-.07,-.072),Vector3(.281,.296,.144),leather)
 	S.box(self,p,Vector3(0.266,0.161,0.04),alloy)
 	S.box(self,p+Vector3.BACK*0.007,Vector3(0.254,0.151,0.041),obsidian)
-	display=S.label3(self,"0",p+Vector3(-0.04,0.025,0.036),0.047,Vector3.ZERO)
-	gear=S.label3(self,"D",p+Vector3(0.079,0.025,0.036),0.037,Vector3.ZERO,"#74f6ca")
+	display=S.label3(self,"0",p+Vector3(-0.04,0.025,0.036),0.060,Vector3.ZERO)
+	gear=S.label3(self,"D",p+Vector3(0.079,0.025,0.036),0.053,Vector3.ZERO,"#74f6ca")
 	S.box(self,p+Vector3(.04,.021,.029),Vector3(.002,.054,.001),alloy)
-	S.label3(self,["SPORT","TRAIL","4 × 4","TOURING","TRANSIT"][model]+"    •    km/h",p+Vector3(0,-0.023,0.036),0.014,Vector3.ZERO,"#a4b2c5")
+	S.label3(self,["SPORT","TRAIL","4 × 4","TOURING","TRANSIT","GT","FORMULA","SCALA","CRETA"][int(d.model)]+"    •    km/h",p+Vector3(0,-0.023,0.036),0.014,Vector3.ZERO,"#a4b2c5")
 	for i in 10:
 		var bar=S.box(self,p+Vector3((i-4.5)*0.021,-0.052,0.026),Vector3(0.017,0.007,0.004),glow)
 		bar.set_meta("keep",true)
@@ -143,7 +161,8 @@ func build(d):
 		for k in 12:
 			S.box(self,Vector3(0.26+0.045*k,pos+0.091,-0.986),Vector3(0.038,0.003,0.006),alloy)
 	add_child(wheel)
-	wheel.position=Vector3([-0.258,-0.26,-0.262,-0.24,-0.231][model],[-0.382,-0.38,-0.399,-0.381,-0.389][model],-0.586)
+	wheel.position=Vector3(-.266,-.358,-.586)
+	wheel.rotation.x=-.39
 	var radius=[0.159,0.17,0.176,0.163,0.181][model]
 	C.ring(wheel,Vector3.ZERO,radius-0.018,radius+0.018,leather,Vector3(PI/2,0,0))
 	C.ring(wheel,Vector3.ZERO,radius-0.022,radius-0.018,alloy,Vector3(PI/2,0,0))
@@ -167,8 +186,48 @@ func build(d):
 		for j in [0,1,2]:
 			C.line(self,stem+Vector3(side*0.009*j,0,0),stem+Vector3(side*(0.009*j+0.002),0,0),0.0184,alloy)
 	S.batch(wheel)
+	for side in [-1,1]: build_grip(side,radius)
 	S.batch(self)
 	isolate(self)
+
+# Place hands in wheel space so that the gloves stay on the rim even at full lock.
+# Sleeves pivot independently and extend out of view towards the driver's shoulders.
+func build_grip(side,radius):
+	var hand=Node3D.new()
+	wheel.add_child(hand)
+	hand.position=Vector3(side*.953,.303,0)*radius
+	hand.rotation.z=-side*.31
+	var textile=S.paint("#202631",.72,0,.16)
+	var pad=S.paint("#383f4e",.58,0,.15)
+	var ivory=S.paint("#e8e9de",.46,.04,.32)
+	var red=S.paint("#de351c",.42,.06,.29)
+	S.oval(hand,Vector3(.013*side,-.006,.011),Vector3(.036,.052,.031),textile)
+	for i in 4:
+		var y=.031-i*.019
+		var finger=Vector3(side*.008,y,.012)
+		S.oval(hand,finger,Vector3(.033,.011,.021),pad)
+		S.oval(hand,finger-Vector3(side*.022,0,.015),Vector3(.012,.01,.024),textile)
+		C.line(hand,finger+Vector3(side*.021,0,.013),finger+Vector3(side*.005,0,.02),.0016,ivory)
+	var thumb=S.oval(hand,Vector3(-side*.018,.003,.029),Vector3(.016,.032,.015),textile)
+	thumb.rotation.z=-side*.54
+	S.oval(hand,Vector3(.022*side,-.018,.035),Vector3(.026,.035,.012),red)
+	for i in 2:
+		C.line(hand,Vector3(side*.002,-.011-i*.009,.047),Vector3(side*.031,-.002-i*.009,.046),.0023,ivory)
+	S.batch(hand)
+	var sleeve=Node3D.new()
+	add_child(sleeve)
+	S.cyl(sleeve,Vector3(0,.5,0),.036,1,textile,.067,20)
+	for r in [[.065,.10,red],[.128,.029,ivory],[.163,.03,pad],[.197,.018,ivory]]:
+		S.cyl(sleeve,Vector3(0,r[0],0),.043,r[1],r[2],.044,20)
+	S.batch(sleeve)
+	grips.append([hand,sleeve,side])
+	update_grips()
+
+func update_grips():
+	for grip in grips:
+		var start=wheel.transform*grip[0].position+Vector3(grip[2]*.019,-.03,.017)
+		var toward=Vector3(-.266+grip[2]*.264,-.55,-.318)-start
+		grip[1].transform=Transform3D(Basis(Quaternion(Vector3.UP,toward.normalized())) * Basis.from_scale(Vector3(1,toward.length(),1)),start)
 
 static func isolate(node):
 	for obj in node.get_children():
@@ -180,17 +239,15 @@ static func isolate(node):
 func drive(r,dt):
 	for i in charge.size(): charge[i].visible=r.fuel>i*600
 	mirror_mount.visible=r.opts.mirror
-	wheel.rotation.z=-r.steer*0.93
+	wheel.rotation.z=-r.steer*.75
+	update_grips()
 	var speed=absf(r.speed)
-	# Simulated automatic transmission. Drop revs on upshifts without
-	# altering the physical speed or the calibrated 270-degree sweep.
-	var stage=clampi(floori(speed/32.0),0,4)
-	var rpm=850.0+minf(speed,16.0)*81.0+fmod(speed,32.0)*116.0+790*r.boost_power
-	revs=lerpf(revs,rpm,1.0-exp(-dt*11.0)) if dt>0 else rpm
+	revs=lerpf(revs,r.rpm,1.0-exp(-dt*16.0)) if dt>0 else r.rpm
 	needles[0].rotation.z=deg_to_rad(135.0-270.0*speed/160.0)
 	needles[1].rotation.z=deg_to_rad(135.0-270.0*revs/8000.0)
 	display.text=str(roundi(speed))
-	gear.text="R" if r.speed<0 else (str(stage+1) if r.speed>0 else "N")
+	gear.text=r.gear_label()
+	gear.modulate=Color("#ffcb61") if r.shift_ticks else Color("#74f6ca")
 
 # Reuse the same mesh and panel artwork for the first-person bonnet view.
 static func bonnet(parent,car):
@@ -213,7 +270,7 @@ static func bonnet(parent,car):
 	shell.material_override=car.lacquer.duplicate()
 	shell.material_override.set_shader_parameter("artwork",car.lacquer.get_shader_parameter("artwork"))
 	shell.material_override.set_shader_parameter("bonnet_view",true)
-	var height=[0.328,0.382,0.48,0.321,0.339][car.model]
+	var height=[0.328,0.382,0.48,0.321,0.339,.29,.26,.31,.34][car.model]
 	hood.position=Vector3(0,-car.hood-height,car.length_z*0.435)
 	isolate(hood)
 	return hood

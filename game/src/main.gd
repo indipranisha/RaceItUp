@@ -14,7 +14,11 @@ const GOLD = UI.GOLD
 const RED = UI.RED
 const WHITE = UI.WHITE
 const TEAL = UI.TEAL
-const COLORS = ["#038eac","#d26a16","#14885f","#a94baf","#4877ce"]
+const COLORS = ["#038eac","#d26a16","#14885f","#a94baf","#4877ce","#f066aa"]
+var players=preload("players.gd").new()
+var introduction=true
+var arrival
+var rotating=-1
 var keyboard_drive=false
 var world = World.new()
 var ui = UI.new()
@@ -64,6 +68,7 @@ func _ready():
 	if smoke:
 		for suffix in ["",".bak",".tmp"]:
 			if FileAccess.file_exists("user://test-profile.json"+suffix): DirAccess.remove_absolute("user://test-profile.json"+suffix)
+	introduction=not smoke and not profile
 	if not profile: profile = Profile.new("user://test-profile.json" if smoke else "")
 	data = profile.data
 	opts = data.options
@@ -85,13 +90,16 @@ func _ready():
 	if smoke: verify.call_deferred()
 
 func suggest():
-	for j in 5:
-		if not data.stamps.has(tier*5+j):
+	for j in Run.COURSES:
+		if not data.stamps.has(Run.stamp(tier,j)):
 			route = j
 			return
 	route = 0
 
 func screen(name,go_back=Callable()):
+	rotating=-1
+	if is_instance_valid(arrival): arrival.finish()
+	arrival=null
 	var f = get_viewport().gui_get_focus_owner()
 	if f and f is Button: focus_memory[page]=f.text
 	page = name
@@ -101,7 +109,7 @@ func screen(name,go_back=Callable()):
 	back = go_back
 	sound.paused = run!=null and name!="race"
 	sound.drive(null)
-	if gamepad_focus: refocus.call_deferred(name)
+	if gamepad_focus and name!="players": refocus.call_deferred(name)
 
 func refocus(name):
 	if name!=page or page=="race": return
@@ -123,16 +131,29 @@ func home():
 	screen("home")
 	world.spin = 2.29
 	world.garage(data.cars[data.slot])
+	if introduction and data.player.is_empty():
+		players.choose(self)
+		return
+	if introduction and not opts.reduced:
+		arrival=preload("arrival.gd").new()
+		ui.add_child(arrival)
+		arrival.begin(world.car)
+	introduction=false
 	ui.title()
 	updates.button()
+	updates.service.refresh_if_due(true)
+	var driver=data.player if data.player else "Player"
+	var short_name=driver if driver.length()<=7 else driver.left(6)+"…"
+	ui.button(short_name,901,33,161,69,players.choose.bind(self),NAVY,"player",17).tooltip_text="Change player • "+driver
+	ui.panel(529,502,222,40,"#091b32ba",19)
+	ui.text("↔  Drag to turn",529,502,222,40,19,WHITE,1,false)
 	ui.button("",34,33,75,69,toggle_sound,NAVY,"mute" if opts.mute else "sound").tooltip_text = "Sound"
 	ui.button("",1074,33,75,69,records,NAVY,"cup").tooltip_text = "Records"
 	ui.button("",1168,33,75,69,settings,NAVY,"gear").tooltip_text = "Settings"
-	ui.button("My car",48,565,225,91,garage.open,"#bd611c","car",27)
-	ui.focus_first=ui.button("Drive",293,551,265,113,drive_menu,GREEN,"drive",41)
-	ui.button("Random Free Roam",578,551,399,113,random_roam,"#633db7","shuffle",28)
-	ui.button("World Tour",997,565,235,91,world_tour,BLUE,"map",23)
-	if data.stamps.size()==25: ui.text("CHAMPION",440,151,400,42,27,GOLD)
+	ui.button("My car",108,565,265,91,garage.open,"#bd611c","car",27)
+	ui.focus_first=ui.button("Drive",394,551,304,113,drive_menu,GREEN,"drive",41)
+	ui.button("Random Free Roam",719,565,453,91,random_roam,"#633db7","shuffle",28)
+	if data.stamps.size()==Run.LEVELS.size()*Run.COURSES.size(): ui.text("CHAMPION",440,151,400,42,27,GOLD)
 	if profile.warning: ui.text(profile.warning,390,671,500,40,22,NAVY)
 
 func world_tour():
@@ -181,19 +202,22 @@ func maps():
 	for i in 5:
 		var x = 62+i*233
 		var locked = not mode and i>profile.open_level()
-		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else ("%d/5"%profile.count(i) if not mode else str(Run.CAPS[i])+" km/h")]
+		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else ("%d/6"%profile.count(i) if not mode else str(Run.CAPS[i])+" km/h")]
 		var n = ui.button(t,x,223,220,63,pick_level.bind(i),BLUE if tier!=i else "#e7840b","",21)
 		n.disabled = locked
-		var y = 332
-		ui.button("",x,y,220,172,pick_map.bind(i),COLORS[i],"",19).focus_mode=Control.FOCUS_NONE
+	for j in Run.COURSES.size():
+		var i=Run.COURSES[j]
+		var x=43+j*201
+		var y=319
+		ui.button("",x,y,189,183,pick_map.bind(i),COLORS[j],"",19).focus_mode=Control.FOCUS_NONE
 		var picture=TextureRect.new()
 		picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		picture.texture=load("res://assets/route%d.jpg"%i)
 		picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		ui.place(picture,x+10,y+8,200,71)
-		ui.button(Run.MAPS[i],x+5,y+82,210,60,pick_map.bind(i),NAVY if route!=i else GREEN,"",21)
-		ui.text("Cleared!" if data.stamps.has(tier*5+i) else ("Selected" if route==i else ""),x,y+146,220,23,15)
+		ui.place(picture,x+8,y+8,173,83)
+		ui.button(Run.MAPS[i],x+5,y+94,179,54,pick_map.bind(i),NAVY if route!=i else GREEN,"",18)
+		ui.text("Cleared!" if data.stamps.has(Run.stamp(tier,i)) else ("Selected" if route==i else ""),x,y+153,189,24,16)
 	ui.text(Run.LEVELS[tier]+"     /     "+("Endless drive" if mode else "1 lap   •   "+km(opts.length_m))+"     /     "+Run.MAPS[route],140,518,1000,48,23)
 	ui.focus_first = ui.button("Play",438,578,404,94,start,GREEN,"drive",43)
 	ui.button("Settings",941,592,225,65,settings,NAVY,"gear",21)
@@ -254,6 +278,7 @@ func make_hud(fresh):
 	hud.region=ui.text(Run.MAPS[route],44,30,283,32,21,WHITE,0)
 	hud.time=ui.text("",44,60,284,32,18,"#a9f6ff",0)
 	hud.line=ui.panel(42,93,280,5,"#41e4bb",3)
+	ui.button("",838,28,61,63,players.choose.bind(self),NAVY,"player").tooltip_text="Change player • "+data.player
 	ui.button("",1178,25,74,70,pause,NAVY,"pause")
 	ui.button("",1088,25,74,70,change_view,NAVY,"camera")
 	ui.button("",998,25,74,70,honk,NAVY,"sound")
@@ -327,6 +352,17 @@ func down(action,a,b=KEY_NONE):
 
 func _input(e):
 	if page=="closing": return
+	if page=="home":
+		if (e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
+			var id=e.index if e is InputEventScreenTouch else 10000
+			if not e.pressed and rotating==id: rotating=-1
+			elif e.pressed and e.position.y>150 and e.position.y<545:
+				rotating=id
+				if is_instance_valid(arrival): arrival.finish(); arrival=null
+		elif (e is InputEventMouseMotion and rotating==10000) or (e is InputEventScreenDrag and rotating==e.index):
+			world.spin+=e.relative.x*.012
+			world.car.rotation.y=world.spin
+			return
 	if page=="race" and (e is InputEventMouseMotion or e is InputEventMouseButton or e is InputEventScreenTouch):
 		keyboard_drive=false
 	if page=="garage" and garage.interact(e): return
@@ -378,6 +414,7 @@ func _input(e):
 		KEY_ENTER: skip_repair()
 
 func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: rotating=-1
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not smoke:
 		if page=="race": pause()
 		elif page=="shuffle": home()
@@ -415,7 +452,7 @@ func _physics_process(_dt):
 				if action!="forward": touch.erase(action)
 		if event=="go": speak("Go")
 		if event=="pass": hint_time = -80
-		sound.fx(event)
+		sound.fx(event,run.gear)
 	run.events.clear()
 	if hint_time: hint_time += -1 if hint_time>0 else 1
 	if run.finished: results()
@@ -435,8 +472,8 @@ func update_hud(dt):
 	world.draw_race(r,drive_view,dt)
 	sound.drive(r)
 	dash.view = drive_view
-	dash.repair = r.recovery if not r.hidden else 0
-	dash.return_arrow = not r.tour and r.x>0.25
+	dash.gear=r.gear_label()
+	dash.return_arrow = not r.recovery and not r.tour and r.x>0.25
 	for key in pads:
 		pads[key].modulate=Color("#b9edff") if down(key,PAD_KEYS[key][0],PAD_KEYS[key][1]) else Color.WHITE
 		if keyboard_drive and not fingers and not touch:
@@ -467,7 +504,7 @@ func update_hud(dt):
 	if r.tour and r.tour.notice: hud.info.text=r.tour.message
 	if r.shield:
 		hud.info.text="Shield  %d"%ceili(r.shield/60.0)
-		hud.info.add_theme_color_override("font_color",Color.WHITE.lerp(Color("#ffce53"),r.protection_strength()))
+		hud.info.add_theme_color_override("font_color",Color("#ffdb74"))
 	else: hud.info.add_theme_color_override("font_color",WHITE)
 	var msg = ""
 	if r.start: msg = str(ceili(r.start/60.0))
@@ -533,12 +570,12 @@ func results():
 	world.mirror.free()
 	screen("results",home)
 	speak("New personal best!" if wins else "Great drive!")
-	var completed = profile.count(tier)==5
+	var completed = profile.count(tier)==Run.COURSES.size()
 	sound.fx("level" if completed else "stamp")
 	ui.heading("Champion!" if completed and tier==4 else ("Level cleared!" if completed else "Map cleared!"),home)
 	ui.panel(207,132,866,356,NAVY,34,3)
 	ui.text(Run.MAPS[route],220,160,840,68,47,GOLD)
-	ui.text("Level %d     •     %d of 5 stamps"%[tier+1,profile.count(tier)],230,239,820,46,27)
+	ui.text("Level %d     •     %d of 6 stamps"%[tier+1,profile.count(tier)],230,239,820,46,27)
 	ui.text("%s      •      %s      •      %d km/h"%[km(result.metres),precise_clock(result.time),result.peak],226,310,828,54,32)
 	ui.text("New personal best!" if wins else "Great driving!",240,390,800,64,36,"#56f2c2")
 	if wins: ui.button("",248,379,76,70,records,GOLD,"cup")
@@ -547,7 +584,7 @@ func results():
 	ui.button("Home",861,560,273,75,home,NAVY)
 
 func advance():
-	if profile.count(tier)==5:
+	if profile.count(tier)==Run.COURSES.size():
 		tier = mini(4,tier+1)
 	suggest()
 	start()
@@ -557,7 +594,7 @@ func settings():
 	screen("settings",settings_back)
 	ui.heading("Settings",settings_back)
 	ui.panel(50,112,1180,545,NAVY)
-	var labels = ["Assisted cruise","Strong steering help","Weaving traffic","Automatic lights","Reduced motion","Show hints","Spoken cues","Mute"]
+	var labels = ["Assisted cruise","Lane centring","Weaving traffic","Automatic lights","Reduced motion","Show hints","Spoken cues","Mute"]
 	var ids = ["cruise","assist","weave","auto_lights","reduced","hints","voice","mute"]
 	for i in ids.size():
 		var key = ids[i]
@@ -652,7 +689,10 @@ func precise_clock(ticks):
 
 func records():
 	screen("records",home)
-	ui.heading("Last drive" if show_last else "Personal bests",home)
+	ui.heading("Leaderboard",home)
+	ui.button("Personal",747,36,219,55,records,GREEN,"",22)
+	ui.button("Global",979,36,220,55,players.global_board.bind(self),BLUE,"",22)
+	ui.text(data.player+"   •   "+("Last drive" if show_last else "Personal bests"),143,87,607,32,20,"#a9deff",0,false)
 	var ids = data.records.keys()
 	if not ids:
 		ui.text("Finish a race or take a Free Roam drive!",100,240,1080,70,37)
@@ -682,8 +722,8 @@ func records():
 	ui.button("Clear records",660,612,298,64,clear_prompt,RED)
 func clear_prompt():
 	screen("clear",records)
-	ui.heading("Clear all records?",records)
-	ui.text("Your cars and map stamps will stay.",120,205,1040,70,32)
+	ui.heading("Clear your records?",records)
+	ui.text("Only your scores will be cleared. Cars and stamps will stay.",120,205,1040,70,32)
 	ui.button("Cancel",298,372,315,78,records,GREEN)
 	ui.button("Clear",661,372,315,78,clear_records,RED)
 
@@ -833,7 +873,7 @@ func verify():
 	await snap("vinyl")
 	garage.undo()
 	garage.undo(true)
-	for i in 5:
+	for i in Car.TYPES.size():
 		garage.update("model",i)
 		for j in 3:
 			garage.update("tyre",j)
@@ -858,7 +898,7 @@ func verify():
 	garage.commit()
 	var reload = Profile.new(profile.file)
 	assert(reload.data.cars[0].logo==garage.d.logo)
-	for j in 5:
+	for j in Run.COURSES:
 		route = j
 		mode = true
 		tier = 4

@@ -1,4 +1,22 @@
-# RaceItUp 0.7.0 development report
+# RaceItUp 0.8.1
+
+The [fixed-tick simulation](../game/src/run.gd) owns gear, RPM, shift timing and stripe crossings. Upshifts occur at 19, 36, 54, 76 and 98 km/h. Downshifts occur 4 km/h below each threshold. A single gear state drives both displays and the motor pitch. The gearbox preserves the existing acceleration and top speed. The brief transmission and road sounds use the same effects mixer as the horn and brakes.
+
+[Afterburn](../game/src/afterburn.gdshader) draws crossed additive sheets at the exhaust tips. The speed pass masks the cockpit gauges, foreground car and road centre. The circular repair graphic has been removed. The protection highlight cycles every four physics ticks and remains steady with Reduced motion. The number of visible pulses depends on display frame rate.
+
+The local Mac build passed all 1,828 simulation checks and all 108 body, tyre and camera combinations. The graphics tests verify dial positions in the logical viewport, both grips, speed and gear text, and exhaust visibility by camera. Native FMOD tests checked the new effects on live channels alongside the existing 20 music tracks. The packaged drive test covered the bonnet impact and recovery. The Mac bundle passed strict local signature verification. The four driving effects load into the mixer’s bank and are released at shutdown. See [Desktop installation runs](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for hosted Windows, Linux and macOS installation tests and the Windows and Linux 0.7.0 upgrade checks.
+
+## Earlier preview 0.8.0
+
+The garage includes nine editable vehicles. [Blender source](../scripts/blender/specials.py) builds the four additions. The Scala and Creta shapes are game interpretations. The new Candy Circuit uses course ID 6 so World Tour retains ID 5. Existing campaign stamps keep their IDs and previously unlocked tiers stay open. Fresh saves require all six stamps per tier.
+
+The [simulation](../tests/simulation.gd) passed 1,547 checks including steering release, lane assistance, old saves and player switching. The [endurance suite](../tests/endurance.gd) passed 120 drives covering all six courses and five tiers. The World Tour checks passed. All 108 combinations of body, tyre size and camera passed the night rendering test. The branding test checked 18 player and traffic configurations. All 28 updater checks passed with the signed 0.7.0 manifest.
+
+The packaged Mac app passed the driving and FMOD checks on Apple M3 Max. The [player UI test](../tests/player_ui.gd) uses a fresh installation inside an isolated QA home. With `-- --live` the test reports version 0.6.3 and checks that the signed public offer triggers the green dot without opening Update. Without the flag it checks appearance and removal of the dot with test events. Both runs verified the first-use prompt, showroom drag, driver change, local rankings using simulated finish times and reload from disk. Neither test installs a release.
+
+The macOS bundle passed strict local signature verification. Windows and Linux archives were checked on the build host. Native Windows and Linux runs and a published 0.8.0 upgrade remain unverified.
+
+## Earlier release 0.7.0
 
 The campaign now ends at the chequered line. The default lap is 2.00 km on each of the five maps at every difficulty. Settings also offers 1, 3 and 5 km. Race progress follows position, so reversing costs distance. The clock includes stops and repairs, freezes during pause and records a best finish for each distance. Stamps and older timed records are retained. Free Roam and the World Tour gate challenge keep their existing rules.
 

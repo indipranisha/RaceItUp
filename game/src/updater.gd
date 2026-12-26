@@ -16,7 +16,11 @@ var folder=Paths.data_dir().path_join("Update")
 var download=""
 var worker=0
 var poll_age=0.0
-var refresh_age=0.0
+const POLL_SECONDS=300.0
+const RETRY_SECONDS=20.0
+var last_check=-1000000
+var failures=0
+var retry_after=0
 var running=false
 signal changed
 signal restart
@@ -68,6 +72,10 @@ static func verified(bytes,os):
 	return {"version":payload.version,"name":asset,"bytes":int(meta.size),"hash":sha}
 
 func transition(next,detail=""):
+	if state=="checking":
+		if next=="error": failures=mini(failures+1,5)
+		else: failures=0
+		retry_after=Time.get_ticks_msec()+int(1000*(minf(POLL_SECONDS,RETRY_SECONDS*pow(2,failures-1)) if failures else POLL_SECONDS))
 	state=next
 	message=detail
 	changed.emit()
@@ -81,18 +89,19 @@ func start():
 		if FileAccess.file_exists(previous): DirAccess.remove_absolute(previous)
 	if FileAccess.file_exists(folder.path_join("result.txt")):
 		DirAccess.remove_absolute(folder.path_join("result.txt"))
+		retry_after=Time.get_ticks_msec()+20000
 		transition("error","The last update did not finish. Please try again.")
 		return
 	check()
 
 func check():
 	if state in ["checking","downloading","installing","restarting"]: return
-	refresh_age=0.0
+	last_check=Time.get_ticks_msec()
 	http.download_file=""
 	http.body_size_limit=16384
 	http.timeout=18
 	transition("checking","Checking for updates…")
-	if http.request(FEED,["Cache-Control: no-cache"])!=OK:
+	if http.request(FEED+"?check="+str(int(Time.get_unix_time_from_system()/60)),["Cache-Control: no-cache"])!=OK:
 		transition("error","Could not reach GitHub. Try again later.")
 
 func received(result,code,_headers,body):
@@ -168,10 +177,18 @@ func install():
 	poll_age=0.0
 	transition("installing","Preparing the update…")
 
+func refresh_if_due(focused=false):
+	if not running or state not in ["current","error","idle","available"]: return
+	var now=Time.get_ticks_msec()
+	if now>=retry_after or (focused and now-last_check>=30000):
+		check()
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN: refresh_if_due(true)
+
 func _process(delta):
 	if not running: return
-	refresh_age+=delta
-	if refresh_age>=3600 and state in ["current","error","idle"]: check()
+	refresh_if_due()
 	if state!="installing": return
 	poll_age+=delta
 	if poll_age<0.15: return

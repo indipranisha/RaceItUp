@@ -130,7 +130,8 @@ func reset():
 	rng.seed = 9182+map
 	blur.visible=false
 	tour_view=null
-	scenery.prepare((1 if map==5 else map) if race else 5,sky)
+	scenery.prepare((1 if map in [5,6] else map) if race else 5,sky)
+	scenery.road.set_shader_parameter("candy",map==6)
 	sky_tick=-1
 	beacons.clear()
 	wheels.clear()
@@ -277,7 +278,7 @@ func showroom(edit,roof=false):
 func curve(s):
 	return Car.Spec.curve(s,map)
 func ground(s):
-	return sin(s/48.0)*[0.24,1.6,2.9,0.52,3.4][map]
+	return sin(s/48.0)*[0.24,1.6,2.9,0.52,3.4,0,1.65][map]
 func point(s):
 	return Vector3(curve(s),ground(s),-s)
 func road_at(s):
@@ -306,6 +307,9 @@ func load_sections(index):
 func chunk(index):
 	var o = group(stage)
 	ads.place(o,map,index)
+	if map==6:
+		preload("candy.gd").build(o,index,scenery.road)
+		return o
 	for side in [-1,1]:
 		var water=(map==0 or map==2 and index in [4,5,6,7]) and side==1
 		scenery.roadbed(o,side,water)
@@ -507,7 +511,7 @@ func draw_race(r,view,dt):
 	car.lights(r.lamps,r.braking,0,r.speed<0)
 	for item in car.get_children():
 		if item is Node3D and item not in car.beams and item not in car.exhaust: item.visible = view==0
-	for jet in car.exhaust: jet.visible = r.boost and view==0
+	car.afterburn(r.boost_power if view==0 and not r.recovery else 0.,r.elapsed,r.opts.reduced)
 	var protection=r.protection_strength()
 	car.lacquer.set_shader_parameter("protection",protection)
 	if view==2 and car.model!=4:
@@ -523,7 +527,7 @@ func draw_race(r,view,dt):
 	motion=clampf(absf(r.speed)/90.0,0,1)
 	blur.visible=dt>0 and quality.tier>1 and not r.opts.reduced and r.opts.blur and motion>0.16 and not r.recovery and not r.start
 	if blur.visible:
-		blur.material.set_shader_parameter("amount",smoothstep(0.16,1.0,motion)*0.044+(.007*r.boost_power))
+		blur.material.set_shader_parameter("amount",smoothstep(.16,1.,motion)*.043+(.168*r.boost_power*smoothstep(.16,.56,motion)))
 		blur.material.set_shader_parameter("turn",turn)
 		blur.material.set_shader_parameter("camera",view)
 	var high = [2.45+(car.height-1.48)*0.73,car.height-0.13,car.hood+0.30,0.56][view]
@@ -533,7 +537,7 @@ func draw_race(r,view,dt):
 		back+=.42
 	cam.position = eye+(-tangent_now*back if r.tour else road_at(last-back))+Vector3.UP*high
 	cam.look_at(eye+Vector3.UP*[(1.45 if r.tour else .22),0.92,0.66,0.64][view]+tangent_now*(9 if view==0 else 16))
-	zoom = move_toward(zoom,(motion*6.0+(4.0*r.boost_power)) if not r.opts.reduced else 0,dt*19)
+	zoom = move_toward(zoom,(motion*6.0+(7.0*r.boost_power)) if not r.opts.reduced else 0,dt*19)
 	cam.fov = [64 if r.tour else 55,68,65,70][view]+zoom
 	cockpit.visible=view==1
 	hood.visible=view==2

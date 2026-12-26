@@ -226,7 +226,7 @@ func test_ramp():
 	for tick in 300:
 		if r.protection_strength()>.999: peaks+=1
 		ticks(r,1)
-	check(peaks==10 and r.protection_strength()==0,"two shield pulses per second")
+	check(peaks==75 and r.protection_strength()==0,"15 paint blinks per second for five seconds")
 	r.opts.reduced=true
 	r.shield=99
 	var steady=r.protection_strength()
@@ -255,7 +255,91 @@ func test_music():
 			check(clip.get_length()>0 and clip.loop_mode==AudioStreamWAV.LOOP_DISABLED,"one-shot instrument")
 	probe.free()
 
+func test_lane_control():
+	for level in 5:
+		var r=Run.new(Profile.DEFAULTS,level,0,true,0,9)
+		r.start=0
+		r.traffic.clear()
+		ticks(r,120)
+		for side in [1,-1]:
+			var start=r.x
+			ticks(r,15,true,false,side)
+			var chosen=r.x
+			check((chosen-start)*side>.7,"steering input L%d"%level)
+			ticks(r,180)
+			check(is_equal_approx(r.x,chosen),"no auto centring L%d"%level)
+		r.opts.assist=true
+		for lane in Run.LANES:
+			r.x=lane+.64
+			ticks(r,90)
+			check(is_equal_approx(r.x,lane),"optional centring L%d"%level)
+		var tour=Run.new(Profile.DEFAULTS,level,5,true,0,9)
+		tour.start=0
+		tour.tour.vehicles.clear()
+		check(absf(tour.tour.pos.length()-(Run.Tour.R-5.25))<.001,"tour starts inside the lane")
+		ticks(tour,120)
+		ticks(tour,8,true,false,1)
+		var chosen_radius=tour.tour.pos.length()
+		ticks(tour,120)
+		check(absf(tour.tour.pos.length()-chosen_radius)<.012,"world tour holds lateral offset L%d"%level)
+
+func test_players():
+	var path="user://drivers-%d.json"%Time.get_ticks_usec()
+	var profile=Profile.new(path)
+	var old=profile.data
+	for key in ["player","others","unlocked"]: old.erase(key)
+	old.cars.resize(5)
+	old.stamps=range(10)
+	old.records={"legacy":{"time":{"value":4800,"car":"Hatchback","hits":0,"metres":2000,"date":"test"}}}
+	profile.save()
+	profile=Profile.new(path)
+	check(not profile.warning and profile.data.cars.size()==9 and profile.open_level()==2,"legacy unlocks and garage")
+	check(not profile.switch_player("   ") and not profile.switch_player("a".repeat(19)),"invalid names")
+	check(profile.switch_player(" Alex ") and profile.data.records.has("legacy"),"first driver inherits")
+	check(profile.switch_player("Sam") and not profile.data.records and profile.open_level()==0,"second driver starts fresh")
+	var race=Run.new(Profile.DEFAULTS,0,6,false,0,72,6)
+	race.traffic.clear()
+	ticks(race,10000)
+	profile.record(race)
+	profile=Profile.new(path)
+	check(profile.players()==["Alex","Sam"] and profile.data.player=="Sam","saved names and selection")
+	check(profile.data.stamps==[25] and profile.data.records.values()[0].time.car=="Formula 1","new driver owns race")
+	check(profile.switch_player("alex") and profile.data.player=="Alex" and profile.open_level()==2,"case insensitive lookup")
+	check(profile.scores("Sam").size()==1 and not profile.scores("Sam").has("legacy"),"offline ranks isolated")
+	profile.read_only=true
+	check(not profile.switch_player("Sam") and profile.data.player=="Alex" and profile.data.records.has("legacy"),"rollback failed switch")
+	for suffix in ["",".bak"]: DirAccess.remove_absolute(path+suffix)
+
+func test_transmission():
+	var r=test_run()
+	check(r.gear_label()=="N","neutral before start")
+	var gears=[]
+	for tick in 270:
+		ticks(r,1)
+		if r.gear not in gears: gears.append(r.gear)
+		check(r.rpm>=850 and r.rpm<8000,"rpm range")
+	check(gears==[1,2,3,4,5,6] and r.events.count("engage")==1 and r.events.count("upshift")==5,"all six gears")
+	ticks(r,90,true,false,0,true)
+	check(r.events.count("hard_stop")==1 and r.events.count("downshift")==5 and r.gear_label()=="N","one hard brake through downshifts")
+	ticks(r,20,false,true)
+	check(r.gear_label()=="R","reverse indicator")
+	ticks(r,20,false,false,0,true)
+	check(r.events.count("stop")==1,"gentle stop cue")
+	r=test_run()
+	ticks(r,90)
+	ticks(r,35,true,false,1)
+	ticks(r,60)
+	check(r.events.count("lane")==1,"one lane crossing")
+	r.crash()
+	check(r.gear_label()=="N" and r.rpm==850. and not r.shift_ticks,"impact resets driveline")
+	for kind in Sound.DRIVING:
+		var clip=load(Sound.DRIVING[kind])
+		check(clip.format==AudioStreamWAV.FORMAT_16_BITS and clip.get_length()>.15 and clip.loop_mode==AudioStreamWAV.LOOP_DISABLED,kind+" native PCM")
+
 func _initialize():
+	test_transmission()
+	test_lane_control()
+	test_players()
 	test_music()
 	test_laps()
 	test_ramp()
@@ -323,23 +407,23 @@ func _initialize():
 	var file = "user://simulation-%d.json"%Time.get_ticks_usec()
 	var p = Profile.new(file)
 	for level in 5:
-		for route in 5:
+		for route in Run.COURSES:
 			r = Run.new(p.data.options,level,route,false,0,7)
 			r.traffic.clear()
 			ticks(r,10000)
 			check(r.finished and r.distance==2000 and r.result().metres==2000,"2 km map")
 			p.record(r)
 			p.record(r)
-			check(p.open_level()==mini(4,level+int(route==4)),"unlock distinct clears")
-	check(p.data.records.size()==25 and p.data.stamps.size()==25,"25 records and stamps")
+			check(p.open_level()==mini(4,level+int(route==6)),"unlock distinct clears")
+	check(p.data.records.size()==30 and p.data.stamps.size()==30,"30 records and stamps")
 	p=Profile.new(file)
-	check(p.open_level()==4 and p.count(4)==5,"reloaded stamps")
-	check(p.data.records.size()==25,"reloaded records")
+	check(p.open_level()==4 and p.count(4)==6,"reloaded stamps")
+	check(p.data.records.size()==30,"reloaded records")
 	var f = FileAccess.open(file,FileAccess.WRITE)
 	f.store_string("{broken")
 	f.close()
 	p=Profile.new(file)
-	check(p.data.records.size()==25 and p.warning=="Restored backup","recovered save")
+	check(p.data.records.size()==30 and p.warning=="Restored backup","recovered save")
 	for suffix in ["",".tmp",".bak",".damaged"]:
 		if FileAccess.file_exists(file+suffix): DirAccess.remove_absolute(file+suffix)
 	r = Run.new(Profile.DEFAULTS,4,4,true,0,8)

@@ -2,12 +2,13 @@ extends Node3D
 const BRAND_LOGO=preload("res://assets/progressive-prateek.png")
 const BUMPER_TEXT="CITZ. OF INDIA"
 # Mount at the centre of each model's rear impact bar, measured in metres.
-const BUMPER_HEIGHT=[0.487,0.609,0.736,0.458,0.574]
+const BUMPER_HEIGHT=[0.487,0.609,0.736,0.458,0.574,.398,.348,.444,.485]
 const Spec=preload("vehicle_spec.gd")
 const C = preload("coachwork.gd")
 const S = preload("shapes.gd")
-const TYPES = ["Hatchback","SUV","Truck","Sedan","Minivan"]
+const TYPES = ["Hatchback","SUV","Truck","Sedan","Minivan","Race car GT","Formula 1","Sedan · Renault Scala","SUV · Creta II"]
 const PARTS = ["Body","Left front door","Right front door","Left rear door","Right rear door","Left front fender","Right front fender","Left rear fender","Right rear fender","Front bumper","Rear bumper","Bonnet","Roof","Tailgate"]
+const OPEN_WHEEL_PARTS=["Body","Left front pod","Right front pod","Left rear pod","Right rear pod","Left nose","Right nose","Left rear fin","Right rear fin","Front wing","Rear diffuser","Nose","Air intake","Rear wing"]
 const HORNS = ["Beep","Double","Trumpet","Squeak","Little bus"]
 const PALETTE = ["#ec1715","#ff6533","#ffa320","#ffd53b","#fff58b","#c4f632","#57d85d","#0cb98a","#11d9d8","#20aff9","#3571ff","#3045be","#6827d2","#b65dff","#fc72db","#ff3178","#7f2549","#815b48","#eaa570","#fffffc","#b3d3ed","#60768c","#23344f","#131921"]
 const ICONS = ["★","♥","✿","☀","⚡","☁","☂","☻","♪","✈","♦","♣","▲","●","◆","✦","✪","✸","⚑","✚","01","02","03","04","05","06","07","08","09","10","11","12"]
@@ -18,7 +19,8 @@ var lacquer
 var model
 var rest_height=0.0
 var plate_number=0
-const DOORS=[Vector3(-0.36,0.19,0.59),Vector3(-0.393,0.081,0.486),Vector3(-0.432,-0.081,0.242),Vector3(-0.392,0.08,0.489),Vector3(-0.404,0.029,0.414)]
+const DOORS=[Vector3(-0.36,0.19,0.59),Vector3(-0.393,0.081,0.486),Vector3(-0.432,-0.081,0.242),Vector3(-0.392,0.08,0.489),Vector3(-0.404,0.029,0.414),
+	Vector3(-.39,.13,.44),Vector3(-.184,.03,.375),Vector3(-.386,.096,.432),Vector3(-.39,.095,.444)]
 var beams = []
 var exhaust = []
 var selected=-1
@@ -30,19 +32,19 @@ var tyre_scale = 1.0
 var hood = 1.0
 
 static func design(i=0):
-	return {"stripes":i==0,"model":i,"body":PALETTE[[0,9,3,15,7][i]],"parts":{},"glass":"#243b54","tint":2,"finish":0,"tyre":1,"horn":i,"name":"","brand":"RACE IT UP","logo":"","vinyl":{"Left front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}],"Right front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}]} if i==0 else {}}
+	return {"stripes":i in [0,5],"model":i,"body":PALETTE[[0,9,3,15,7,4,8,20,11][i]],"parts":{},"glass":"#243b54","tint":2,"finish":0,"tyre":1,"horn":i%HORNS.size(),"name":"","brand":"RACE IT UP","logo":"","vinyl":{"Left front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}],"Right front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}]} if i==0 else {}}
 
 func wheel(side,z,cheap):
 	var pivot = Node3D.new()
 	add_child(pivot)
-	pivot.position = Vector3(side*(Spec.WIDTH[model]-0.18),radius,z)
+	pivot.position = Vector3(side*(Spec.WIDTH[model]-(.147 if model>=5 else .18)),radius,z)
 	var spin = Node3D.new()
 	pivot.add_child(spin)
 	wheels.append([pivot,spin,z<0,0.0,0.0])
 	if not cheap:
-		var forged=load("res://assets/coachwork/wheel%d.glb"%model).instantiate()
+		var forged=load("res://assets/coachwork/wheel%d.glb"%([0,1,2,3,4,3,2,3,1][model])).instantiate()
 		spin.add_child(forged)
-		forged.scale=Vector3.ONE*radius
+		forged.scale=Vector3(1.21 if model==6 else 1.0,1,1)*radius
 		forged.rotation.y=PI if side<0 else 0.0
 		return
 	var rot=Vector3(0,0,PI/2)
@@ -77,18 +79,30 @@ func build(d,cheap=false):
 	var tc=Color(d.glass)
 	var metres=Vector3(Spec.WIDTH[model]*1.072,height,length_z)
 	var params={
-		"brand_logo":BRAND_LOGO,"original":load(path+"_diffuse.jpg"),"details":load(path+"_normal.jpg"),
-		"orm":load(path+"_orm.jpg"),"paint":colors,"model":model,
+		"brand_logo":BRAND_LOGO,"paint":colors,"model":model,
 		"center":box.get_center(),"extent":box.size*0.5,"metres":metres,
 		"axle":axle,"doors":DOORS[model],"tint":Vector3(tc.r,tc.g,tc.b),
 		"tint_strength":[0.15,0.33,0.52,0.81][int(d.tint)],
 		"finish":[0.185,0.25,0.53][int(d.finish)],"player":not cheap,
 		"selected":selected,"stripes":d.stripes}
+	if model<5:
+		params.original=load(path+"_diffuse.jpg")
+		params.details=load(path+"_normal.jpg")
+		params.orm=load(path+"_orm.jpg")
+	else:
+		# The new Blender meshes are authored at real scale, including
+		# wheel clearance. Their AABBs include mirrors and spoilers.
+		params.center=Vector3.UP*height*.5
+		params.extent=Vector3(Spec.WIDTH[model],height*.5,length_z)
+		params.metres.x=Spec.WIDTH[model]
 	for key in params: lacquer.set_shader_parameter(key,params[key])
 	shell=S.add(self,mesh,Vector3.ZERO,lacquer)
 	shell.rotation.y=PI
 	shell.scale=metres*Vector3(2,1,2)/box.size
 	shell.position=-(shell.basis*box.get_center())+Vector3.UP*(height*0.5+rest_height)
+	if model>=5:
+		shell.scale=Vector3.ONE
+		shell.position=Vector3.UP*rest_height
 	for side in [-1,1]:
 		for a in [axle.x,axle.y]:
 			wheel(side,a*length_z,cheap)
@@ -107,15 +121,64 @@ func build(d,cheap=false):
 			beam.light_energy=5
 			add_child(beam)
 			beams.append(beam)
-			var jet=S.oval(self,Vector3(side*0.596,0.24,length_z+0.156),Vector3(0.047,0.043,0.21),S.paint("#65c8ff",0.3,0,1.4))
-			jet.visible=false
-			exhaust.append(jet)
+			if model!=6 or side==1: fit_exhaust(side)
+		if model==6: open_wheel_driver()
 	var shade=StandardMaterial3D.new()
 	shade.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	shade.albedo_color=Color(0.012,0.014,0.021,0.66)
 	var contact=S.oval(self,Vector3(0,0.012,0),Vector3(metres.x,0.01,length_z*1.045),shade)
 	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lights(false,false)
+
+func open_wheel_driver():
+	var pilot=Node3D.new()
+	pilot.name="Pilot"
+	add_child(pilot)
+	pilot.position=Vector3(0,.734+rest_height,.158)
+	var visor=S.paint("#0b1d32",.13,.77)
+	var ivory=S.paint("#f3eee0",.23,.25)
+	var stripe=S.paint("#e94619",.31,.24)
+	S.oval(pilot,Vector3(0,-.11,.053),Vector3(.234,.084,.149),S.paint("#141e32"))
+	S.oval(pilot,Vector3.ZERO,Vector3(.136,.151,.162),ivory)
+	S.oval(pilot,Vector3(0,.015,-.046),Vector3(.14,.063,.14),visor)
+	S.oval(pilot,Vector3(0,.029,.001),Vector3(.059,.127,.163),stripe)
+	S.oval(pilot,Vector3(0,-.051,.008),Vector3(.133,.023,.157),stripe)
+	S.batch(pilot)
+
+func fit_exhaust(side):
+	# Locate the mouth of each outlet in body space. Formula uses one central tip.
+	var x=[.54,.607,.67,.59,.63,.602,0.,.602,.602][model]*side
+	var y=[.216,.275,.35,.21,.251,.195,.203,.23,.265][model]+rest_height
+	var z=[2.02,2.266,2.631,2.31,2.539,2.349,2.539,2.271,2.21][model]
+	var tip=Vector3(x,y,z)
+	var radius=.066 if model in [5,6] else .051
+	var rot=Vector3(PI/2,0,0)
+	S.cyl(self,tip-Vector3.BACK*.09,radius,.18,S.paint("#706960",.22,.82),-1,24,rot)
+	S.cyl(self,tip,radius*.81,.005,S.paint("#100e11"),-1,24,rot)
+	var plume=Node3D.new()
+	add_child(plume)
+	plume.position=tip
+	plume.visible=false
+	exhaust.append(plume)
+	var fire=ShaderMaterial.new()
+	fire.shader=preload("afterburn.gdshader")
+	fire.set_shader_parameter("side",float(side))
+	# Crossed translucent sheets keep volume from the high chase angle.
+	for angle in [0.,1.19]:
+		var sheet=QuadMesh.new()
+		sheet.size=Vector2(.49,1.19)
+		var flame=S.add(plume,sheet,Vector3(0,-.023,.594),fire)
+		flame.basis=Basis(Vector3.FORWARD,angle)*Basis(Vector3.RIGHT,-PI/2)
+		flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func afterburn(power,tick,reduced):
+	for jet in exhaust:
+		jet.visible=power>.025
+		if not jet.visible: continue
+		var material=jet.get_child(0).material_override
+		material.set_shader_parameter("clock",0. if reduced else float(tick%36000)/60.)
+		material.set_shader_parameter("power",power)
+		jet.scale.z=(.26+.74*power)*(.63 if reduced else 1.)
 
 func mount_traffic_plates():
 	var city_font=FontVariation.new()
@@ -128,7 +191,7 @@ func mount_traffic_plates():
 		var plate=Node3D.new()
 		plate.name="FrontPlate" if front else "RearPlate"
 		add_child(plate)
-		var y=[0.407,0.54,0.647,0.376,0.536][model] if front else BUMPER_HEIGHT[model]
+		var y=[0.407,0.54,0.647,0.376,0.536,.385,.18,.403,.427][model] if front else BUMPER_HEIGHT[model]
 		plate.position=Vector3(0,y+rest_height,-length_z if front else length_z)
 		plate.rotation.y=PI if front else 0.0
 		plate.scale=Vector3(0.82,0.82,1.0)
@@ -155,6 +218,9 @@ func mount_plate():
 	plate.name="RearPlate"
 	add_child(plate)
 	plate.position=Vector3(0,BUMPER_HEIGHT[model]+rest_height,length_z)
+	if model>=5:
+		plate.position.z=[2.30,2.496,2.229,2.167][model-5]
+		if model==6: plate.scale=Vector3(.87,.87,1)
 	var rim=S.box(plate,Vector3(0,0,-0.021),Vector3(0.797,0.159,0.05),S.paint("#bcc6ce",0.31,0.78))
 	var face=S.box(plate,Vector3.BACK*0.007,Vector3(0.781,0.144,0.009),S.paint("#061020",0.52))
 	var label=S.label3(plate,BUMPER_TEXT,Vector3.BACK*0.014,0.095,Vector3.ZERO)
@@ -277,6 +343,7 @@ func panel_at(origin,direction):
 	if point==null: return -1
 	# Mirror vehicle.gdshader's normalised panel regions in mesh space.
 	var p=(point-box.get_center())/box.size*Vector3(-2,1,-2)+Vector3.UP*0.5
+	if model>=5: p=point*Vector3(-1.0/Spec.WIDTH[model],1.0/height,-1.0/length_z)
 	var doors=DOORS[model]
 	if normal.y>0.53 and p.y>0.89: return 12
 	if normal.y>0.44 and p.z<doors.x-0.04 and p.y>0.36: return 11
