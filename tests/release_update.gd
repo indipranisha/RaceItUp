@@ -1,0 +1,45 @@
+extends SceneTree
+# Run the updater bundled in the previous release, using a disposable install.
+func _initialize():
+	upgrade.call_deferred()
+
+func upgrade():
+	var folder=load("res://src/install_paths.gd").data_dir()
+	var allow=OS.get_environment("RACEITUP_TEST_DATA").replace("\\","/")
+	if OS.has_feature("editor") or folder.to_lower()!=allow.to_lower() or OS.get_environment("RUNNER_ENVIRONMENT")!="github-hosted":
+		quit(2)
+		return
+	var profile=load("res://src/profile.gd").new()
+	var client=load("res://src/updater.gd").new()
+	root.add_child(client)
+	var target=OS.get_environment("CANDIDATE")
+	if client.current!=OS.get_environment("PREVIOUS") or not client.newer(target,client.current):
+		quit(3)
+		return
+	var path=OS.get_environment("STAGED_UPDATE").replace("\\","/")
+	if path.is_empty():
+		client.start()
+		while client.state=="checking": await process_frame
+		if client.state!="available" or client.offer.get("version")!=target:
+			printerr(client.state," ",client.message)
+			quit(4)
+			return
+		client.confirm(profile)
+	else:
+		# Private drafts have no public download URL. Use the signed assets from CI.
+		var feed=FileAccess.get_file_as_bytes(path.path_join("RaceItUp-update.json"))
+		client.offer=client.verified(feed,OS.get_name())
+		if client.offer.get("version")!=target or not profile.save():
+			quit(5)
+			return
+		DirAccess.make_dir_recursive_absolute(client.folder)
+		client.download=client.folder.path_join(client.offer.name)
+		if DirAccess.copy_absolute(path.path_join(client.offer.name),client.download)!=OK or not client.matches(client.download,client.offer):
+			quit(6)
+			return
+		client.running=true
+		client.set_process(true)
+		client.install()
+	while client.state in ["downloading","installing"]: await process_frame
+	print("Updater ",client.current," -> ",target," ",client.state," ",client.message)
+	quit(0 if client.state=="restarting" else 7)

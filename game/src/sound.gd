@@ -21,6 +21,7 @@ var skid
 var road_noise
 var brake_noise
 var old_mute = false
+var closing=false
 var track = -1
 var beat = 0
 var remaining = 0.0
@@ -85,7 +86,26 @@ func sample(kind):
 	bank[kind] = wav
 	return wav
 
+func shutdown():
+	if closing: return
+	closing=true
+	set_process(false)
+	for player in get_children():
+		player.stop()
+		player.stream=null
+		player.queue_free()
+	bank.clear()
+
+func drain():
+	# Let the mixer retire stopped streams, even when the last frame stalled.
+	var until=Time.get_ticks_msec()+200
+	while Time.get_ticks_msec()<until:
+		await get_tree().process_frame
+	await get_tree().process_frame
+
 func play(kind,pitch,db,music=false):
+	# Pending horn timers and card animations can fire after the close request.
+	if closing: return
 	if prefs.mute and not kind in ["motor","wind","skid","reverse","surf","meadow","woods","town","snow"]: return
 	var n = AudioStreamPlayer.new()
 	add_child(n)
@@ -178,6 +198,7 @@ func fx(event):
 		_: play("tap",1.65,-8)
 
 func drive(r):
+	if closing: return
 	var db = -80.0 if prefs.mute or not r or r.recovery or r.start or paused else linear_to_db(maxf(0.001,prefs.sound/100.0))
 	load_motor.volume_db=db-28 if r and r.throttle and r.speed>0 and not r.braking else -80
 	backing.volume_db=db-35 if r and r.speed<0 else -80
