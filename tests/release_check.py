@@ -30,10 +30,23 @@ target = os.environ["CANDIDATE"]
 tests = Path(__file__).resolve().parent
 
 
+def fetch_assets(version, dest, *names):
+    command = ["gh", "release", "download", "v" + version, "-D", dest, "--clobber"]
+    for name in names:
+        command.extend(["-p", name])
+    for attempt in range(3):
+        try:
+            subprocess.run(command, check=True, timeout=120)
+            return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
 def download(version, label):
     dest = tmp / label
-    subprocess.run(["gh", "release", "download", "v" + version, "-D", dest,
-                    "-p", asset, "-p", "RaceItUp-update.json", "-p", "SHA256SUMS"], check=True)
+    fetch_assets(version, dest, asset, "RaceItUp-update.json", "SHA256SUMS")
     sums = {n: h for h, n in (line.split() for line in (dest / "SHA256SUMS").read_text().splitlines())}
     for name in (asset, "RaceItUp-update.json"):
         if hashlib.sha256((dest / name).read_bytes()).hexdigest() != sums[name]:
@@ -77,8 +90,7 @@ old = download(previous, "old")
 info = json.loads(subprocess.check_output(["gh", "release", "view", "v" + target, "--json", "isPrerelease"]))
 if info["isPrerelease"]:
     # Published preview has a signed per-version feed but is not yet 'latest'.
-    subprocess.run(["gh", "release", "download", "v" + target, "-D", tmp,
-                    "-p", "RaceItUp-update.json"], check=True)
+    fetch_assets(target, tmp, "RaceItUp-update.json")
     os.environ["STAGED_UPDATE"] = str(tmp)
     print("Testing preview feed and public download", target)
 else:
@@ -135,7 +147,7 @@ probe("install_probe")
 # Mac graphics and FMOD playback run on a local Mac with a display.
 if not mac:
     probe("native_audio", "--park")
-    probe("courses")
+    probe("courses", "--sample-frames")
 for _ in range(4):
     probe("audio_shutdown")
 print("Verified", previous, "to", target, "with preserved profile and clean audio shutdown")
