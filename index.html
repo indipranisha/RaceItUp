@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>RaceItUp — A driving game for little racers</title>
-  <meta name="description" content="Customize your car and explore five roads in RaceItUp. A free, single-player driving game for kids on Windows, macOS and Linux.">
+  <meta name="description" content="Race 1 to 5 km, explore World Tour or enjoy endless Free Roam in RaceItUp. A free, single-player driving game for kids on Windows, macOS and Linux.">
   <meta name="theme-color" content="#09152c">
   <link rel="canonical" href="https://raceitup.prateekdubey.in/">
   <meta property="og:title" content="RaceItUp — Little drivers. Big adventures.">
@@ -12,8 +12,9 @@
   <meta property="og:image" content="https://raceitup.prateekdubey.in/assets/camera0.jpg">
   <meta property="og:url" content="https://raceitup.prateekdubey.in/">
   <link rel="icon" href="assets/icon.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?rev=7">
   <script src="views.js" defer></script>
+  <script src="release.js" defer></script>
 </head>
 <body id="top">
   <header class="wrap">
@@ -28,9 +29,12 @@
   <main>
     <div class="wrap hero">
       <div>
-        <div class="kicker"><i></i> Single player &nbsp; / &nbsp; Offline play</div>
+        <div class="kicker">
+          <a class="version" href="https://github.com/indipranisha/RaceItUp/releases/latest" title="View release notes"><i></i><span data-version>v0.7.0</span></a>
+          Single player &nbsp; / &nbsp; Offline play
+        </div>
         <h1>Little drivers.<br><span>Big adventures.</span></h1>
-        <p>Paint your car, pick a road and honk your way through five worlds. Race the clock or take a drive that only ends when you’re ready.</p>
+        <p>Paint your car and race to the chequered flag on five roads. Explore landmarks in World Tour or drive as far as you like in Free Roam.</p>
         <a class="action" href="#download">Get RaceItUp free
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg>
         </a>
@@ -62,23 +66,28 @@
     <section class="wrap instructions" id="play">
       <div>
         <h2>How to play</h2>
-        <p>Choose <b>Drive → Race → Play</b> to start at Sunny Coast. For a first ride, switch on <b>Assisted cruise</b> in Settings. The car moves forward and little drivers just steer.</p>
-        <p>Try <b>Random Free Roam</b> for a surprise car, view, route and time of day. Bumped into traffic? Your car repairs itself and you’re back on the road.</p>
+        <p>Choose <b>Drive → Race → Play</b> for a 2 km lap on Sunny Coast. There’s no time limit. Pick 1, 2, 3 or 5 km in <b>Settings → Race distance</b>.</p>
+        <p>For a first ride, turn on <b>Assisted cruise</b> in Settings. The car moves forward and little drivers just steer.</p>
+        <p>Try <b>Random Free Roam</b> for a surprise car, view, route and time of day. Watch your score grow as you drive and make near misses.</p>
       </div>
       <dl>
         <div><dt>Go</dt><dd><kbd>W</kbd> or <kbd>↑</kbd></dd></div>
         <div><dt>Brake &amp; reverse</dt><dd><kbd>S</kbd> or <kbd>↓</kbd></dd></div>
         <div><dt>Steer</dt><dd><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></dd></div>
         <div><dt>Hard brake</dt><dd><kbd>Space</kbd></dd></div>
-        <div><dt>Nitrox boost</dt><dd><kbd>Shift</kbd> + <kbd>W</kbd> or <kbd>↑</kbd></dd></div>
+        <div><dt>Nitrox boost</dt><dd><kbd>Shift</kbd> + (<kbd>W</kbd> or <kbd>↑</kbd>)</dd></div>
         <div><dt>Horn / lights</dt><dd><kbd>H</kbd> / <kbd>L</kbd></dd></div>
-        <div><dt>View / pause</dt><dd><kbd>V</kbd> / <kbd>Esc</kbd></dd></div>
+        <div><dt>View / rearview mirror</dt><dd><kbd>V</kbd> / <kbd>M</kbd></dd></div>
+        <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div>
       </dl>
     </section>
     <section id="download">
       <div class="wrap">
-        <h2>Download RaceItUp</h2>
-        <p>Free playable alpha for desktop computers. No account needed.</p>
+        <div class="download-title">
+          <h2>Download RaceItUp</h2>
+          <a class="version" href="https://github.com/indipranisha/RaceItUp/releases/latest" aria-live="polite"><span data-release-label>Release</span> <span data-version>v0.7.0</span></a>
+        </div>
+        <p>Free desktop alpha. No account needed. Already playing? Choose <b>Update → Update &amp; restart</b> in the game to keep your cars, scores and settings.</p>
         <div class="packages">
           <a class="action" href="https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Setup.exe">Windows <small>x64 · EXE</small></a>
           <a class="action" href="https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip">macOS <small>Apple Silicon &amp; Intel · ZIP</small></a>
