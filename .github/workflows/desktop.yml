@@ -1,6 +1,11 @@
 name: Desktop installation
 on:
   workflow_dispatch:
+    inputs:
+      previous_version:
+        description: 'Optional installed version (e.g. 0.6.3) to upgrade to the selected ref’s published build. Leave blank for source checks.'
+        type: string
+        required: false
   push:
     branches: [main]
     paths: ['game/**', 'scripts/**', 'tests/**', '.github/workflows/desktop.yml']
@@ -10,7 +15,7 @@ permissions:
   contents: read
 jobs:
   released-upgrade:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.6.3'
+    if: github.event_name == 'workflow_dispatch' && inputs.previous_version != ''
     strategy:
       fail-fast: false
       matrix:
@@ -24,17 +29,21 @@ jobs:
       - name: Upgrade installed packages and check saves and sound
         shell: bash
         env:
-          PREVIOUS: '0.6.1'
-          CANDIDATE: '0.6.3'
+          PREVIOUS: ${{ inputs.previous_version }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          CANDIDATE=$(awk -F'"' '/^config\/version=/{print $2}' game/project.godot)
+          export CANDIDATE
+          for version in "$PREVIOUS" "$CANDIDATE"; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          done
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a python3 tests/release_check.py
           else
             python tests/release_check.py
           fi
   desktop:
-    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/release/0.6.3'
+    if: github.event_name != 'workflow_dispatch' || inputs.previous_version == ''
     strategy:
       fail-fast: false
       matrix:
@@ -74,7 +83,7 @@ jobs:
           "$binary" --headless --script "$PWD/tests/install_probe.gd" -- --first
           ./scripts/setup.sh install
           "$binary" --headless --script "$PWD/tests/install_probe.gd"
-      - name: Simulation, recovery and traffic
+      - name: Simulation, recovery, traffic and audio shutdown
         shell: bash
         run: |
           case "$RUNNER_OS" in
@@ -85,3 +94,11 @@ jobs:
           for suite in simulation endurance update_checks world_checks; do
             "$engine" --headless --path game --script "../tests/$suite.gd"
           done
+          # Godot can report a leak after the script exits successfully.
+          log=.tools/audio-shutdown.log
+          "$engine" --headless --verbose --path game --script ../tests/audio_shutdown.gd > "$log" 2>&1 || { cat "$log"; exit 1; }
+          if ! grep -Fq 'Audio shutdown passed' "$log" || grep -Eq 'ObjectDB instances leaked|Leaked instance: AudioStream|SCRIPT ERROR' "$log"; then
+            cat "$log"
+            exit 1
+          fi
+          echo 'Audio shutdown passed'
