@@ -1,12 +1,16 @@
 # RaceItUp
 
-**0.5.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.5.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
 
-## What's new in 0.5.0
+## What's new in 0.5.1
+
+Open **Settings → About & credits** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the five maps, find keyboard controls and download the latest desktop release. The game still works offline.
+
+## Highlights from 0.5.0
 
 - Open the trophy on Home to switch between **Personal bests** and **Last drive**. Finish, split and boost times now show hundredths of a second.
 - **My car → Car → Turn tyres** previews both steering limits. In **Badge**, pick a built-in design or generate four offline options. **Saved art** in Badge and Vinyl reuses a picture from another car without the original file.

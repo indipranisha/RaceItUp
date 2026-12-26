@@ -6,6 +6,7 @@ const UI = preload("ui.gd")
 const Profile = preload("profile.gd")
 const Sound = preload("sound.gd")
 const Dash = preload("dashboard.gd")
+const WEBSITE = "https://raceitup.prateekdubey.in"
 const NAVY = UI.NAVY
 const BLUE = UI.BLUE
 const GREEN = UI.GREEN
@@ -543,7 +544,7 @@ func settings():
 		slider.value_changed.connect(func(v): opts[id]=v)
 		ui.place(slider,847,350+j*72,335,34)
 	ui.text("Now playing   /   "+Sound.SONGS[sound.track][0],88,491,491,57,21,"#aceeff",0)
-	ui.button("Credits",584,488,210,46,credits,BLUE,"",20)
+	ui.button("About & credits",584,488,210,46,credits,BLUE,"",18)
 	ui.button("Auto slow    "+("ON" if opts.slow or tier<2 else "OFF"),439,555,355,70,toggle.bind("slow"),GREEN if opts.slow or tier<2 else BLUE,"",21).disabled=run!=null or tier<2
 	ui.button("Skip track",841,476,338,56,func(): sound.skip(); settings(),BLUE)
 	ui.button("Graphics & voice",85,555,338,70,graphics,BLUE,"gear",21)
@@ -582,15 +583,20 @@ func change_blur():
 
 func credits():
 	screen("credits",settings)
-	ui.heading("Credits",settings)
+	ui.heading("About & credits",settings)
 	ui.panel(90,111,1100,543,NAVY)
+	var hint = ui.text("Open the RaceItUp website in your browser",123,132,530,52,19,"#aceeff",0)
+	ui.button(WEBSITE,663,132,492,52,func():
+		if OS.shell_open(WEBSITE) != OK:
+			hint.text = "Enter this address in your browser to visit."
+	,BLUE,"",21)
 	var body = RichTextLabel.new()
 	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.5.0   /   Original procedural soundtrack   /   CC0 1.0\n\n"
+	body.text = "RaceItUp 0.5.1   /   Original procedural soundtrack   /   CC0 1.0\n\n"
 	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
 	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
 		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
-	ui.place(body,123,137,1032,490)
+	ui.place(body,123,207,1032,420)
 
 func toggle(key):
 	opts[key] = not opts[key]
