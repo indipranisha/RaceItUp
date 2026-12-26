@@ -43,7 +43,7 @@ func check_start():
 	game.run.world=7000
 	game.send_key(KEY_W,true)
 	await create_timer(1.3).timeout
-	print("0.6.1 driving at ",game.run.speed," km/h")
+	print("0.6.3 driving at ",game.run.speed," km/h")
 	game.send_key(KEY_SHIFT,true)
 	await create_timer(0.3).timeout
 	print("Shift+W speed ", game.run.speed, " km/h ")

@@ -6,6 +6,8 @@ RequestExecutionLevel user
 SetCompressor /SOLID zlib
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "StrFunc.nsh"
+${StrRep}
 Var updatePid
 !define MUI_FINISHPAGE_RUN "$INSTDIR\RaceItUp.exe"
 !insertmacro MUI_PAGE_WELCOME
@@ -18,6 +20,8 @@ Var updatePid
 Section
   SetOutPath "$INSTDIR"
   ${GetParameters} $0
+  ; Godot quotes the whole /UPDATEPID=123 argument. GetOptions skips quoted switches.
+  ${StrRep} $0 $0 '"' ''
   ${GetOptions} $0 "/UPDATEPID=" $updatePid
   StrCmp $updatePid "" installFiles
   StrCpy $0 $updatePid
@@ -56,7 +60,7 @@ Section
   IfErrors rollback
   CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.6.1"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.6.3"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Delete "$INSTDIR\RaceItUp.old"
   StrCmp $updatePid "" done

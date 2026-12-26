@@ -1,12 +1,16 @@
 # RaceItUp
 
-**0.6.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.6.3 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
 
-## What’s new in 0.6.1
+## What’s new in 0.6.3
+
+The game stops sound effects and music before quitting or restarting for an update. A delayed second horn or a card shuffle can no longer start playback during shutdown. The Windows installer also handles quoted process IDs from the in-app updater. Choose **Update → Update & restart** to upgrade from 0.6.1. Your cars, scores, settings and map stamps stay in the Data folder.
+
+## About screen in 0.6.1
 
 World Tour now uses the compact **Settings → About** screen from 0.5.2. It shows your installed version and links to the game website, the developer website and GitHub.
 
