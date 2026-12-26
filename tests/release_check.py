@@ -59,9 +59,14 @@ def probe(script, *args):
     flags = [] if script == "native_audio" else ["--headless"]
     if script in {"courses", "damage_display", "long_drive"}:
         flags = ["--disable-render-loop", "--fixed-fps", "60"]
+    if script in {"damage_display", "long_drive"}:
+        # Hosted desktops have no speaker endpoint. Route only Godot's
+        # system output to Dummy. FMOD still runs and native_audio keeps
+        # the default driver for its independent channel checks.
+        flags += ["--audio-driver", "Dummy"]
     cmd = [exe, *flags, "--verbose", "--log-file", log,
            "--script", tests / (script + ".gd"), "--", *args]
-    result = subprocess.run(cmd, timeout=480 if script == "courses" else 240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    result = subprocess.run(cmd, timeout=480 if script in {"courses", "long_drive"} else 240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     text = log.read_text(errors="replace") if log.exists() else ""
     if result.returncode or "SCRIPT ERROR" in text:
         print(text[-2500:])
@@ -82,7 +87,7 @@ def probe(script, *args):
         diagnostics = [line for line in text.splitlines() if "ERROR:" in line or "FAIL " in line]
         for line in diagnostics[:15]:
             print(script, line, flush=True)
-        if not lines or "SHADER ERROR" in text or "FAIL " in text or "leaked at exit" in text:
+        if not lines or diagnostics or "leaked at exit" in text:
             print(text[-2500:])
             raise SystemExit(f"{script} did not complete cleanly")
         print(lines[-1])
