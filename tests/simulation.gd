@@ -202,23 +202,37 @@ func test_laps():
 	for suffix in ["",".bak"]: DirAccess.remove_absolute(file+suffix)
 
 func test_ramp():
+	for level in 5:
+		var car=Run.new(Profile.DEFAULTS,level,6,true,0,30)
+		car.start=0
+		car.traffic.clear()
+		ticks(car,260)
+		var cap=[49,63,77,91,105][level]*1.25
+		check(is_equal_approx(car.speed,cap),"Candy Circuit tier %d"%level)
+		ticks(car,90,true,false,0,false,true)
+		check(is_equal_approx(car.speed,cap*1.5),"tier %d boost"%level)
+		check(car.speed<=Run.FULL_SPEED and car.rpm<8000,"instruments in range")
+	var limited=test_run()
+	limited.opts.limit=120
+	ticks(limited,260,true,false,0,false,true)
+	check(limited.speed==120,"user limit enforced even with boost")
 	var r=test_run()
-	ticks(r,210)
+	ticks(r,260)
 	for tick in 90:
 		var old=r.speed
 		ticks(r,1,true,false,0,false,true)
-		check(r.speed>=old and r.speed-old<.9,"nitrox smooth rise")
-		if tick==44: check(is_equal_approx(r.speed,131.25),"halfway to peak")
-	check(is_equal_approx(r.speed,157.5),"full boost at 1.5 seconds")
+		check(r.speed>=old and r.speed-old<1.1,"nitrox smooth rise")
+		if tick==44: check(is_equal_approx(r.speed,164.0625),"halfway to peak")
+	check(is_equal_approx(r.speed,196.875),"full boost at 1.5 seconds")
 	for tick in 72:
 		var old=r.speed
 		ticks(r,1)
-		check(not r.boost and r.speed<=old and old-r.speed<1.1,"nitrox smooth coast")
-	check(is_equal_approx(r.speed,105.0),"base restored")
+		check(not r.boost and r.speed<=old and old-r.speed<1.37,"nitrox smooth coast")
+	check(is_equal_approx(r.speed,131.25),"base restored")
 	r.fuel=1800
 	ticks(r,90,true,false,0,false,true)
 	ticks(r,1,true,false,0,false,true)
-	check(not r.boost and r.speed>157 and r.locked,"smooth empty tank")
+	check(not r.boost and r.speed>196 and r.locked,"smooth empty tank")
 	r.crash()
 	check(r.boost_power==0,"no stored boost after impact")
 	ticks(r,240)
@@ -319,7 +333,7 @@ func test_transmission():
 		if r.gear not in gears: gears.append(r.gear)
 		check(r.rpm>=850 and r.rpm<8000,"rpm range")
 	check(gears==[1,2,3,4,5,6] and r.events.count("engage")==1 and r.events.count("upshift")==5,"all six gears")
-	ticks(r,90,true,false,0,true)
+	ticks(r,105,true,false,0,true)
 	check(r.events.count("hard_stop")==1 and r.events.count("downshift")==5 and r.gear_label()=="N","one hard brake through downshifts")
 	ticks(r,20,false,true)
 	check(r.gear_label()=="R","reverse indicator")
@@ -356,9 +370,9 @@ func _initialize():
 	ticks(r,119,true,false,0,false,true)
 	check(r.fuel==3600,"60% after two seconds")
 	ticks(r,180,true,false,0,false,true)
-	check(r.fuel==0 and r.speed==157.5,"boost cap and depletion")
+	check(r.fuel==0 and r.speed==196.875,"boost cap and depletion")
 	ticks(r,600,true,false,0,false,true)
-	check(not r.boost and r.fuel==3000 and r.speed==105,"lockout + 50% recharge")
+	check(not r.boost and r.fuel==3000 and r.speed==131.25,"lockout + 50% recharge")
 	ticks(r,600)
 	check(r.fuel==6000,"20 second refill")
 	ticks(r,60,true,false,1,true,true)

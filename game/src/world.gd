@@ -9,6 +9,7 @@ const GOLD = "#ffc038"
 var env = Environment.new()
 var sky = ShaderMaterial.new()
 var ads=preload("roadside_ads.gd").new()
+var candy=preload("candy.gd").new()
 var scenery = preload("landscape.gd").new()
 var quality = preload("graphics.gd").new()
 var blur = ColorRect.new()
@@ -132,6 +133,10 @@ func reset():
 	tour_view=null
 	scenery.prepare((1 if map in [5,6] else map) if race else 5,sky)
 	scenery.road.set_shader_parameter("candy",map==6)
+	if race and map==6:
+		sky.set_shader_parameter("panorama",preload("res://assets/nature/alps_field.hdr"))
+		sky.set_shader_parameter("exposure",1.36)
+		sky.set_shader_parameter("rotation",.3)
 	sky_tick=-1
 	beacons.clear()
 	wheels.clear()
@@ -153,8 +158,10 @@ func lighting(time):
 	var warm = sin(light*PI)
 	var arc = (time-45)*TAU/600
 	sky.set_shader_parameter("phase",time)
+	if race and map==6: candy.glazing.set_shader_parameter("daylight",light)
 	env.fog_light_color=Color("#536982").lerp(Color("#c2d6e8"),light).lerp(Color("#ffb182"),warm*0.6)
 	env.fog_density=((0.00145 if tour_view else 0.0024)+0.0012*warm) if race else 0.0002
+	if race and map==6: env.fog_density*=.74
 	env.ambient_light_energy=0.30+light*0.15 if race else 0.21+light*0.11
 	env.ambient_light_color=Color("#91a8d9").lerp(Color("#f1f6ff"),light)
 	sun.light_energy=0.12+light*0.68 if race else 0.17+light*0.29
@@ -304,11 +311,27 @@ func load_sections(index):
 	for slot in range(index-BEHIND,index+AHEAD+1):
 		sections.append(track[section_id(slot,map)])
 
+func street_light(o,side):
+	S.cyl(o,Vector3(side*8.7,0.35,3),0.16,0.74,"#646e79")
+	var bulb=SpotLight3D.new()
+	o.add_child(bulb)
+	trim_lights.append(bulb)
+	bulb.position=Vector3(side*7.4,5.61,3)
+	bulb.rotation=Vector3(-1.04,PI*0.5*side,0)
+	bulb.spot_angle=58
+	bulb.spot_range=11
+	bulb.light_color=Color("#ffd894")
+	S.cyl(o,Vector3(side*8.7,2.85,3),0.097,6,NAVY)
+	S.box(o,Vector3(side*8,5.8,3),Vector3(1.5,0.14,0.22),NAVY)
+	S.box(o,Vector3(side*7.45,5.68,3),Vector3(0.68,0.14,0.35),lamp)
+
 func chunk(index):
 	var o = group(stage)
 	ads.place(o,map,index)
 	if map==6:
-		preload("candy.gd").build(o,index,scenery.road)
+		if index%2==0:
+			for side in [-1,1]: street_light(o,side)
+		candy.build(o,index,scenery)
 		return o
 	for side in [-1,1]:
 		var water=(map==0 or map==2 and index in [4,5,6,7]) and side==1
@@ -324,20 +347,7 @@ func chunk(index):
 					building(o,pos,map)
 				elif absf(pos.z)>2.5 or index%4!=0:
 					tree(o,pos,map)
-		if index%2==0:
-			S.cyl(o,Vector3(side*8.7,0.35,3),0.16,0.74,"#646e79")
-
-			var bulb=SpotLight3D.new()
-			o.add_child(bulb)
-			trim_lights.append(bulb)
-			bulb.position=Vector3(side*7.4,5.61,3)
-			bulb.rotation=Vector3(-1.04,PI*0.5*side,0)
-			bulb.spot_angle=58
-			bulb.spot_range=11
-			bulb.light_color=Color("#ffd894")
-			S.cyl(o,Vector3(side*8.7,2.85,3),0.097,6,NAVY)
-			S.box(o,Vector3(side*8,5.8,3),Vector3(1.5,0.14,0.22),NAVY)
-			S.box(o,Vector3(side*7.45,5.68,3),Vector3(0.68,0.14,0.35),lamp)
+		if index%2==0: street_light(o,side)
 	if map==0 and index in [6,9,14,17]:
 		var p = Vector3(21,-0.01,1)
 		S.oval(o,p,Vector3(1.9,0.55,0.77),RED)
@@ -485,6 +495,7 @@ func draw_race(r,view,dt):
 			# The basis shares each join exactly, including on hills and through bends.
 			node.transform=Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.0),(a+b)*0.5-origin)
 			node.visible=absf(mid-last)<(186 if quality.tier==1 else 240)
+		if map==6: candy.animate(r.world/60.0)
 		for i in others.size():
 			var t = r.traffic[i]
 			var n = others[i]

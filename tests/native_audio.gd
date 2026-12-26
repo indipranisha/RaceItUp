@@ -11,7 +11,7 @@ func check(condition,label):
 		failures+=1
 		printerr("FAIL ",label)
 
-func check_frames():
+func check_frames(route):
 	root.size=Vector2i(960,540)
 	var world=load("res://src/world.gd").new()
 	root.add_child(world)
@@ -21,7 +21,7 @@ func check_frames():
 	root.add_child(mirror)
 	var settings=load("res://src/profile.gd").DEFAULTS.duplicate()
 	settings.graphics=1
-	var drive=load("res://src/run.gd").new(settings,2,0,true,9000,22)
+	var drive=load("res://src/run.gd").new(settings,2,route,true,9000,22)
 	drive.start=0
 	world.driving(load("res://src/car.gd").design(0),drive,mirror)
 	var frames=[]
@@ -42,7 +42,7 @@ func check_frames():
 		var signature=hash(img.get_data())
 		check(not frames.has(signature),"unchanged camera")
 		frames.append(signature)
-	print("Native views ",frames.size()," on ",RenderingServer.get_video_adapter_name())
+	print("Native views ",frames.size()," on ",RenderingServer.get_video_adapter_name()," route ",drive.MAPS[route])
 	mirror.free()
 	world.free()
 
@@ -52,7 +52,8 @@ func exercise():
 	if allow.is_empty() or folder.to_lower()!=allow.to_lower() or DisplayServer.get_name()=="headless":
 		quit(2)
 		return
-	await check_frames()
+	await check_frames(0)
+	await check_frames(6)
 	var sound=load("res://src/sound.gd").new()
 	root.add_child(sound)
 	var opts=load("res://src/profile.gd").DEFAULTS.duplicate()

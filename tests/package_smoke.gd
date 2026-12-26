@@ -43,13 +43,13 @@ func check_start():
 	game.run.world=7000
 	game.send_key(KEY_W,true)
 	await create_timer(2.25).timeout
-	print("0.8.1 driving at ",game.run.speed," km/h")
+	print("0.8.2 driving at ",game.run.speed," km/h")
 	game.send_key(KEY_SHIFT,true)
 	await create_timer(0.3).timeout
 	print("Shift+W speed ", game.run.speed, " km/h ")
-	var ok=game.run.boost and game.run.speed>49 and game.run.speed<65
+	var ok=game.run.boost and game.run.speed>53 and game.run.speed<70
 	await create_timer(1.35).timeout
-	ok=ok and is_equal_approx(game.run.speed,73.5) and game.run.finish_m==2000
+	ok=ok and is_equal_approx(game.run.speed,91.875) and game.run.finish_m==2000
 	ok=ok and game.hud.time.text.ends_with("/ 2.00 km")
 	game.send_key(KEY_V,true)
 	await create_timer(0.25).timeout

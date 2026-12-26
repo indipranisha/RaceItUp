@@ -46,7 +46,7 @@ function dial(tach) {
    s+=`<path transform="rotate(${a})" d="M${-w/2} -270 h${w} l-0.6 ${len} h-${w-1.2} Z" fill="${col}"/>`
    if(major) {
      const [x,y]=point(tach?192:183,a)
-     s+=label(tach?k/10:2*k,x,y+15,tach?54:38,a>=red?'#ff764c':'#fff')
+     s+=label(tach?k/10:2.5*k,x,y+15,tach?54:38,a>=red?'#ff764c':'#fff')
    }
  }
  s+=label(tach?'RPM':'km/h',0,96,30,'#cbecff')
@@ -64,7 +64,7 @@ function pod() {
  for(let i=0;i<=32;i++) s+=arc(151,-48+3*i-.28,-48+3*i+.28,i>=26?'#ff8865':'#bfd8e9',i%4?4:9)
  for(let i=0;i<=4;i++) {
    const [x,y]=point(137,-48+i*24)
-   s+=label(i*40,x,y+4,11,i===4?'#ff8a65':'#c6ddea')
+   s+=label(i*50,x,y+4,11,i===4?'#ff8a65':'#c6ddea')
  }
  s+='</g>'
  return s+'<path d="M68 89 H244" stroke="#435666" stroke-width="1"/>'

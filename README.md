@@ -1,12 +1,22 @@
 # RaceItUp
 
-**[RaceItUp 0.8.1](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.1)** · Single player · Godot 4.4.1 · Offline driving
+**[RaceItUp 0.8.2](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.2)** · Single player · Godot 4.4.1 · Offline driving
 
 Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![The car entering the RaceItUp showroom](docs/showroom.png)
 
-## Driving in 0.8.1
+## New in 0.8.2
+
+Candy Circuit now runs through a mountain park with a moving Ferris wheel, glass-fronted pavilions, flowering verges and illuminated rainbow arches. The striped sweets are coiled in 3D. The circuit uses textured asphalt and painted kerbs.
+
+Each level has 25% more top speed. Acceleration, traffic and assisted cruise keep their previous pace. The dashboard and cockpit dials now reach 200 km/h. Existing Full speed settings carry over automatically.
+
+![Formula car on Candy Circuit](docs/candy-circuit.png)
+
+[See the same section at night](docs/candy-circuit-night.png)
+
+## Driving
 
 - Press **V** to switch to Cockpit. The driver's gloved hands follow the steering wheel. Raised speed and RPM gauges sit above the rim. The centre display shows km/h and the current gear.
 - The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
@@ -23,8 +33,6 @@ Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sun
 - Release A, D, Left or Right to hold your position across the road. Turn on **Settings → Lane centring** for help returning to the nearest lane. **Assisted cruise** controls forward motion separately.
 - Race through the rainbow arches of **Candy Circuit**, the sixth course in every difficulty tier. World Tour is under **Drive**.
 
-![Formula car on Candy Circuit](docs/candy-circuit.png)
-
 ### Sharing the game
 
 The first nickname takes over the existing records, stamps and unlocked levels. The game remembers the most recent player. Use the person icon at the top right of Home or a drive to pick a saved name or add another one. Selecting another driver saves Free Roam results and starts a fresh drive. An unfinished race earns no stamp. If the new player has yet to unlock that tier, choose another race. Back resumes the same drive.
@@ -33,7 +41,7 @@ Open the trophy for **Personal** bests and the last result by event. **Global** 
 
 ![Two local drivers ranked by finish time using sample results](docs/leaderboard.png)
 
-For an existing installation, choose **Update → Update & restart**. The first time you play 0.8.1, enter a nickname to keep your existing progress under that name. Before a manual upgrade, close the game and back up the **Data** folder. Keep that backup if you plan to return to an older version, since earlier builds cannot read nine-car saves.
+For an existing installation, choose **Update → Update & restart**. If upgrading from a version before 0.8.1, enter a nickname to keep your existing progress under that name. Before a manual upgrade, close the game and back up the **Data** folder. Keep that backup if you plan to return to an older version, since earlier builds cannot read nine-car saves.
 
 ## Distance racing in 0.7.0
 
@@ -171,7 +179,7 @@ The car card shows your actual garage design. The view card illustrates the came
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
-Level caps are 49, 63, 77, 91 and 105 km/h. Nitrox builds to a 50% increase over 1.5 seconds. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. The former 90 km/h default migrates to Full speed. Lower limits carry over.
+In 0.8.2, the five level caps are 61.25, 78.75, 96.25, 113.75 and 131.25 km/h. Nitrox builds to a 50% increase over 1.5 seconds. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. Earlier unrestricted defaults migrate to Full speed. Manually selected limits carry over.
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
@@ -253,7 +261,7 @@ Use the downloaded editor for a local 1080p rendering benchmark. For example, fr
 .tools/Godot.app/Contents/MacOS/Godot --path game --script ../tests/benchmark.gd -- --preset=0
 ```
 
-Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. Append `--tour` to benchmark World Tour. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
+Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. Append `--tour` for World Tour or `--candy` for Candy Circuit. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
 
 ## Source and credits
 

@@ -13,8 +13,8 @@ func _initialize():
 		var r=Run.new(Profile.DEFAULTS,level,5,true,0,41)
 		r.start=0
 		r.tour.vehicles.clear()
-		for j in 215: r.step(true,false,0,false,false)
-		expect(r.speed==[49,63,77,91,105][level],"tier "+str(level))
+		for j in 260: r.step(true,false,0,false,false)
+		expect(r.speed==[61.25,78.75,96.25,113.75,131.25][level],"tier "+str(level))
 		r.step(true,false,0,false,true)
 		expect(r.speed<Run.CAPS[level]+.1,"tour gradual boost")
 		for j in 89: r.step(true,false,0,false,true)
@@ -60,13 +60,15 @@ func _initialize():
 	DirAccess.remove_absolute(ads.directory)
 	ads.free()
 	var old=profile.data.duplicate(true)
-	old.erase("speed_revision")
-	for cap in [35,90]:
-		old.options.limit=cap
+	# Each entry is [stored revision, old setting, expected setting].
+	for entry in [[0,35,35],[0,90,Run.FULL_SPEED],[2,158,Run.FULL_SPEED],[2,90,90],[2,120,120],[3,200,200]]:
+		if entry[0]: old.speed_revision=entry[0]
+		else: old.erase("speed_revision")
+		old.options.limit=entry[1]
 		var file=FileAccess.open(profile.file,FileAccess.WRITE)
 		file.store_string(JSON.stringify(old))
 		file.close()
-		expect(Profile.new(profile.file).data.options.limit==(35 if cap==35 else 158),"speed migration")
+		expect(Profile.new(profile.file).data.options.limit==entry[2],"speed migration "+str(entry))
 	DirAccess.remove_absolute(profile.file)
 	DirAccess.remove_absolute(path+"/test.png")
 	DirAccess.remove_absolute(path)

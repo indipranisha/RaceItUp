@@ -1,4 +1,12 @@
-# RaceItUp 0.8.1
+# RaceItUp 0.8.2
+
+The [Candy Circuit renderer](../game/src/candy.gd) shares the road surface, vegetation and night lighting with the other circuits. It adds detailed coiled sweets, glass pavilions, flowering verges and a moving observation wheel. Compare [day](candy-circuit.png) and [night](candy-circuit-night.png).
+
+All five top speeds rose 25%. The packaged Mac game reached 131.25 km/h on Level 5 and 196.875 km/h with Nitrox in sixth gear. The [cockpit](candy-boost.png) rounds that to 197 km/h. Both instruments use a 200 km/h scale.
+
+Local checks passed on Apple M3 Max with Godot 4.4.1, including 1,844 simulation assertions, 120 seeded drives, the profile migration checks, 24 updater checks, graphical verification, packaged driving and FMOD playback tests. The short 1080p Candy Circuit benchmark averaged 118–120 fps on High and 116–120 fps on Low across four camera views. Use the [benchmark](../tests/benchmark.gd) with `-- --candy --preset=3` or `-- --candy --preset=1` to repeat it. The [desktop workflow](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) checks the released installers and upgrades on Windows and Linux, including four camera views on Sunny Coast and Candy Circuit. These checks do not measure performance on consumer graphics hardware.
+
+## Earlier release 0.8.1
 
 The [fixed-tick simulation](../game/src/run.gd) owns gear, RPM, shift timing and stripe crossings. Upshifts occur at 19, 36, 54, 76 and 98 km/h. Downshifts occur 4 km/h below each threshold. A single gear state drives both displays and the motor pitch. The gearbox preserves the existing acceleration and top speed. The brief transmission and road sounds use the same effects mixer as the horn and brakes.
 

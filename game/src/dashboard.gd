@@ -4,6 +4,7 @@ var tour
 var driver = ""
 var gear="N"
 var return_arrow=false
+const Run=preload("run.gd")
 const CLUSTER=preload("res://assets/cluster.png")
 const FONT=preload("res://assets/russo.ttf")
 var speed=0.0
@@ -14,7 +15,7 @@ func instruments():
 		draw_texture_rect(CLUSTER,Rect2(484,589,312,120),false)
 		var origin=Vector2(640,763)
 		var start=deg_to_rad(-138.0)
-		var end_angle=start+deg_to_rad(96.0)*clampf(absf(speed)/160.0,0.0,1.0)
+		var end_angle=start+deg_to_rad(96.0)*clampf(absf(speed)/Run.FULL_SPEED,0.0,1.0)
 		var ink=Color("#51f4ff").lerp(Color("#ffc247"),power)
 		if absf(speed)>0:
 			draw_arc(origin,162,start,end_angle,60,Color(ink,.16),12,true)

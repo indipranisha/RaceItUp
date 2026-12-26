@@ -112,7 +112,7 @@ func fir(o,p,rng,snow):
 			branch(st,base,tip,Vector3.UP*radius*0.9+width*0.29,Vector2(0.621,0.427),Vector2(0.375,0.407),color)
 	S.add(o,st.commit(),Vector3.ZERO,branches)
 
-func orchard(o,p,rng,fruit):
+func orchard(o,p,rng,fruit,foliage=branches):
 	var h=rng.randf_range(2.6,3.98)
 	S.cyl(o,p+Vector3.UP*h*0.40,0.205,h*0.91,bark,0.083,9)
 	var st=SurfaceTool.new()
@@ -129,7 +129,7 @@ func orchard(o,p,rng,fruit):
 			var tip=center+dir*rng.randf_range(0.88,1.51)
 			branch(st,center-Vector3.UP*0.12,tip,(side+Vector3.UP*rng.randf_range(-0.6,0.65))*1.29,Vector2.ZERO,Vector2(0.85,0.85),color)
 		if fruit: S.oval(o,center+v*0.57-Vector3.UP*0.48,Vector3.ONE*0.10,"#b42215")
-	S.add(o,st.commit(),Vector3.ZERO,branches)
+	S.add(o,st.commit(),Vector3.ZERO,foliage)
 
 func grass(o,rng,side):
 	var st=SurfaceTool.new()

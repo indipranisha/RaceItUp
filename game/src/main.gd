@@ -202,8 +202,9 @@ func maps():
 	for i in 5:
 		var x = 62+i*233
 		var locked = not mode and i>profile.open_level()
-		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else ("%d/6"%profile.count(i) if not mode else str(Run.CAPS[i])+" km/h")]
-		var n = ui.button(t,x,223,220,63,pick_level.bind(i),BLUE if tier!=i else "#e7840b","",21)
+		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else "%d/6"%profile.count(i)]
+		if mode: t="Level %d\n%.2f km/h"%[i+1,Run.CAPS[i]]
+		var n = ui.button(t,x,223,220,63,pick_level.bind(i),BLUE if tier!=i else "#e7840b","",18 if mode else 21)
 		n.disabled = locked
 	for j in Run.COURSES.size():
 		var i=Run.COURSES[j]
@@ -601,7 +602,7 @@ func settings():
 		var b = ui.button(labels[i]+("     ON" if opts[key] else "     OFF"),83+(i%2)*373,143+floori(i/2.0)*85,353,63,toggle.bind(key),GREEN if opts[key] else "#335079","",20)
 		b.disabled = run!=null and i<4
 	ui.select("Race distance",Run.LENGTHS.map(func(m): return km(m)),Run.LENGTHS.find(int(opts.length_m)),847,133,335,func(i): opts.length_m=Run.LENGTHS[i]).disabled = run!=null
-	ui.select("Maximum speed",Run.LIMITS.map(func(v): return "Full speed" if v==158 else str(v)+" km/h"),Run.LIMITS.find(int(opts.limit)),847,223,335,func(i): opts.limit=Run.LIMITS[i]).disabled=run!=null
+	ui.select("Maximum speed",Run.LIMITS.map(func(v): return "Full speed" if v==Run.FULL_SPEED else str(v)+" km/h"),Run.LIMITS.find(int(opts.limit)),847,223,335,func(i): opts.limit=Run.LIMITS[i]).disabled=run!=null
 	for j in 2:
 		var id = ["sound","music"][j]
 		ui.text(["Sound effects","Music"][j],847,323+72*j,320,28,20,WHITE,0)

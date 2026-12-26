@@ -13,9 +13,11 @@ const LENGTHS = [1000,2000,3000,5000] # metres along the road
 const DEFAULT_LENGTH = 2000
 const BOOST_RISE = 1.5
 const BOOST_FALL = 1.2
-const CAPS = [49,63,77,91,105]
+const TRAFFIC_KMH = [49,63,77,91,105]
+const CAPS = [61.25,78.75,96.25,113.75,131.25]
+const FULL_SPEED = 200
 const BOOST=1.5
-const LIMITS=[35,45,55,65,75,90,105,120,158]
+const LIMITS=[35,45,55,65,75,90,105,120,FULL_SPEED]
 const CRUISE = [35,42,56,63,77]
 const LANES = [-5.25,-1.75,1.75,5.25]
 const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass","World Tour","Candy Circuit"]
@@ -43,7 +45,7 @@ var boost_power=0.0
 var base = 0.0
 var speed = 0.0
 # One transmission for engine sound, shift cues and both instrument clusters.
-const SHIFT_KMH=[19.,36.,54.,76.,98.,160.]
+const SHIFT_KMH=[19.,36.,54.,76.,98.,FULL_SPEED]
 var gear=0
 var rpm=850.0
 var shift_ticks=0
@@ -108,7 +110,7 @@ func assign_plate(t):
 	t.city=CITIES[plate_rng.randi_range(0,CITIES.size()-1)]
 
 func set_speed(t):
-	var v = CAPS[level] / 3.6
+	var v = TRAFFIC_KMH[level] / 3.6
 	t.v = v * (rng.randf_range(0.55,0.90) if t.lane<2 else -rng.randf_range(0.54,0.88))
 
 func crash():
@@ -218,7 +220,7 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 			if t.v>0 and t.d>0 and t.d<maxf(16.0,(speed/3.6-t.get("velocity",t.v))*3.2+10) and abs(t.x-x)<2.2:
 				desired = minf(desired,maxf(0,t.get("velocity",t.v)*3.6+(t.d-10)*2))
 				safe = true
-	# Two to three seconds to road speed, with immediate response to a tap.
+	# Roughly three to four seconds to road speed, with immediate response to a tap.
 	var acceleration = [24,26,28,30,32][level]
 	var rate = 78 if brake else (48 if braking or safe or base<0 else (acceleration if desired else 10))
 	if base*desired<0: desired = 0

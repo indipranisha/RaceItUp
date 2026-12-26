@@ -26,9 +26,11 @@ func boot():
 	var pref=Profile.DEFAULTS.duplicate()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--preset="): pref.graphics=clampi(int(a.get_slice("=",1)),0,3)
-	race=Run.new(pref,4,5 if "--tour" in OS.get_cmdline_user_args() else 3,true,26000,123)
+	var route=5 if "--tour" in OS.get_cmdline_user_args() else 3
+	if "--candy" in OS.get_cmdline_user_args(): route=6
+	race=Run.new(pref,4,route,true,26000,123)
 	race.start=0
-	race.base=105
+	race.base=Run.CAPS[race.level]
 	world.driving(Car.design(),race,mirror)
 	print("GPU ",RenderingServer.get_video_adapter_name()," ",root.size)
 func _physics_process(_delta):

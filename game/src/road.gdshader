@@ -26,10 +26,17 @@ void fragment(){
 	float edge = step(7.53,x);
 	color=mix(color,mix(vec3(0.46,0.12,0.073),vec3(0.67),step(2.0,mod(z,4.0)))*grit,edge);
 	if(candy){
-		color=mix(vec3(.18,.147,.35),vec3(.27,.20,.47),smoothstep(0.,7.,x));
-		color=mix(color,vec3(1.,.96,.82),stripe);
-		color=mix(color,vec3(1.,.73,.08),line(x-.145,.065));
-		color=mix(color,mix(vec3(.94,.074,.20),vec3(1.,.92,.8),step(1.,mod(z+x*.48,2.))),edge);
+		// Pigmented asphalt and worn paint share the same aggregate and wheel tracks.
+		float shoulder=smoothstep(5.8,7.5,x);
+		vec3 paving=road*mix(vec3(1.06,.94,1.24),vec3(1.38,.86,1.52),shoulder);
+		float centre=line(x-.145,.065);
+		float paint=max(stripe,centre);
+		color=mix(paving,mix(vec3(.99,.97,.91),vec3(1.,.62,.055),centre)*grit,paint);
+		float diagonal=mod(z+x*.48,2.);
+		float rib=1.-line(mod(diagonal+.5,1.)-.5,.018);
+		vec3 curb=mix(vec3(.79,.025,.105),vec3(.99,.91,.8),step(1.,diagonal));
+		color=mix(color,curb*grit*(.54+.46*rib),edge);
+		stripe=max(paint,edge);
 	}
 	ALBEDO=color;
 	ROUGHNESS=0.84-stripe*0.21;

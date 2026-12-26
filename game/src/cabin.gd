@@ -1,5 +1,6 @@
 extends Node3D
 const C=preload("coachwork.gd")
+const Run=preload("run.gd")
 const S=preload("shapes.gd")
 var grips=[]
 var wheel=Node3D.new()
@@ -243,7 +244,7 @@ func drive(r,dt):
 	update_grips()
 	var speed=absf(r.speed)
 	revs=lerpf(revs,r.rpm,1.0-exp(-dt*16.0)) if dt>0 else r.rpm
-	needles[0].rotation.z=deg_to_rad(135.0-270.0*speed/160.0)
+	needles[0].rotation.z=deg_to_rad(135.0-270.0*speed/Run.FULL_SPEED)
 	needles[1].rotation.z=deg_to_rad(135.0-270.0*revs/8000.0)
 	display.text=str(roundi(speed))
 	gear.text=r.gear_label()
