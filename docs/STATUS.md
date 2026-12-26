@@ -4,6 +4,10 @@ See the [current priorities and acceptance checks](SCOPE-1.3-AUDIT.md#current-pr
 
 ## RaceItUp 0.8.5
 
+[Fresh install and reinstall](https://github.com/indipranisha/RaceItUp/actions/runs/51999193951) and [staged 0.8.4 upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/51999957185) passed on Windows x64, Linux x86_64 and macOS. The Windows Basic Render Driver and Linux llvmpipe runners each passed the damage HUD, all 56 camera checks, 216,000 ticks with 120 sampled frames and the FMOD channel checks. These hosted machines lack physical audio outputs. Their render times do not predict frame rates on a physical PC. The release packages contained 299 identical game resource files across platforms.
+
+On Apple M3 Max, a separate 120-second Low run at 1280 × 720 used forced offscreen draws with the HUD, mirror and FMOD active. The 95th-percentile frame took 7.49 ms. The mirror averaged 19.8 updates per second. Sampled resident memory ranged from 895 to 905 MiB after the first ten seconds.
+
 The Apple Silicon build passed 2,658 simulation checks, 140 seeded traffic drives, 56 course and camera checks and the staged upgrade from 0.8.4. The [long drive](../tests/long_drive.gd) ran 216,000 simulation ticks with 3,600 sampled Low frames, including five day wraps, 358 contacts, mirror, map and FMOD. It did not measure an uninterrupted hour of real-time frame pacing. Physical lower-end GPU testing, Windows publisher signing and Apple notarization remain open.
 
 Short 1080p Low measurements on Apple M3 Max across all four views ranged from 65.3 to 104.2 fps on Candy Circuit and 109.9 to 120.0 fps on Car World. Mirror updates ranged from 19.3 to 20.3 per second. Each three-second sample excluded sound and HUD. These figures apply only to the test Mac.
