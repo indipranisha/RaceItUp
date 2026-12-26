@@ -1,8 +1,24 @@
 # RaceItUp
 
-**[RaceItUp 0.8.4](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.4)** · Single player · Godot 4.4.1 · Offline driving
+Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a single-player desktop game with nine cars, four camera views and five difficulty levels. Play offline with a keyboard or on-screen controls. No account is required.
 
-Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
+**[Latest release](https://github.com/indipranisha/RaceItUp/releases/latest)** · [Player wiki](https://github.com/indipranisha/RaceItUp/wiki) · [Controls](#playing) · [Updates and saves](#updates-and-saves) · [Build from source](#build-from-source)
+
+| Computer | Download | Start the game |
+| --- | --- | --- |
+| Windows x64 | [RaceItUp-Setup.exe](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Setup.exe) | Run Setup, then use Start → RaceItUp |
+| Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
+| Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
+
+[Windows setup](#windows) · [Mac setup](#macos) · [Linux setup](#linux) · [Verify a download](https://github.com/indipranisha/RaceItUp/wiki/Installation#verify-a-download)
+
+> **Mac 0.8.3 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [0.8.4 Mac download](https://github.com/indipranisha/RaceItUp/releases/download/v0.8.4/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
+
+## First drive
+
+Enter a nickname and choose **Drive → Race → Play** for Sunny Coast. Hold **W** or **↑** after the countdown. Steer with **A** and **D** or **←** and **→**. The finish line is 2.00 km away. There is no time limit.
+
+For a first ride with a younger child, turn on **Settings → Assisted cruise** to let them focus on steering. **Free Roam** opens every route and difficulty without changing campaign stamps.
 
 ![The car entering the RaceItUp showroom](docs/showroom.png)
 
@@ -32,11 +48,9 @@ The cockpit and dashboard now read up to 300 km/h. Existing speed limits carry o
 
 ![Level 5 at full Nitrox in sixth gear](docs/level-5-nitrox.png)
 
-## Earlier release 0.8.2
+## Candy Circuit
 
-Candy Circuit now runs through a mountain park with a moving Ferris wheel, glass-fronted pavilions, flowering verges and illuminated rainbow arches. The striped sweets are coiled in 3D. The circuit uses textured asphalt and painted kerbs.
-
-Each level has 25% more top speed. Acceleration, traffic and assisted cruise keep their previous pace. The dashboard and cockpit dials in 0.8.2 reached 200 km/h. Existing Full speed settings carry over automatically.
+Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fronted pavilions, flowering verges and illuminated rainbow arches. The striped sweets are coiled in 3D. The circuit uses textured asphalt and painted kerbs.
 
 ![Formula car on Candy Circuit](docs/candy-circuit.png)
 
@@ -55,7 +69,7 @@ Each level has 25% more top speed. Acceleration, traffic and assisted cruise kee
 ## Cars, courses and players
 
 - Drag the car at Home or in **My car** to turn it. **Settings → Reduced motion** skips the opening drive-in and sparkles.
-- Choose the new **Race car GT**, **Formula 1**, **Sedan · Renault Scala** or **SUV · Creta II** in **My car**. The last two are original interpretations inspired by the [Scala](https://www.autocarindia.com/car-reviews-amp/renault-scala-review-test-drive-and-video-312968) and the [second-generation Creta](https://www.autocarindia.com/car-reviews/2020-hyundai-creta-review-test-drive-416610).
+- Choose the **Race car GT**, **Formula 1**, **Sedan · Renault Scala** or **SUV · Creta II** in **My car**. The last two are original interpretations inspired by the [Scala](https://www.autocarindia.com/car-reviews-amp/renault-scala-review-test-drive-and-video-312968) and the [second-generation Creta](https://www.autocarindia.com/car-reviews/2020-hyundai-creta-review-test-drive-416610).
 - Release A, D, Left or Right to hold your position across the road. Turn on **Settings → Lane centring** for help returning to the nearest lane. **Assisted cruise** controls forward motion separately.
 - Race through the rainbow arches of **Candy Circuit**, the sixth course in every difficulty tier. World Tour is under **Drive**.
 
@@ -69,7 +83,7 @@ Open the trophy for **Personal** bests and the last result by event. **Global** 
 
 For an existing installation, choose **Update → Update & restart**. If upgrading from a version before 0.8.1, enter a nickname to keep your existing progress under that name. Before a manual upgrade, close the game and back up the **Data** folder. Keep that backup if you plan to return to an older version, since earlier builds cannot read nine-car saves.
 
-## Distance racing in 0.7.0
+## Distance racing
 
 Choose **Drive → Race → Play** for a 2.00 km lap. Cross the chequered line to earn the stamp. The small clock records your finish time. There is no time limit. Change **Settings → Race distance** before starting to choose 1, 2, 3 or 5 km. Free Roam stays endless and World Tour keeps its optional gate challenge.
 
@@ -82,10 +96,6 @@ The original five Blender bodies have smoother panels, revised glass and paint r
 ## Upgrading from timed races
 
 Choose **Update → Update & restart**. The installer keeps your cars, records, settings and map stamps in the Data folder. Your first new race defaults to 2.00 km. Scores from timed races remain under their previous categories.
-
-## About screen in 0.6.1
-
-World Tour now uses the compact **Settings → About** screen from 0.5.2. It shows your installed version and links to the game website, the developer website and GitHub.
 
 ## World Tour
 
@@ -102,7 +112,7 @@ Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the hi
 
 Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the maps, find keyboard controls and download the latest desktop release. The game still works offline.
 
-## Highlights from 0.5.0
+## Records and saved designs
 
 - Open the trophy on Home to switch between **Personal bests** and **Last drive**. Finish, split and boost times now show hundredths of a second.
 - **My car → Car → Turn tyres** previews both steering limits. In **Badge**, pick a built-in design or generate four offline options. **Saved art** in Badge and Vinyl reuses a picture from another car without the original file.
@@ -111,13 +121,7 @@ Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceit
 
 ## Download and install
 
-Use the [latest public release](https://github.com/indipranisha/RaceItUp/releases/latest). The packages include the game engine, sounds, models and textures. Playing is offline. The update check contacts GitHub. No account is needed to play.
-
-| Computer | Download | Start the game |
-| --- | --- | --- |
-| Windows x64 | [RaceItUp-Setup.exe](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Setup.exe) | Run Setup, then use Start → RaceItUp |
-| Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
-| Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
+Use the [latest public release](https://github.com/indipranisha/RaceItUp/releases/latest). Choose your [desktop package](#raceitup). The packages include the game engine, sounds, models and textures. Playing is offline. The update check contacts GitHub. No account is needed to play.
 
 The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. This version has been tested on Apple Silicon with native graphics and FMOD. See the [desktop installation checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for all three platforms. Windows and Linux still need hands-on graphics and audio testing. File hashes are available in [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS). Stop if the hash differs or your computer reports that the file is damaged.
 
@@ -135,7 +139,9 @@ Get-FileHash "$HOME\Downloads\RaceItUp-Setup.exe" -Algorithm SHA256
 
 ### macOS
 
-1. Quit the old game. Double-click **RaceItUp-macOS.zip** in Finder. Move the extracted **RaceItUp** folder into **Applications** inside your home folder. Create that folder if needed. Keep the game in a writable location.
+The Mac package is ad hoc signed and has no Apple notarization. If you already have the game, follow the [manual upgrade instructions](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084) before replacing anything.
+
+1. For a first install, double-click **RaceItUp-macOS.zip** in Finder. Move the extracted **RaceItUp** folder into **Applications** inside your home folder. Create that folder if needed. Keep the game in a writable location.
 2. Open **~/Applications/RaceItUp/RaceItUp.app**. If macOS blocks the app, review the security message and the file hash. See [Apple's instructions for downloaded apps](https://support.apple.com/en-us/102445).
 3. For manual upgrades, replace only **RaceItUp.app** inside the folder. Keep **Data**. To uninstall, remove the app bundle. Move the whole folder to Trash only if you also want to remove your saves.
 
@@ -161,7 +167,13 @@ If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and insta
 
 ### Updates and saves
 
-The home-screen **Update** button checks the latest stable release at startup, every five minutes and on demand. An unsuccessful check retries automatically, starting after 20 seconds. Returning to Home or bringing the app back into focus triggers a fresh check after 30 seconds away from the last check. A green dot means a newer signed package is available. Open **Update** to see the version and download size. Choose **Update & restart** to save, download, verify and install, or **Not now** to continue. Downloading can be cancelled. Wait for the installer to reopen the game at Home. A race is never interrupted by an automatic install. If GitHub is unreachable, you can still play. An editor checkout can check for new versions but must be updated with Git.
+Open **Update** on Home to see the installed version. When the green dot appears, select **Update & restart**. The game saves your profile, verifies the package and reopens at Home. Select **Not now** to keep playing. You can cancel during the download.
+
+If you see **Could not reach the release**, choose **Try again**. If the check keeps failing, compare **Settings → About** with the [latest release](https://github.com/indipranisha/RaceItUp/releases/latest) and follow the [manual update guide](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves). A failed check can leave the green dot hidden even if a newer release exists.
+
+**Mac change in the source build.** The updater uses the system HTTPS client to try alternate GitHub download addresses when one is unreachable. This change applies to builds made from the updated source. The published 0.8.3 and 0.8.4 apps retain their original updater.
+
+The game checks the latest stable release at startup, every five minutes and on demand. An unsuccessful check retries automatically, starting after 20 seconds. Returning to Home or bringing the app back into focus triggers a fresh check after 30 seconds away from the last check. A race is never interrupted by an automatic install. If GitHub is unreachable, you can still play. An editor checkout can check for new versions but must be updated with Git.
 
 Keep the entire RaceItUp folder in a location your account can write to. Scores, statistics, stamps, cars, uploaded artwork, settings and other game preferences live in **Data/profile.json** inside the installation folder. **Data/profile.json.bak** holds the previous save. Make a backup of Data with the game closed before moving computers or reinstalling. If you move just the Mac bundle into a general Applications folder, it looks for a sibling `RaceItUp/Data`. Editor play uses `.player/Data` in the checkout. Godot may maintain separate system logs and shader caches.
 
@@ -173,9 +185,9 @@ On the first launch with no local profile, the game checks the previous Godot sa
 | macOS | `~/Library/Application Support/Godot/app_userdata/RaceItUp` |
 | Linux | `~/.local/share/godot/app_userdata/RaceItUp` by default |
 
-The updater fetches a signed release description from GitHub and checks the package size and SHA-256 digest before running the installer. Scores and personal artwork stay local. The roadside billboards and posters are bundled with the game. They contain no tracking, web views or clickable links.
+The updater fetches a signed release description from GitHub and checks the package size and SHA-256 digest before running the installer. Scores and personal artwork stay local. The optional built-in posters are bundled with the game. They contain no tracking, web views or clickable links.
 
-## Along the road
+## Roadside posters
 
 Roadside ads start **off**. Before driving, open **Settings → Posters → Add pictures**. Choose up to ten local JPG, PNG or WebP images, each up to 10 MB and 8192 pixels per side. The game fits the image inside the sign without stretching it. Your original stays where it is. A local JPEG copy, at most 1200 pixels on its longest side, goes in `Data/Posters`. Select a thumbnail to remove its copy.
 
@@ -232,7 +244,7 @@ Open **Settings → Graphics & voice** to see the renderer's device and active q
 
 Auto starts known software adapters on Low and several integrated graphics families on Balanced. Other devices start on High. Two consecutive two-second intervals under 48 fps reduce quality during a drive. Auto can raise an initial Balanced setting after ten seconds at 58 fps or better. It avoids retrying a failed tier until a new drive. The mirror cannot exceed the main frame rate. UI stays at the display resolution.
 
-**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 2.05 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 105 km/h or 157.5 km/h under Nitrox with the default limit.
+**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. Choose **Drive → Free Roam → Level 5** to try a faster run without unlocking the campaign. With **Maximum speed → Full speed**, Champion reaches 210 km/h or 270 km/h with Nitrox.
 
 ![Early morning light](docs/dawn.png)
 
