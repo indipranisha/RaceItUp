@@ -21,7 +21,7 @@ If the title or fonts change, run the pinned Godot editor with `--fixed-fps 60 -
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.8.5
+version=0.8.6
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

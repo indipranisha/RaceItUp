@@ -52,6 +52,12 @@ class ReleaseSite(unittest.TestCase):
         self.assertNotIn("blue arrow", page)
         self.assertTrue(all(line == line.rstrip() for line in page.splitlines()))
 
+    def test_handling_guide_tracks_the_release(self):
+        self.release.update(tag_name="v0.8.5")
+        self.assertNotIn("wet roads", self.build())
+        self.release.update(tag_name="v0.8.6")
+        self.assertIn("wet roads", self.build())
+
     def test_invalid_releases_do_not_publish(self):
         for change in [dict(prerelease=True), dict(draft=True), dict(tag_name="../bad"), dict(assets=[])]:
             with self.assertRaises(ValueError):

@@ -112,6 +112,8 @@ def render(release, source, site, changed):
         shutil.rmtree(gallery)
     gallery.mkdir()
     captions = {
+        "physics-contact": "Sparks and a glancing hit on Sunny Coast",
+        "physics-wet-road": "Wet asphalt on the Pine Valley bridge",
         "contact": "Side scrape and health meter",
         "creta-map": "Live traffic and finish line",
         "creta-front": "Creta II headlights",
@@ -132,6 +134,10 @@ def render(release, source, site, changed):
                  'cream dots travel your way and the chequered strip marks the finish.</p>'
                  '<p>Look below the distance for car health. Scrapes cost a few points. '
                  'At zero, your car repairs itself and returns with five seconds of protection.</p>')
+    if tuple(map(int, version[1:].split("."))) >= (0, 8, 6):
+        guide += ('<p>Try the same bend in the hatchback and the truck. '
+                  'Brake a little earlier on wet roads and steer gently off the kerb. '
+                  'Reduced motion softens body movement and keeps sparks steady.</p>')
     css = (HERE / "style.css").read_bytes()
     page = Template((HERE / "index.html").read_text()).substitute(
         version=version, repo=REPO, driving_guide=guide, notes=notes(release.get("body")), screenshots=screenshots,

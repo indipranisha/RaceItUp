@@ -6,6 +6,9 @@ uniform sampler2D details : hint_normal,filter_linear_mipmap;
 uniform sampler2D orm : filter_linear_mipmap;
 uniform sampler2D artwork : source_color,filter_linear,repeat_disable;
 uniform float protection=0.0;
+uniform bool damaged=false;
+uniform vec4 dents[4];
+varying float panel_damage;
 uniform bool separate_wheels=true;
 uniform vec3 center;
 uniform vec3 extent;
@@ -31,6 +34,22 @@ varying vec3 direction;
 varying vec3 cabin_eye;
 void vertex(){
 	pos=(VERTEX-center)/extent*vec3(-1.,0.5,-1.)+vec3(0.,0.5,0.);
+	panel_damage=0.;
+	// Fixed-size panel deformation in car space. No mesh rebuilds or extra passes.
+	if(damaged){
+		vec3 point=pos*metres;
+		for(int i=0;i<4;i++){
+			if(dents[i].w<=0.) continue;
+			vec3 d=point-dents[i].xyz;
+			vec3 outward=i<2?vec3(sign(dents[i].x),0.,0.):vec3(0.,0.,sign(dents[i].z));
+			vec3 q=d*vec3(1.24,2.34,1.24);
+			float falloff=1.-smoothstep(.0,1.,dot(q,q));
+			float depth=dents[i].w*falloff;
+			VERTEX+=outward*depth*extent/metres;
+			NORMAL=normalize(NORMAL+vec3(1.,-1.,1.)*q*depth*5.);
+			panel_damage=max(panel_damage,depth*4.);
+		}
+	}
 	vec3 camera_local=inverse(MODELVIEW_MATRIX)[3].xyz;
 	cabin_eye=(camera_local-center)/extent*vec3(-1.,0.5,-1.)+vec3(0.,0.5,0.);
 	direction=NORMAL*vec3(-1.,1.,-1.);
@@ -411,10 +430,10 @@ void fragment(){
 			emission+=vec3(.86,.935,1.)*shine*(wide+gloss)*(.62+fresnel);
 		}
 	}
-	ALBEDO=base;
+	ALBEDO=base*(1.-panel_damage);
 	NORMAL_MAP=texture(details,UV).rgb;
 	NORMAL_MAP_DEPTH=bespoke||window?0.0:0.24*(1.0-coat);
-	ROUGHNESS=rough;
+	ROUGHNESS=min(1.,rough+panel_damage*.7);
 	METALLIC=metallic;
 	CLEARCOAT=window?0.5:coat*(0.69-finish);
 	CLEARCOAT_ROUGHNESS=0.15;

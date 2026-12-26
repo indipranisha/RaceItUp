@@ -93,7 +93,7 @@ func test_damage():
 			t.v=19.
 			t.d=.3
 			ticks(r,1,true,false,1)
-			check(r.health>=93 and r.health<=97 and not r.recovery and r.speed>100,"partial brush across bodies and views")
+			check(r.health>=93 and r.health<=97 and not r.recovery and r.speed>100 and r.speed<110,"partial brush slows all bodies across views")
 			check(r.scrape_tick==r.elapsed and r.scrape_point.x>0 and r.stats.hits==1,"contact origin")
 			var once=r.health
 			ticks(r,8,true,false,1)
@@ -103,6 +103,7 @@ func test_damage():
 			t.d=spec.LENGTH[id]+spec.LENGTH[t.model]+.1
 			ticks(r,1)
 			check(r.health==0 and r.recovery==240 and r.events.count("hit")==1,"head-on after scrape")
+			check(r.scrape_tick==r.elapsed,"fresh impact sparks during repair")
 			ticks(r,119)
 			check(r.health==0 and r.recovery==121,"zero throughout repair")
 			ticks(r,1)
@@ -127,6 +128,45 @@ func test_damage():
 	road.base=54
 	ticks(road,1,true,false,1)
 	check(road.health==95 and not road.recovery,"rail brush")
+	check(road.scrape_tick==road.elapsed and road.scrape_point.x>0 and road.speed<54.,"right rail sparks and friction")
+	for side in [-1,1]:
+		var wall=test_run()
+		wall.x=side*7.25
+		wall.base=210.
+		ticks(wall,1,true,false,side)
+		check(is_equal_approx(wall.speed,210.*.985) and wall.scrape_point.x*side>0,"first brush friction and side")
+		wall.brush_edge(side)
+		check(is_equal_approx(wall.speed,210.*.985),"no double drag on simultaneous contacts")
+		ticks(wall,35,true,false,side)
+		check(is_equal_approx(wall.speed,195.3) and wall.health==90 and wall.stats.hits==1,"sustained friction is bounded and wear still timed")
+		ticks(wall,40,true,false,-side)
+		check(is_equal_approx(wall.speed,210.) and wall.elapsed-wall.scrape_tick>wall.SPARK_TICKS,"leave wall and regain speed")
+		var loop=Run.new(Profile.DEFAULTS,4,5,true,0,20,8)
+		loop.start=0
+		loop.base=120.
+		var track=loop.tour
+		track.vehicles.clear()
+		track.pos=track.radial(.15)*(track.R+7.749 if side==1 else track.INNER-7.899)
+		track.yaw=.15-side*.35
+		ticks(loop,1,true,false,side)
+		check(loop.health==95 and loop.speed<120 and loop.scrape_point.x*side>0,"World Tour edge friction and direction")
+	var fast=test_run()
+	fast.x=7.25
+	fast.base=210.
+	fast.boost_ramp=1.
+	ticks(fast,35,true,false,1,false,true)
+	check(fast.boost and is_equal_approx(fast.speed,251.1),"friction preserves active boost")
+	var slow=test_run()
+	slow.x=-7.25
+	slow.base=-8.
+	ticks(slow,1,false,true,1)
+	check(slow.scrape_point.x<0 and slow.speed<0 and slow.speed> -8 and slow.health==100,"slow reverse scrape without damage")
+	var safe=test_run()
+	safe.x=7.25
+	safe.base=210.
+	safe.shield=60
+	ticks(safe,35,true,false,1)
+	check(safe.scrape_tick<0 and safe.speed==210. and safe.health==100,"shield blocks scrape effects")
 	var idle=Run.new(Profile.DEFAULTS,4,5,true,0,20,8)
 	idle.start=0
 	var tour=idle.tour
@@ -487,7 +527,108 @@ func test_approaches():
 	ticks(finish,1)
 	check(finish.finished and finish.health==100,"approach ends at finish line")
 
+func test_handling():
+	for id in Run.Spec.FILES.size():
+		var r=Run.new(Profile.DEFAULTS,4,0,true,0,21,id)
+		r.start=0
+		r.traffic.clear()
+		var c=r.chassis
+		ticks(r,18)
+		check(c.wheels[1].load>c.wheels[0].load and c.pitch>0.,"acceleration loads rear %d"%id)
+		r.base=85.
+		ticks(r,12,true,false,1)
+		check(c.wheels[2].angle>c.wheels[0].angle and c.wheels[0].angle>0.,"inside wheel turns tighter %d"%id)
+		check(c.wheels[0].load>c.wheels[2].load and c.roll>0.,"outside load %d"%id)
+		check(c.understeer>0 and absf(c.slip)>.05,"front grip limit %d"%id)
+		ticks(r,12,false,false,1,true)
+		check(c.wheels[0].load>c.wheels[1].load and c.oversteer>0 and c.pitch<0.,"braking shifts weight forward %d"%id)
+		ticks(r,420)
+		check(r.speed==210. and absf(c.slip)<.01,"settles after corner %d"%id)
+		ticks(r,90,true,false,0,false,true)
+		check(is_equal_approx(r.speed,270.),"all cars can reach boost cap %d"%id)
+	var dry=test_run()
+	var wet=test_run()
+	for r in [dry,wet]:
+		r.route=3
+		r.distance=104. if r==wet else 28.
+		r.base=60.
+		ticks(r,30,false,false,0,true)
+	check(wet.chassis.wet>.9 and wet.speed>dry.speed+6.,"wet approach extends braking")
+	var start=test_run()
+	start.route=2
+	start.distance=100.
+	ticks(start,20)
+	check(start.chassis.spin>.05 and start.speed<10.,"wheelspin and traction-limited launch")
+	var up=test_run()
+	var down=test_run()
+	down.distance=48.*PI
+	for r in [up,down]:
+		r.route=4
+		ticks(r,30)
+	check(down.base>up.base+1.5,"slope affects acceleration")
+	var road=test_run()
+	var c=road.chassis
+	road.x=-7.23
+	for route in [0,1,3]:
+		road.route=route
+		c.sample(road)
+		check(c.wheels[0].surface==[c.SAND,c.GRASS,0,c.GRAVEL][route] and c.wheels[2].surface==c.ASPHALT and c.grip<1.,"split surface %d"%route)
+		check(c.wheels[0].bump>.02 and c.wheels[2].bump==0.,"kerb on outside only")
+	road.x=-5.25
+	road.distance=62.+c.wheels[2].z
+	c.sample(road)
+	c.suspend(0.,0.)
+	check(c.wheels[2].compression<0 and c.wheels[0].compression==0 and c.wheels[3].compression==0,"individual pothole travel")
+	road.distance=146.+c.wheels[0].z
+	c.sample(road)
+	check(c.wheels[0].bump>.02 and c.wheels[1].bump==0.,"front axle reaches bump first")
+	check(c.curvature*c.camber<0.,"bank assists bend")
+	road.distance=0.
+	c.sample(road)
+	for tick in 80: c.suspend(0.,0.)
+	check(absf(c.wheels[2].compression)<.0001,"damped rebound")
+	var engine=test_run()
+	engine.rpm=3700.
+	engine.gear=1
+	var launch=engine.chassis.drive(engine,210.,false,false)
+	engine.gear=6
+	var top=engine.chassis.drive(engine,210.,false,false)
+	engine.rpm=6200.
+	check(launch>top and top>engine.chassis.drive(engine,210.,false,false),"gear and RPM affect torque")
+
+func test_impulses():
+	var outcomes=[]
+	for id in [6,2]:
+		var r=Run.new(Profile.DEFAULTS,4,0,true,0,30,id)
+		var t=r.traffic[0]
+		t.model=1
+		t.v=10.
+		r.base=72.
+		r.speed=72.
+		r.touch_car(t,Vector2(.34,4.),Vector2.DOWN,Vector2.DOWN,Vector2.RIGHT)
+		check(t.surge>0 and t.push>0 and r.chassis.kick<0,"opposing impulses at glancing impact")
+		check(absf(r.chassis.yaw_speed)>0 and r.chassis.dents[2].w>0,"offset front damage and rotation")
+		outcomes.append(Vector2(r.speed,t.surge))
+		for i in 300:
+			r.settle(t)
+			r.chassis.steer(r,0.)
+		check(not t.has("drift") and absf(r.chassis.yaw)<.001,"traffic and player stabilise")
+		r.recycle(t)
+		check(not t.has("surge") and not t.has("twist"),"no recycled impulse")
+	check(outcomes[1].x>outcomes[0].x and outcomes[1].y>outcomes[0].y,"truck transfers more momentum than Formula")
+	var wall=test_run()
+	wall.x=7.25
+	wall.base=90.
+	wall.steer=1.
+	ticks(wall,1,true,false,1)
+	check(wall.chassis.kick<0 and wall.x<7.25 and wall.chassis.dents[1].w>0,"barrier rebounds inwards")
+	wall.crash()
+	ticks(wall,120)
+	check(wall.chassis.dents[1]==Vector4.ZERO and wall.chassis.kick==0. and wall.chassis.yaw==0.,"repair clears deformation and recoil")
+
 func _initialize():
+	test_handling()
+	test_impulses()
 	test_approaches()
 	test_transmission()
 	test_lane_control()
@@ -501,7 +642,7 @@ func _initialize():
 	test_scaling()
 	var r = test_run()
 	ticks(r,150)
-	check(absf(r.speed-80)<0.001,"acceleration")
+	check(r.speed>=76. and r.speed<=86.,"torque curve keeps launch near 80 km/h in 2.5 s")
 	# Test at a fixed baseline of 50 with no accumulated boost multiplier.
 	r.base = 50.0
 	ticks(r,1,true,false,0,false,true)

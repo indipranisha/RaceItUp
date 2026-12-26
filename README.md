@@ -12,7 +12,7 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 [Windows setup](#windows) · [Mac setup](#macos) · [Linux setup](#linux) · [Verify a download](https://github.com/indipranisha/RaceItUp/wiki/Installation#verify-a-download)
 
-> **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [0.8.5 Mac download](https://github.com/indipranisha/RaceItUp/releases/download/v0.8.5/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
+> **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
 ## First drive
 
@@ -21,6 +21,18 @@ Enter a nickname and choose **Drive → Race → Play** for Sunny Coast. Hold **
 For a first ride with a younger child, turn on **Settings → Assisted cruise** to let them focus on steering. **Free Roam** opens every route and difficulty without changing campaign stamps.
 
 ![The car entering the RaceItUp showroom](docs/showroom.png)
+
+## New in 0.8.6
+
+Try the same bend in a hatchback, a truck and the Formula car. Their weight, turning radius, acceleration through six gears and response to bumps differ. All nine cars retain the existing speed limits. The inner front wheel turns more sharply than the outer wheel. Braking loads the front tyres and accelerating loads the rear. Hard turns can cause a small slide, with automatic stabilisation to help you recover.
+
+- **Road feel.** Hills affect acceleration and banked bends help the car turn. Each wheel reacts separately to bumps, potholes and kerbs. Look for sand along Sunny Coast, grass on the Orchard Hills and Pine Valley shoulders, and gravel on other routes. Brake earlier on the darker wet stretches of Pine Valley, Rainbow Town, Snowcap Pass and World Tour.
+- **Contact.** Glancing impacts can turn and push both cars. A barrier nudges you back towards the road. Scraping costs about 1.5% of entry speed, increasing to 7% after half a second of continuous rubbing. Dents stay on the affected panels until repair or a new drive.
+- **Comfort and performance.** Chase shows sparks near the contact. Other views show them at the screen edge. Reduced motion keeps the sparks steady and softens body movement. Low graphics runs the same 60 Hz handling simulation with fewer visual effects.
+
+The handling values are tuned for play. For a gentler start, use First Drive with Assisted cruise and a lower maximum speed.
+
+![Sparks as two cars brush on Sunny Coast](docs/physics-contact.png)
 
 ## New in 0.8.5
 

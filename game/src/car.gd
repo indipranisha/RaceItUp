@@ -41,7 +41,7 @@ func wheel(side,z,cheap):
 	pivot.position = Vector3(side*(Spec.WIDTH[model]-(.147 if model>=5 else .18)),radius,z)
 	var spin = Node3D.new()
 	pivot.add_child(spin)
-	wheels.append([pivot,spin,z<0,0.0,0.0])
+	wheels.append([pivot,spin,z<0])
 	if not cheap:
 		var forged=load("res://assets/coachwork/wheel%d.glb"%([0,1,2,3,4,3,2,3,1][model])).instantiate()
 		spin.add_child(forged)
@@ -285,14 +285,13 @@ func stamp(tile,mark,limit=230):
 	if mark.get("flip",false): n.scale.x=-1
 	tile.add_child(n)
 
-func suspension(dt,pitch,bank):
-	var step=minf(dt,0.033)
-	for w in wheels:
-		var pivot=w[0]
-		var displacement=clampf(bank*pivot.position.x+pitch*pivot.position.z,-0.055,0.055)
-		w[3]+=((displacement-w[4])*285.0-24*w[3])*step
-		w[4]+=w[3]*step
-		pivot.position.y=radius+w[4]
+func suspension(physics,motion):
+	# Cancel body tilt at each hub so a compressed outside tyre stays grounded.
+	for i in wheels.size():
+		var w=physics.wheels[i]
+		var pivot=wheels[i][0]
+		pivot.position.y=radius+(w.bump-w.compression)*motion
+		if w.z<0.: pivot.rotation.y=-w.angle
 
 static func texture(data):
 	var image = Image.new()

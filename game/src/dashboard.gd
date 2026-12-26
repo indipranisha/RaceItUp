@@ -146,7 +146,30 @@ func route_map():
 	var heading=(map_point(3,road.x)-at).angle()+PI/2+road.direction*.25
 	marker(at,heading,Color("#00cffa"))
 
+# The body contact is behind the eye in the three forward-facing views.
+# Continue a few fragments into the edge of the driver's field of view.
+func peripheral_sparks():
+	if view==0 or not road or road.shield: return
+	var age=road.elapsed-road.scrape_tick
+	if age<0 or age>=road.SPARK_TICKS: return
+	var steady=road.opts.reduced
+	var intensity=1.-smoothstep(9.,float(road.SPARK_TICKS),float(age))
+	for side in [-1,1]:
+		if road.scrape_point.x*side<0: continue
+		var start=Vector2(0 if side<0 else 1280,330 if side<0 else 370)
+		for i in (10 if steady else 17):
+			var t=fposmod(i*.618+(0. if steady else road.elapsed*.056),1.)
+			var angle=sin(i*37.3)*.89-.15
+			var dir=Vector2(-side*cos(angle),sin(angle))
+			var end=start+dir*(6.+t*(88. if steady else 155.))+Vector2(0,36.*t*t)
+			var tail=end-dir*(9.+15.*fposmod(i*.47,1.))
+			var fade=intensity*(1.-t)
+			draw_line(tail,end,Color(1.,.28,.02,fade*.42),6.,true)
+			draw_line(tail,end,Color(1.,.66,.12,fade),2.6,true)
+			draw_line(tail.lerp(end,.38),end,Color(1.,.99,.81,fade),1.3,true)
+
 func _draw():
+	peripheral_sparks()
 	health_meter()
 	instruments()
 	route_map()
