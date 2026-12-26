@@ -10,7 +10,7 @@ Run the signed manifest test below on a Mac to exercise native completion, failu
 
 ## Startup and graphics checks
 
-If the title or fonts change, run the pinned Godot editor with `--fixed-fps 60 --disable-render-loop --path game --script ../scripts/boot_logo.gd` after importing fonts. Reimport the generated PNG before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all seven courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
+After changing the [brand kit](../branding/README.md), run the pinned Godot editor with `--headless --path game --script ../scripts/boot_logo.gd` to sync the icon, wordmark and splash. Reimport with `--headless --path game --import` before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all seven courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
 
 ## Prepare a release
 

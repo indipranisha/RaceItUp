@@ -46,6 +46,15 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("Fixed sound", page)
         self.assertEqual((self.site / "assets/camera0.jpg").read_bytes(), b"replacement")
 
+    def test_branding_is_independent_of_release_tag(self):
+        page = self.build()
+        self.assertIn('id="drive" src="assets/camera0.jpg?v=v1.2.3"', page)
+        self.assertIn('property="og:image" content="https://raceitup.prateekdubey.in/assets/share.png', page)
+        for name in ("wordmark.svg", "icon.svg", "favicon.ico", "apple-touch-icon.png", "share.png"):
+            self.assertIn("assets/" + name + "?rev=", page)
+            self.assertGreater((self.site / "assets" / name).stat().st_size, 0)
+        self.assertIn("--riu-podium:", (self.site / "style.css").read_text())
+
     def test_previous_release_omits_new_guide_cleanly(self):
         self.release.update(tag_name="v0.8.4")
         page = self.build()

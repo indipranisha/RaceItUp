@@ -138,9 +138,22 @@ def render(release, source, site, changed):
         guide += ('<p>Try the same bend in the hatchback and the truck. '
                   'Brake a little earlier on wet roads and steer gently off the kerb. '
                   'Reduced motion softens body movement and keeps sparks steady.</p>')
-    css = (HERE / "style.css").read_bytes()
+    # Branding follows main even when the latest playable release predates it.
+    brand = HERE.parents[1] / "branding"
+    digest = hashlib.sha256()
+    for src, dest in {
+        "logos/raceitup-on-dark.svg": "wordmark.svg",
+        "icons/raceitup.svg": "icon.svg",
+        "icons/favicon.ico": "favicon.ico",
+        "icons/icon-180.png": "apple-touch-icon.png",
+        "social/share.png": "share.png",
+    }.items():
+        data = (brand / src).read_bytes()
+        (assets / dest).write_bytes(data)
+        digest.update(data)
+    css = (brand / "tokens/colors.css").read_bytes() + (HERE / "style.css").read_bytes()
     page = Template((HERE / "index.html").read_text()).substitute(
-        version=version, repo=REPO, driving_guide=guide, notes=notes(release.get("body")), screenshots=screenshots,
+        brand_hash=digest.hexdigest()[:10], version=version, repo=REPO, driving_guide=guide, notes=notes(release.get("body")), screenshots=screenshots,
         css_hash=hashlib.sha256(css).hexdigest()[:10], checksums=base+"SHA256SUMS",
         cameras="\n          ".join(cameras), maps="\n        ".join(maps),
         downloads="\n          ".join(downloads))

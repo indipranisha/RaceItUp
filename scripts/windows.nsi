@@ -4,6 +4,8 @@ OutFile "..\dist\RaceItUp-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\RaceItUp"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
+!define MUI_ICON "..\branding\icons\RaceItUp.ico"
+!define MUI_UNICON "${MUI_ICON}"
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "StrFunc.nsh"
@@ -49,6 +51,7 @@ Section
   install:
   ClearErrors
   SetOverwrite ifdiff
+  File "${MUI_ICON}"
   File "..\dist\windows\fmod.dll"
   File "..\dist\windows\fmodstudio.dll"
   File "..\dist\windows\libGodotFmod.windows.template_release.x86_64.dll"
@@ -58,7 +61,8 @@ Section
   IfErrors rollback
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors rollback
-  CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe"
+  CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe" "" "$INSTDIR\RaceItUp.ico"
+  WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\RaceItUp.ico"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
   WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.6"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -81,6 +85,7 @@ Section
   done:
 SectionEnd
 Section "Uninstall"
+  Delete "$INSTDIR\RaceItUp.ico"
   Delete "$INSTDIR\fmod.dll"
   Delete "$INSTDIR\fmodstudio.dll"
   Delete "$INSTDIR\libGodotFmod.windows.template_release.x86_64.dll"

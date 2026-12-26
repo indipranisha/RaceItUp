@@ -13,7 +13,7 @@ on:
     - cron: '23 * * * *'
   push:
     branches: [main]
-    paths: ['.github/website/**', '.github/workflows/website.yml']
+    paths: ['branding/**', '.github/website/**', '.github/workflows/website.yml']
 
 concurrency:
   group: raceitup-release-website
@@ -33,7 +33,9 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: main
-          sparse-checkout: .github/website
+          sparse-checkout: |
+            .github/website
+            branding
           persist-credentials: false
 
       - name: Resolve the current public release

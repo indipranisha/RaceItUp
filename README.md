@@ -1,8 +1,10 @@
+[![RaceItUp](branding/social/banner.png)](https://raceitup.prateekdubey.in/)
+
 # RaceItUp
 
 Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a single-player desktop game with nine cars, four camera views and five difficulty levels. Play offline with a keyboard or on-screen controls. No account is required.
 
-**[Latest release](https://github.com/indipranisha/RaceItUp/releases/latest)** · [Player wiki](https://github.com/indipranisha/RaceItUp/wiki) · [Controls](#playing) · [Updates and saves](#updates-and-saves) · [Build from source](#build-from-source)
+**[Latest release](https://github.com/indipranisha/RaceItUp/releases/latest)** · [Website](https://raceitup.prateekdubey.in/) · [Brand kit](branding/README.md) · [Player wiki](https://github.com/indipranisha/RaceItUp/wiki) · [Controls](#playing) · [Updates and saves](#updates-and-saves) · [Build from source](#build-from-source)
 
 | Computer | Download | Start the game |
 | --- | --- | --- |

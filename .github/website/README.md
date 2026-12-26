@@ -2,7 +2,7 @@
 
 Edit the HTML and CSS here. The **Refresh release website** workflow renders the
 latest stable release into the existing gh-pages branch. That branch also
-holds the domain, fonts, icon, licenses and camera switcher. The game build
+holds the domain, fonts, licenses and camera switcher. The generator reads the wordmark, icons, social artwork and palette from `branding/` on main. The game build
 and signing process are independent.
 
 - Keep the three installer names used by the game updater and upload SHA256SUMS.
