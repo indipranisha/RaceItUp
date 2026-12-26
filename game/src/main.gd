@@ -524,7 +524,7 @@ func advance():
 	start()
 
 func settings():
-	if page not in ["settings","credits","graphics"]: prev_page=page
+	if page not in ["settings","about","graphics"]: prev_page=page
 	screen("settings",settings_back)
 	ui.heading("Settings",settings_back)
 	ui.panel(50,112,1180,545,NAVY)
@@ -544,7 +544,7 @@ func settings():
 		slider.value_changed.connect(func(v): opts[id]=v)
 		ui.place(slider,847,350+j*72,335,34)
 	ui.text("Now playing   /   "+Sound.SONGS[sound.track][0],88,491,491,57,21,"#aceeff",0)
-	ui.button("About & credits",584,488,210,46,credits,BLUE,"",18)
+	ui.button("About",584,488,210,46,about,BLUE,"",20)
 	ui.button("Auto slow    "+("ON" if opts.slow or tier<2 else "OFF"),439,555,355,70,toggle.bind("slow"),GREEN if opts.slow or tier<2 else BLUE,"",21).disabled=run!=null or tier<2
 	ui.button("Skip track",841,476,338,56,func(): sound.skip(); settings(),BLUE)
 	ui.button("Graphics & voice",85,555,338,70,graphics,BLUE,"gear",21)
@@ -581,22 +581,19 @@ func change_blur():
 	if run: run.opts.blur=opts.blur
 	graphics()
 
-func credits():
-	screen("credits",settings)
-	ui.heading("About & credits",settings)
-	ui.panel(90,111,1100,543,NAVY)
-	var hint = ui.text("Open the RaceItUp website in your browser",123,132,530,52,19,"#aceeff",0)
-	ui.button(WEBSITE,663,132,492,52,func():
+func about():
+	screen("about",settings)
+	ui.heading("About",settings)
+	ui.panel(285,159,710,402,NAVY)
+	ui.text("RaceItUp",323,190,634,67,50,GOLD)
+	ui.text("Version "+str(ProjectSettings.get_setting("application/config/version")),323,258,634,38,21)
+	var hint=ui.text("Open the game website in your browser",323,309,634,37,19,"#aceeff")
+	ui.button(WEBSITE,343,354,594,64,func():
 		if OS.shell_open(WEBSITE) != OK:
 			hint.text = "Enter this address in your browser to visit."
-	,BLUE,"",21)
-	var body = RichTextLabel.new()
-	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.5.1   /   Original procedural soundtrack   /   CC0 1.0\n\n"
-	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
-	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
-		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
-	ui.place(body,123,207,1032,420)
+	,BLUE,"",24)
+	ui.button("Developer website",343,449,344,60,func(): OS.shell_open("https://prateekdubey.in/"),TEAL,"",21)
+	ui.button("GitHub",709,449,228,60,func(): OS.shell_open("https://github.com/indipranisha/RaceItUp"),BLUE,"",21)
 
 func toggle(key):
 	opts[key] = not opts[key]
@@ -695,8 +692,8 @@ func verify():
 	graphics()
 	await snap("graphics")
 	settings()
-	credits()
-	await snap("credits")
+	about()
+	await snap("about")
 	start()
 	run.start = 0
 	run.world = 8000
