@@ -2,6 +2,12 @@
 
 RaceItUp checks the latest stable GitHub release for a small signed file named `RaceItUp-update.json`. The [updater](../game/src/updater.gd) only accepts a numeric, newer major.minor.patch version and the filename compiled for the current OS. It downloads that version's asset only after confirmation. The signed description supplies its expected length and SHA-256. The embedded public key verifies the signature. A changed package or description fails validation.
 
+## Mac updater verification
+
+Mac source builds use `/usr/bin/curl` for the signed feed and the confirmed package. It can try alternate addresses for the same GitHub host. The updater enforces HTTPS redirects and ignores user curl configuration. If the system client cannot start, the game uses Godot’s HTTP client. Both paths verify the feed signature and the package digest before installation.
+
+Run the signed manifest test below on a Mac to exercise native completion, failure, progress and cancellation. Also test a disposable installed build with the public feed. Verify the green dot before opening Update, cancel a partial download, retry it and confirm that the replacement launches with the same save. Test a copy installed directly in a writable Applications folder as well as the standard RaceItUp folder. Never point an upgrade test at a player's live installation.
+
 ## Startup and graphics checks
 
 If the title or fonts change, run the pinned Godot editor with `--fixed-fps 60 --disable-render-loop --path game --script ../scripts/boot_logo.gd` after importing fonts. Reimport the generated PNG before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all seven courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.

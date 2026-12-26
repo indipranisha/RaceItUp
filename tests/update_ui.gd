@@ -33,7 +33,9 @@ func test():
 		return
 	await snap("before")
 	if not live:
-		u.http.cancel_request()
+		# This script also runs against older, already packaged versions.
+		if u.has_method("stop_transfer"): u.stop_transfer()
+		else: u.http.cancel_request()
 		u.offer=u.verified(FileAccess.get_file_as_bytes(home+"/RaceItUp-update.json"),OS.get_name())
 		u.transition("available","Version "+u.offer.version+" is ready.")
 	var end=Time.get_ticks_msec()+35000

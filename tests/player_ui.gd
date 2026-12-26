@@ -45,7 +45,9 @@ func test():
 			await create_timer(.24).timeout
 		check(game.updates.dot.visible and s.state=="available","Home update dot "+s.state+" "+s.message)
 	else:
-		s.http.cancel_request()
+		# This script also runs against older, already packaged versions.
+		if s.has_method("stop_transfer"): s.stop_transfer()
+		else: s.http.cancel_request()
 		s.offer={"version":"test"}
 		s.transition("available")
 		check(game.updates.dot.visible,"Update notice without opening the menu")

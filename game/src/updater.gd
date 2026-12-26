@@ -15,6 +15,9 @@ var http=HTTPRequest.new()
 var folder=Paths.data_dir().path_join("Update")
 var download=""
 var worker=0
+var transfer_pid=0
+var feed_file=""
+var transfer_age=0.0
 var poll_age=0.0
 const POLL_SECONDS=300.0
 const RETRY_SECONDS=20.0
@@ -101,8 +104,69 @@ func check():
 	http.body_size_limit=16384
 	http.timeout=18
 	transition("checking","Checking for updates…")
-	if http.request(FEED+"?check="+str(int(Time.get_unix_time_from_system()/60)),["Cache-Control: no-cache"])!=OK:
+	var url=FEED+"?check="+str(int(Time.get_unix_time_from_system()))
+	if mac_request(url): return
+	if http.request(url,["Cache-Control: no-cache"])!=OK:
 		transition("error","Could not reach GitHub. Try again later.")
+
+# Godot can keep connecting to the same unreachable release CDN address.
+# The system client tries alternate addresses. No shell or user curl config.
+func mac_request(url):
+	if platform!="macOS" or not FileAccess.file_exists("/usr/bin/curl"): return false
+	if DirAccess.make_dir_recursive_absolute(folder)!=OK: return false
+	var checking=state=="checking"
+	var target=download
+	if checking:
+		feed_file=folder.path_join("feed-%d.tmp"%OS.get_process_id())
+		target=feed_file
+	var args=PackedStringArray(["--disable","--silent","--fail","--location",
+		"--proto","=https","--proto-redir","=https","--max-redirs","5",
+		"--connect-timeout","6","--retry","1","--retry-delay","1",
+		"--max-time",str(http.timeout),"--max-filesize",str(http.body_size_limit),
+		"--header","Cache-Control: no-cache","--output",target,url])
+	transfer_pid=OS.create_process("/usr/bin/curl",args)
+	transfer_age=0.0
+	if transfer_pid>0: return true
+	transfer_pid=0
+	feed_file=""
+	return false
+
+func downloaded_bytes():
+	if transfer_pid==0: return http.get_downloaded_bytes()
+	var part=FileAccess.open(download,FileAccess.READ)
+	return part.get_length() if part else 0
+
+func clear_feed():
+	if feed_file:
+		if FileAccess.file_exists(feed_file): DirAccess.remove_absolute(feed_file)
+		feed_file=""
+
+func poll_transfer():
+	if OS.is_process_running(transfer_pid): return
+	var ok=OS.get_process_exit_code(transfer_pid)==0
+	transfer_pid=0
+	var body=PackedByteArray()
+	if feed_file:
+		var file=FileAccess.open(feed_file,FileAccess.READ)
+		if ok and file and file.get_length()<=16384:
+			body=file.get_buffer(file.get_length())
+		clear_feed()
+	# Use the same signature, version, size and SHA-256 checks on both paths.
+	received(HTTPRequest.RESULT_SUCCESS if ok else HTTPRequest.RESULT_REQUEST_FAILED,200 if ok else 0,[],body)
+
+func stop_transfer():
+	if transfer_pid>0:
+		if OS.is_process_running(transfer_pid): OS.kill(transfer_pid)
+		transfer_pid=0
+		clear_feed()
+	else:
+		http.cancel_request()
+	http.download_file=""
+
+func _exit_tree():
+	if transfer_pid>0:
+		stop_transfer()
+		if state=="downloading": discard()
 
 func received(result,code,_headers,body):
 	var ok=result==HTTPRequest.RESULT_SUCCESS and code==200
@@ -136,8 +200,7 @@ func discard():
 
 func cancel():
 	if state!="downloading": return
-	http.cancel_request()
-	http.download_file=""
+	stop_transfer()
 	discard()
 	transition("available","Version "+offer.version+" is ready.")
 
@@ -158,7 +221,9 @@ func confirm(profile):
 	http.timeout=1800
 	http.download_file=download
 	transition("downloading","Downloading version "+offer.version)
-	if http.request(RELEASES+"download/v"+offer.version+"/"+offer.name)!=OK:
+	var url=RELEASES+"download/v"+offer.version+"/"+offer.name
+	if mac_request(url): return
+	if http.request(url)!=OK:
 		transition("error","Could not start the download.")
 
 func install():
@@ -189,6 +254,12 @@ func _notification(what):
 func _process(delta):
 	if not running: return
 	refresh_if_due()
+	if transfer_pid>0:
+		transfer_age+=delta
+		if transfer_age>=0.1:
+			transfer_age=0.0
+			poll_transfer()
+		return
 	if state!="installing": return
 	poll_age+=delta
 	if poll_age<0.15: return

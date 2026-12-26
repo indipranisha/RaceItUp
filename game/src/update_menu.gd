@@ -53,13 +53,17 @@ func draw_menu():
 		amount=ui.text("0%",868,376,100,48,19)
 		ui.button("Cancel",474,462,332,79,leave,UI.BLUE)
 	elif service.state=="error":
+		ui.button("Back",271,462,193,79,leave,UI.BLUE)
+		ui.button("GitHub releases",482,462,286,79,func(): OS.shell_open(Updater.RELEASES+"latest"),UI.BLUE,"",22)
+		ui.button("Try again",786,462,223,79,service.check,UI.TEAL)
+	elif service.state=="current":
 		ui.button("Back",299,462,310,79,leave,UI.BLUE)
-		ui.button("Try again",676,462,310,79,service.check,UI.TEAL)
+		ui.button("Check again",676,462,310,79,service.check,UI.TEAL)
 	elif not busy:
 		ui.button("Back",474,462,332,79,leave,UI.BLUE)
 
 func _process(_dt):
 	if main and main.page=="updates" and service.state=="downloading":
-		var portion=clampf(float(service.http.get_downloaded_bytes())/service.offer.bytes,0.0,1.0)
+		var portion=clampf(float(service.downloaded_bytes())/service.offer.bytes,0.0,1.0)
 		progress.size.x=maxf(1,512*portion)
 		amount.text="%d%%"%floori(100*portion)
