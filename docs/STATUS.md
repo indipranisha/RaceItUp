@@ -1,4 +1,12 @@
-# RaceItUp 0.5.0 development report
+# RaceItUp 0.6.0 development report
+
+World Tour is a road-based exploration mode with a continuous island, ten regions, ten connecting roads and two linked circuits. The geometry uses architectural miniatures and procedural terrain. Exploration stays on the road network. Freely traversable countryside and photographic detail remain outside this build.
+
+[World checks](../tests/world_checks.gd) exercise all five new speed limits, the 1.5× boost, gate laps, shortcut steering, recovery, old speed preference migration and the ten-picture limit with all six optional designs. [Render checks](../tests/tour.gd) visit each district and switch through all four views. The simulation passed 1,094 checks, 100 seeded endurance drives and 22 update checks on the Mac development host.
+
+At 1920×1080 on an Apple M3 Max the World Tour benchmark measured 109–119 fps across the four views on Low and 116–120 fps on Auto at High, sampling three seconds per view. These are short renderer samples. The 20 Hz Low mirror, mesh level of detail, shorter draw range and simpler distant wheels aim to reduce GPU load. Results on integrated Windows graphics are still unmeasured.
+
+## Earlier release 0.5.0
 
 This playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The 0.5.0 build adds a saved artwork picker, built-in badge options, a wheel preview and last-drive figures. It tracks the two Shift keys independently, checks save bytes before rotating the backup and recovers interrupted writes. Route sections now cycle in groups with a different landmark order on later laps. Staggered traffic reserves more room for passing, especially near hill crests.
 
@@ -20,7 +28,7 @@ The [public repository](https://github.com/indipranisha/RaceItUp) contains the g
 
 ![Confirm version and size before downloading](update-confirm.png)
 
-Five brands appear on double-sided hoardings and posters on all routes. These local designs include the supplied portrait on Progressive Prateek and LinkedIn panels.
+Before 0.6.0, five brands appeared on double-sided hoardings and posters on all routes. These local designs include the supplied portrait on Progressive Prateek and LinkedIn panels.
 
 ## Fixed branding
 

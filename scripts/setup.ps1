@@ -15,6 +15,21 @@ function Get-RaceItUpArchive([string] $Suffix) {
     if ((Get-FileHash $Archive -Algorithm SHA512).Hash -ne $Expected) { throw "Checksum failed for $Name" }
     return $Archive
 }
+$Audio = Join-Path $PWD '.tools/fmod-6.0.1.zip'
+$ExpectedAudio = 'd84c07a8142853a4fe4b318dcd0602e0a3827364844ac4dc3e42cad7b5e57ad2'
+if (!(Test-Path $Audio) -or (Get-FileHash $Audio).Hash -ne $ExpectedAudio) {
+    Invoke-WebRequest 'https://github.com/utopia-rise/fmod-gdextension/releases/download/6.0.1-4.4.0/addons.zip' -OutFile $Audio
+}
+if ((Get-FileHash $Audio).Hash -ne $ExpectedAudio) { throw 'FMOD checksum failed' }
+$Bundle = [IO.Compression.ZipFile]::OpenRead($Audio)
+try {
+    foreach ($Item in $Bundle.Entries) {
+        if ($Item.FullName -match '^fmod/libs/windows/[^/]+\.dll$') {
+            New-Item -Path 'game/addons/fmod/libs/windows' -ItemType Directory -Force | Out-Null
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($Item,(Join-Path $PWD "game/addons/$($Item.FullName)"),$true)
+        }
+    }
+} finally { $Bundle.Dispose() }
 $Editor = Join-Path $PWD '.tools/Godot_v4.4.1-stable_win64_console.exe'
 if (!(Test-Path $Editor)) {
     Expand-Archive (Get-RaceItUpArchive 'win64.exe.zip') .tools -Force

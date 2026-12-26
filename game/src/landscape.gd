@@ -25,7 +25,7 @@ func prepare(kind,sky):
 	road.set_shader_parameter("asphalt",load("res://assets/nature/clean_asphalt.jpg"))
 	road.set_shader_parameter("wear",load("res://assets/nature/worn_asphalt.jpg"))
 	sea.shader=preload("waves.gdshader")
-	ground=surface(GROUND[mini(kind,4)],5.0)
+	ground=surface(GROUND[mini(kind,4)],5.0).duplicate()
 	if kind in [1,2]: ground.albedo_color=Color("#9aba72")
 	var which="twig" if kind in [2,4] else "leaves"
 	branches.shader=preload("foliage.gdshader")

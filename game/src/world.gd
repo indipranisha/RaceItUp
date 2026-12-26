@@ -29,15 +29,20 @@ func configure(preset):
 func set_quality():
 	var q=quality.tier
 	var vp=get_viewport()
-	vp.scaling_3d_scale=[1.0,0.69,0.85,1.0][q]
+	vp.scaling_3d_scale=[1.0,0.63,0.85,1.0][q]
+	vp.mesh_lod_threshold=[1.0,3.5,2.0,1.0][q]
 	vp.msaa_3d=[0,0,1,2][q]
 	sun.shadow_enabled=q>1
 	sun.directional_shadow_max_distance=60 if q==3 else 32
 	RenderingServer.directional_shadow_atlas_set_size(4096 if q==3 else 2048,true)
 	if is_instance_valid(mirror):
 		mirror.size=[Vector2i.ZERO,Vector2i(352,96),Vector2i(448,120),Vector2i(560,150)][q]
+		mirror.mesh_lod_threshold=5.0
 		mirror.positional_shadow_atlas_size=0
-	if is_instance_valid(rear): rear.far=155.0
+	if is_instance_valid(rear): rear.far=100.0 if q==1 else 155.0
+	cam.far=275 if q==1 else 520
+	if race and not tour_view: cam.far=188 if q==1 else 240
+	env.fog_sky_affect=.15 if q==1 else .08
 	sky_tick=-1
 	if q==1: blur.visible=false
 var sun = DirectionalLight3D.new()
@@ -58,6 +63,8 @@ var map = 0
 var lamp = StandardMaterial3D.new()
 var last = 0.0
 var race = false
+var tour_view
+const Tour=preload("tour.gd")
 var spin = 2.29
 var zoom = 0.0
 var rng = RandomNumberGenerator.new()
@@ -123,7 +130,8 @@ func reset():
 	last = 0
 	rng.seed = 9182+map
 	blur.visible=false
-	scenery.prepare(map if race else 5,sky)
+	tour_view=null
+	scenery.prepare((1 if map==5 else map) if race else 5,sky)
 	sky_tick=-1
 	beacons.clear()
 	wheels.clear()
@@ -146,10 +154,13 @@ func lighting(time):
 	var arc = (time-45)*TAU/600
 	sky.set_shader_parameter("phase",time)
 	env.fog_light_color=Color("#536982").lerp(Color("#c2d6e8"),light).lerp(Color("#ffb182"),warm*0.6)
-	env.fog_density=(0.0024+0.0016*warm) if race else 0.0002
+	env.fog_density=((0.00145 if tour_view else 0.0024)+0.0012*warm) if race else 0.0002
 	env.ambient_light_energy=0.30+light*0.15 if race else 0.21+light*0.11
 	env.ambient_light_color=Color("#91a8d9").lerp(Color("#f1f6ff"),light)
 	sun.light_energy=0.12+light*0.68 if race else 0.17+light*0.29
+	if tour_view:
+		sun.light_energy*=.80
+		env.ambient_light_energy*=.91
 	sun.light_color=Color("#becfff").lerp(Color("#fff2d9"),light).lerp(Color("#ffa768"),warm)
 	sun.rotation=Vector3(-0.35-0.77*absf(sin(arc)),PI*0.77+TAU*time/600,0)
 	if not race:
@@ -395,7 +406,10 @@ func driving(d,run,viewport):
 	map = run.route
 	reset()
 	display_car(d)
-	for j in BLOCKS:
+	if run.tour:
+		tour_view=preload("tour_view.gd").new()
+		tour_view.build(self,run)
+	for j in (0 if run.tour else BLOCKS):
 		var piece=chunk(j)
 		piece.visible=false
 		track.append(piece)
@@ -433,37 +447,58 @@ func draw_race(r,view,dt):
 	var dz=pos-last
 	last=pos
 	var lateral=lerpf(r.prev_x,r.x,fraction)
-	var tangent_now=tangent(last)
+	var tangent_now=Vector3.FORWARD if r.tour else tangent(last)
 	lighting(r.world/60.0)
-	var idx=floori(last/20.0)
-	var origin=point(last)
-	load_sections(idx)
-	for j in sections.size():
-		var mid=(idx+j-BEHIND)*20.0
-		var node=sections[j]
-		var a=point(mid-10)
-		var b=point(mid+10)
-		# The basis shares each join exactly, including on hills and through bends.
-		node.transform=Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.0),(a+b)*0.5-origin)
-		node.visible=absf(mid-last)<(186 if quality.tier==1 else 240)
-	for i in others.size():
-		var t = r.traffic[i]
-		var n = others[i]
-		if n.plate_number!=t.number: n.set_plate(t)
-		var offset=lerpf(t.get("old_d",t.d),t.d,fraction)
-		n.position = road_at(last+offset)+Vector3(lerpf(t.get("old_x",t.x),t.x,fraction),0.018,0)
-		n.look_at(n.position+tangent(last+offset)*(1 if t.v>=0 else -1))
-		n.visible = abs(t.d)<152
-		if not r.recovery and not r.start: n.roll(absf(t.get("velocity",t.v))*dt,clampf((t.x-t.get("old_x",t.x))*20,-1,1)*signf(t.v))
-		n.lights(r.lamps or r.world<2700 or r.world>=20700,absf(t.get("velocity",t.v))<absf(t.v)*0.8,r.indicator(t))
+	var origin_point=Vector3(lateral,0,0)
+	if r.tour:
+		var tour=r.tour
+		tour_view.draw(r,quality.tier)
+		var spot=tour.before.lerp(tour.pos,fraction)
+		var heading=Tour.facing(lerp_angle(tour.old_yaw,tour.yaw,fraction))
+		origin_point=Tour.point(spot)+Vector3.UP*.14
+		tangent_now=(Tour.point(spot+heading)-Tour.point(spot-heading)).normalized()
+		for i in others.size():
+			var t=r.traffic[i]
+			var n=others[i]
+			n.visible=t.pos.distance_squared_to(spot)<38000
+			if not n.visible: continue
+			if n.plate_number!=t.number: n.set_plate(t)
+			var point_now=t.before.lerp(t.pos,fraction)
+			n.position=Tour.point(point_now)+Vector3.UP*.15
+			n.look_at(Tour.point(point_now+Tour.facing(t.orbit)*signf(t.v))+Vector3.UP*.15)
+			if n.near_wheels(t.pos.distance_to(spot),quality.tier) and not r.recovery and not r.start: n.roll(absf(t.v)*dt,0)
+			n.lights(r.lamps or r.world<2700 or r.world>=20700,false)
+	else:
+		var idx=floori(last/20.0)
+		var origin=point(last)
+		load_sections(idx)
+		for j in sections.size():
+			var mid=(idx+j-BEHIND)*20.0
+			var node=sections[j]
+			var a=point(mid-10)
+			var b=point(mid+10)
+			# The basis shares each join exactly, including on hills and through bends.
+			node.transform=Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.0),(a+b)*0.5-origin)
+			node.visible=absf(mid-last)<(186 if quality.tier==1 else 240)
+		for i in others.size():
+			var t = r.traffic[i]
+			var n = others[i]
+			if n.plate_number!=t.number: n.set_plate(t)
+			var offset=lerpf(t.get("old_d",t.d),t.d,fraction)
+			n.position = road_at(last+offset)+Vector3(lerpf(t.get("old_x",t.x),t.x,fraction),0.018,0)
+			n.look_at(n.position+tangent(last+offset)*(1 if t.v>=0 else -1))
+			n.visible = abs(t.d)<152
+			if not n.visible: continue
+			if n.near_wheels(absf(offset),quality.tier) and not r.recovery and not r.start: n.roll(absf(t.get("velocity",t.v))*dt,clampf((t.x-t.get("old_x",t.x))*20,-1,1)*signf(t.v))
+			n.lights(r.lamps or r.world<2700 or r.world>=20700,absf(t.get("velocity",t.v))<absf(t.v)*0.8,r.indicator(t))
 	var ease=1.0-exp(-dt*14)
 	turn=lerpf(turn,r.direction,ease)
 	var accel=clampf((r.base-r.previous_base)*60.0,-52,28) if not r.recovery else 0.0
 	pitch=lerpf(pitch,accel*0.00036,1-exp(-dt*5))
 	bank=lerpf(bank,turn*0.025,ease)
-	car.position=Vector3(lateral,0.013,0)
+	car.position=origin_point+Vector3.UP*.013
 	car.look_at(car.position+tangent_now)
-	car.rotate_object_local(Vector3.UP,-r.direction*Car.Spec.STEER_YAW)
+	if not r.tour: car.rotate_object_local(Vector3.UP,-r.direction*Car.Spec.STEER_YAW)
 	car.rotate_object_local(Vector3.BACK,-bank)
 	car.rotate_object_local(Vector3.RIGHT,pitch)
 	car.roll(dz,r.steer)
@@ -473,14 +508,14 @@ func draw_race(r,view,dt):
 		if item is Node3D and item not in car.beams and item not in car.exhaust: item.visible = view==0
 	for jet in car.exhaust: jet.visible = r.boost and view==0
 	halo.visible = r.shield>0
-	halo.position = Vector3(r.x,0.06,0)
+	halo.position=origin_point+Vector3.UP*.06
 	var remaining = (r.target-r.active)/60.0
 	finish.visible = not r.roam and remaining<7
 	if finish.visible:
 		var offset=remaining*r.finish_pace+maxf(0.0,r.finish_mark-last)
 		finish.position=road_at(last+offset)
 		finish.look_at(finish.position+tangent(last+offset))
-	var eye = Vector3(lateral,0,0)
+	var eye=origin_point
 	motion=clampf(absf(r.speed)/90.0,0,1)
 	blur.visible=dt>0 and quality.tier>1 and not r.opts.reduced and r.opts.blur and motion>0.16 and not r.recovery and not r.start
 	if blur.visible:
@@ -489,10 +524,13 @@ func draw_race(r,view,dt):
 		blur.material.set_shader_parameter("camera",view)
 	var high = [2.45+(car.height-1.48)*0.73,car.height-0.13,car.hood+0.30,0.56][view]
 	var back = [7.12+car.length_z-2.04,0.12,-car.length_z*0.36,-car.length_z+0.06][view]
-	cam.position = eye+road_at(last-back)+Vector3.UP*high
-	cam.look_at(eye+Vector3.UP*[0.22,0.92,0.66,0.64][view]+tangent_now*(9 if view==0 else 16))
+	if r.tour and view==0:
+		high+=.52
+		back+=.42
+	cam.position = eye+(-tangent_now*back if r.tour else road_at(last-back))+Vector3.UP*high
+	cam.look_at(eye+Vector3.UP*[(1.45 if r.tour else .22),0.92,0.66,0.64][view]+tangent_now*(9 if view==0 else 16))
 	zoom = move_toward(zoom,(motion*6.0+(4.0 if r.boost else 0.0)) if not r.opts.reduced else 0,dt*19)
-	cam.fov = [55,68,65,70][view]+zoom
+	cam.fov = [64 if r.tour else 55,68,65,70][view]+zoom
 	cockpit.visible=view==1
 	hood.visible=view==2
 	if view==2: hood.rotation.x=pitch*0.72
@@ -501,5 +539,5 @@ func draw_race(r,view,dt):
 		var factor=tan(deg_to_rad(cam.fov*0.5))/tan(deg_to_rad(34.0))
 		cockpit.scale=Vector3(factor,factor,1.0)
 		cockpit.drive(r)
-	rear.position = eye+road_at(last-car.length_z-0.13)+Vector3.UP*1.52
+	rear.position = eye+(-tangent_now*(car.length_z+.13) if r.tour else road_at(last-car.length_z-.13))+Vector3.UP*1.52
 	rear.look_at(rear.position-tangent_now*15-Vector3.UP*0.65)

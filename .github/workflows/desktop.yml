@@ -57,6 +57,6 @@ jobs:
             macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
             Linux) engine=.tools/Godot_v4.4.1-stable_linux.x86_64 ;;
           esac
-          for suite in simulation endurance update_checks; do
+          for suite in simulation endurance update_checks world_checks; do
             "$engine" --headless --path game --script "../tests/$suite.gd"
           done

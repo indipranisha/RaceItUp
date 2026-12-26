@@ -159,15 +159,15 @@ func _initialize():
 	test_scaling()
 	var r = test_run()
 	ticks(r,150)
-	check(absf(r.speed-50)<0.001,"acceleration")
+	check(absf(r.speed-80)<0.001,"acceleration")
 	# Test at a fixed baseline of 50 with no accumulated boost multiplier.
-	r.base = 50-20/60.0
+	r.base = 50-32/60.0
 	ticks(r,1,true,false,0,false,true)
-	check(is_equal_approx(r.speed,60.0),"50 -> 60")
+	check(is_equal_approx(r.speed,75.0),"50 -> 75")
 	ticks(r,119,true,false,0,false,true)
 	check(r.fuel==3600,"60% after two seconds")
 	ticks(r,180,true,false,0,false,true)
-	check(r.fuel==0 and r.speed==90,"boost cap and depletion")
+	check(r.fuel==0 and r.speed==157.5,"boost cap and depletion")
 	ticks(r,600,true,false,0,false,true)
 	check(not r.boost and r.fuel==3000,"lockout + 50% recharge")
 	ticks(r,600)

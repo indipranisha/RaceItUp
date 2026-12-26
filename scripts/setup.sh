@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+bash scripts/fmod_setup.sh
 root=$PWD
 tools=$root/.tools
 mkdir -p "$tools" dist/linux
@@ -55,6 +56,7 @@ if [[ $os == macOS ]]; then
 else
   mkdir -p "$HOME/.local/opt/RaceItUp" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons"
   install -m 755 dist/linux/RaceItUp.x86_64 "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"
+  install -m 755 dist/linux/*.so* "$HOME/.local/opt/RaceItUp/"
   ln -sfn "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64" "$HOME/.local/bin/raceitup"
   install -m 644 game/assets/icon.svg "$HOME/.local/share/icons/raceitup.svg"
   cat > "$HOME/.local/share/applications/raceitup.desktop" <<DESKTOP

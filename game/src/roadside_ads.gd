@@ -5,11 +5,56 @@ const FONT=preload("res://assets/russo.ttf")
 const BODY=preload("res://assets/nunito.ttf")
 const PHOTO=preload("res://assets/prateek-dubey.jpg")
 const MARK=preload("res://assets/progressive-prateek.png")
-const TITLES=["GhostKeys","VAOS","SMART","Progressive","LinkedIn"]
-const NOTES=["Type across devices","Video analytics","Social media analytics","Prateek","Prateek Dubey"]
-const COLORS=["#80f5be","#56dcff","#ffc851","#00d1ff","#b6ecff"]
-const BACKS=["#103831","#10235b","#35235b","#07132c","#075399"]
+const TITLES=["GhostKeys","VAOS","SMART","Progressive","LinkedIn","Rasiktube"]
+const NOTES=["Type across devices","Video analytics","Social media analytics","Prateek","Prateek Dubey","Videos"]
+const COLORS=["#80f5be","#56dcff","#ffc851","#00d1ff","#b6ecff","#ffb6a5"]
+const BACKS=["#103831","#10235b","#35235b","#07132c","#075399","#66132f"]
 var faces={}
+var gallery=[]
+var selected=[]
+var directory=""
+var enabled=[]
+var images={}
+
+func refresh(profile):
+	directory=profile.file.get_base_dir().path_join("Posters")
+	if not profile.data.has("posters"): profile.data.posters=[]
+	enabled=profile.data.posters
+	gallery.clear()
+	selected.clear()
+	images.clear()
+	for key in faces.keys():
+		if key is String: faces.erase(key)
+	for id in TITLES.size():
+		if enabled.has(id): selected.append(id)
+	for index in 10:
+		var name="poster-%02d.jpg"%index
+		var path=directory.path_join(name)
+		if not FileAccess.file_exists(path): continue
+		var img=Image.load_from_file(path)
+		if img and not img.is_empty():
+			img.generate_mipmaps()
+			images[name]=ImageTexture.create_from_image(img)
+			gallery.append(name)
+			selected.append(name)
+
+func import_picture(source):
+	if gallery.size()>=10: return "The folder is full"
+	var f=FileAccess.open(source,FileAccess.READ)
+	if not f or f.get_length()>10*1024*1024 or source.get_extension().to_lower() not in ["jpg","jpeg","webp","png"]: return "Choose a JPG, PNG or WebP under 10 MB"
+	var img=Image.load_from_file(source)
+	if not img or img.is_empty() or maxi(img.get_width(),img.get_height())>8192: return "Picture could not be opened"
+	var ratio=minf(1.0,1200.0/maxi(img.get_width(),img.get_height()))
+	if ratio<1: img.resize(maxi(1,roundi(img.get_width()*ratio)),maxi(1,roundi(img.get_height()*ratio)),Image.INTERPOLATE_LANCZOS)
+	if DirAccess.make_dir_recursive_absolute(directory)!=OK: return "Folder is read-only"
+	for i in 10:
+		var name="poster-%02d.jpg"%i
+		var path=directory.path_join(name)
+		if FileAccess.file_exists(path): continue
+		if img.save_jpg(path+".tmp",0.92)!=OK or DirAccess.rename_absolute(path+".tmp",path)!=OK: return "Could not save the poster"
+		gallery.append(name)
+		return ""
+	return "The folder is full"
 
 class Artwork extends Node2D:
 	var id
@@ -34,10 +79,12 @@ class Artwork extends Node2D:
 			draw_texture_rect(PHOTO,loc,false)
 		if id==3:
 			draw_texture_rect(MARK,Rect2(27,353,44,51) if poster else Rect2(44,44,76,88),false)
-		elif id<3:
+		elif id<3 or id==5:
 			var origin=Vector2(240,182) if poster else Vector2(807,190)
 			draw_circle(origin,134,Color(ink,0.12))
-			if id==0:
+			if id==5:
+				draw_colored_polygon(PackedVector2Array([origin+Vector2(-43,-76),origin+Vector2(78,0),origin+Vector2(-43,76)]),ink)
+			elif id==0:
 				draw_rect(Rect2(origin-Vector2(103,62),Vector2(206,124)),ink,false,9)
 				for row in 2:
 					for col in 6:
@@ -65,7 +112,15 @@ class Artwork extends Node2D:
 		words(NOTES[id],x,top+89,67 if id in [3,4] else 56,room,ink,FONT if id in [3,4] else BODY)
 
 func material(id,poster):
-	var key=id+(5 if poster else 0)
+	if id is String:
+		var tag=id+str(poster)
+		if faces.has(tag): return faces[tag]
+		var picture=StandardMaterial3D.new()
+		picture.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		picture.albedo_texture=images[id]
+		faces[tag]=picture
+		return picture
+	var key=id+(TITLES.size() if poster else 0)
 	if faces.has(key): return faces[key]
 	var vp=SubViewport.new()
 	vp.size=Vector2i(480,640) if poster else Vector2i(1000,400)
@@ -84,10 +139,10 @@ func material(id,poster):
 	return mat
 
 func place(chunk,route,index):
-	if index%2==0: return
-	# Five hoardings and five smaller posters per road loop.
+	if index%2==0 or selected.is_empty(): return
+
 	var poster=index%4==3
-	var id=(route+int(index/4.0)+(2 if poster else 0))%5
+	var id=selected[(route+int(index/2.0))%selected.size()]
 	var side=-1 if index in [1,7,9,15,17] else 1
 	if route==3 and index in [3,13]: side=-1
 	var p=Node3D.new()
@@ -103,6 +158,9 @@ func place(chunk,route,index):
 		S.box(p,Vector3(offset,centre.y*0.46,0),Vector3(0.14,centre.y,0.14),metal)
 	var face=QuadMesh.new()
 	face.size=dims
+	if id is String:
+		var size=images[id].get_size()
+		face.size=size*minf(dims.x/size.x,dims.y/size.y)
 	S.add(p,face,centre+Vector3.BACK*0.081,material(id,poster))
 	S.add(p,face,centre-Vector3.BACK*0.081,material(id,poster),Vector3(0,PI,0))
 	S.batch(p)

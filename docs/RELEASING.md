@@ -4,14 +4,14 @@ RaceItUp checks the latest stable GitHub release for a small signed file named `
 
 ## Prepare a release
 
-1. Update the version together in game/project.godot, game/export_presets.cfg, game/src/main.gd, scripts/windows.nsi, tests/package_smoke.gd and the README. Use a fresh version for each release.
-2. On macOS run `./scripts/setup.sh test`, `./scripts/setup.sh verify` and `./scripts/setup.sh build` to provision the pinned Godot editor and export templates. Install NSIS 3 and 7-Zip on the build host. Make sure makensis and 7zz are on PATH.
+1. Update the version together in game/project.godot, game/export_presets.cfg, scripts/windows.nsi, tests/package_smoke.gd and the README. Use a fresh version for each release.
+2. On macOS run `./scripts/setup.sh test`, `./scripts/setup.sh verify` and `./scripts/setup.sh build` to provision the pinned Godot editor and export templates. Setup also fetches the checksum-pinned FMOD bindings and runtime. Confirm distribution coverage for each release and keep the library files beside the executable on Windows and Linux. Install NSIS 3 and 7-Zip on the build host. Make sure makensis and 7zz are on PATH.
 3. Run `./scripts/package_desktop.sh`. Use a fresh output directory. The packaging script exports from isolated staging folders, keeps local saves out of the downloads, verifies the Mac signature and checks the Windows payload when 7zz is present.
 4. Commit the reviewed source. Create the source archive, sign the manifest and check the results using the commands below. Only a release maintainer with the matching private key can sign official updates. Keep that file outside the checkout and back it up privately. The default signing location is `~/.config/raceitup/release.pem`. Set `RACEITUP_SIGNING_KEY` to use another secure location. Only the public key is included in the repository.
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.5.1
+version=0.6.0
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

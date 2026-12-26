@@ -15,6 +15,7 @@ const RED = UI.RED
 const WHITE = UI.WHITE
 const TEAL = UI.TEAL
 const COLORS = ["#038eac","#d26a16","#14885f","#a94baf","#4877ce"]
+var keyboard_drive=false
 var world = World.new()
 var ui = UI.new()
 var sound = Sound.new()
@@ -67,6 +68,7 @@ func _ready():
 	data = profile.data
 	opts = data.options
 	add_child(world)
+	world.ads.refresh(profile)
 	world.configure(opts.graphics)
 	add_child(ui)
 	add_child(sound)
@@ -129,9 +131,15 @@ func home():
 	ui.button("My car",48,565,225,91,garage.open,"#bd611c","car",27)
 	ui.focus_first=ui.button("Drive",293,551,265,113,drive_menu,GREEN,"drive",41)
 	ui.button("Random Free Roam",578,551,399,113,random_roam,"#633db7","shuffle",28)
-	ui.button("My maps",997,565,235,91,maps,BLUE,"map",26)
+	ui.button("World Tour",997,565,235,91,world_tour,BLUE,"map",23)
 	if data.stamps.size()==25: ui.text("CHAMPION",440,151,400,42,27,GOLD)
 	if profile.warning: ui.text(profile.warning,390,671,500,40,22,NAVY)
+
+func world_tour():
+	mode=true
+	random_session=false
+	route=5
+	start()
 
 func random_roam():
 	if page!="home": return
@@ -167,8 +175,9 @@ func maps():
 	random_session=false
 	screen("maps",home)
 	ui.heading("Pick your drive",home)
-	ui.button("Race",200,114,420,70,choose_mode.bind(false),GREEN if not mode else NAVY,"flag",31)
-	ui.button("Free Roam",660,114,420,70,choose_mode.bind(true),GREEN if mode else NAVY,"map",31)
+	ui.button("Race",65,114,350,70,choose_mode.bind(false),GREEN if not mode else NAVY,"flag",31)
+	ui.button("Free Roam",459,114,360,70,choose_mode.bind(true),GREEN if mode else NAVY,"map",31)
+	ui.button("World Tour",863,114,350,70,world_tour,TEAL,"map",29)
 	for i in 5:
 		var x = 62+i*233
 		var locked = not mode and i>profile.open_level()
@@ -194,6 +203,7 @@ func duration_name(seconds):
 
 func choose_mode(v):
 	mode = v
+	if route==5: route=0
 	if not mode: tier = mini(tier,profile.open_level())
 	maps()
 
@@ -243,20 +253,17 @@ func make_hud(fresh):
 		add_child(vp)
 		world.driving(data.cars[active_slot],run,vp)
 	mirror.texture = world.mirror.get_texture()
-	ui.panel(24,26,352,90,"#102c50ed",22)
-	ui.text(Run.MAPS[route],46,32,275,36,23,WHITE,0)
-	hud.time = ui.text("",46,66,318,33,19,"#a9f6ff",0)
-	hud.line = ui.panel(42,101,290,6,"#41e4bb",3)
+	ui.panel(24,25,322,78,"#102c50da",19)
+	hud.region=ui.text(Run.MAPS[route],44,30,283,32,21,WHITE,0)
+	hud.time=ui.text("",44,60,284,32,18,"#a9f6ff",0)
+	hud.line=ui.panel(42,93,280,5,"#41e4bb",3)
 	ui.button("",1178,25,74,70,pause,NAVY,"pause")
 	ui.button("",1088,25,74,70,change_view,NAVY,"camera")
 	ui.button("",998,25,74,70,honk,NAVY,"sound")
 	hud.light = ui.button("",908,25,74,70,lights,NAVY,"lamp")
 	if run.roam:
-		ui.panel(948,110,304,87,"#102c50ed",20)
-		ui.text("SCORE",967,115,104,42,21,GOLD,0)
-		hud.score=ui.text("",1073,114,160,43,29,WHITE,2)
-		hud.stats=ui.text("",957,157,286,29,16,"#a9f6ff")
-	hud.info = ui.text("",870,200 if run.roam else 111,380,44,21,WHITE,2)
+		hud.score=ui.text("",192,59,132,32,18,GOLD,2)
+	hud.info = ui.text("",870,105,380,44,21,WHITE,2)
 	hud.info.add_theme_constant_override("outline_size",8)
 	hud.info.add_theme_color_override("font_outline_color",Color(NAVY))
 	hud.gauge=ui.panel(505,598,270,100,"#102c50ee",24,2)
@@ -321,6 +328,8 @@ func down(action,a,b=KEY_NONE):
 
 func _input(e):
 	if page=="closing": return
+	if page=="race" and (e is InputEventMouseMotion or e is InputEventMouseButton or e is InputEventScreenTouch):
+		keyboard_drive=false
 	if page=="garage" and garage.interact(e): return
 	if page=="race" and (e is InputEventScreenTouch or e is InputEventScreenDrag):
 		var tracked=fingers.has(e.index)
@@ -358,6 +367,8 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 		return
 	get_viewport().set_input_as_handled()
+	if e.keycode in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+		keyboard_drive=true
 	if e.keycode==KEY_SHIFT: shifts[e.location]=true
 	keys[e.keycode] = true
 	match e.keycode:
@@ -414,6 +425,9 @@ func _process(dt):
 	if page=="race": update_hud(dt)
 	elif page=="garage": garage.animate(dt)
 
+func km(metres):
+	return "%.2f km"%(metres/1000.0)
+
 func clock(ticks):
 	return "%d:%02d"%[int(ticks/3600.0),int(ticks/60.0)%60]
 
@@ -424,17 +438,23 @@ func update_hud(dt):
 	dash.view = drive_view
 	dash.shield = r.shield
 	dash.repair = r.recovery if not r.hidden else 0
-	dash.return_arrow = r.x>0.25
+	dash.return_arrow = not r.tour and r.x>0.25
 	for key in pads:
 		pads[key].modulate=Color("#b9edff") if down(key,PAD_KEYS[key][0],PAD_KEYS[key][1]) else Color.WHITE
+		if keyboard_drive and not fingers and not touch:
+			pads[key].modulate.a=.09 if r.speed!=0 else .45
 	dash.boosting = r.boost
 	dash.queue_redraw()
-	hud.time.text = ("Free Roam    •    %d m"%r.path) if mode else "Level %d     %s / %s"%[tier+1,clock(r.active),clock(r.target)]
-	if r.roam:
-		hud.score.text=str(r.score())
-		hud.stats.text="Near misses %d  •  Top %d km/h"%[r.stats.passes,roundi(r.stats.peak)]
+	hud.time.text=km(r.path) if mode else "%s    %s / %s"%[km(r.path),clock(r.active),clock(r.target)]
+	if r.roam: hud.score.text=str(r.score())+" pts"
+	if r.tour:
+		var t=r.tour
+		hud.region.text=t.NAMES[t.region]
+		hud.score.text="%d / 30 ★"%t.found.size()
+		if t.gate_time: hud.region.text+="   "+clock(t.gate_time)
+		dash.tour=t
 	hud.line.visible = not mode
-	hud.line.size.x = maxf(1,308*r.active/float(r.target))
+	hud.line.size.x = maxf(1,280*r.active/float(r.target))
 	hud.gauge.size.y=54 if drive_view==1 else 100
 	hud.gauge.position.y=644 if drive_view==1 else 598
 	hud.speed.visible=drive_view!=1
@@ -443,6 +463,7 @@ func update_hud(dt):
 	hud.fuel.visible = r.fuel>0
 	hud.light.modulate = Color("#ffdf61") if r.lamps else Color.WHITE
 	hud.info.text = ["Chase","Cockpit","Bonnet","Bumper"][drive_view] if hint_time>0 else ("Shield  %d"%ceili(r.shield/60.0) if r.shield else ("Near miss!" if hint_time<0 else ""))
+	if r.tour and r.tour.notice: hud.info.text=r.tour.message
 	var msg = ""
 	if r.start: msg = str(ceili(r.start/60.0))
 	elif r.recovery>120 and not r.hidden: msg = "Repairing..."
@@ -453,7 +474,7 @@ func update_hud(dt):
 	hud.message.visible = msg!=""
 	hud.skip.visible = r.recovery<=180 and r.recovery>120 and not r.hidden
 	hud.hint.text = "W / ↑   Go      A D / ← →   Steer      S / ↓   Back" if not tutorial[0] else ("A D / ← →   Steer     •     Shift + W   Boost" if not tutorial[1] else "Shift + W   Boost     •     H   Horn     •     V   View")
-	hud.hint.visible = opts.hints and not r.recovery and not r.start and (r.active<480 or not r.rolling)
+	hud.hint.visible = opts.hints and not r.recovery and not r.start and r.elapsed<240 and not tutorial[1]
 	hud.hint_back.visible = hud.hint.visible
 	hud.frame.visible=r.opts.mirror
 	hud.mirror.visible=r.opts.mirror
@@ -467,6 +488,7 @@ func pause():
 	world.mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	screen("pause",resume)
 	ui.heading("Pit stop",resume)
+	ui.text("%s   •   %d near misses   •   Top %d km/h"%[km(run.path),run.stats.passes,roundi(run.stats.peak)],531,31,692,54,21,"#a9f6ff",2)
 	ui.focus_first = ui.button("Resume",417,141,446,95,resume,GREEN,"drive",40)
 	ui.button("Restart",245,279,378,76,confirm.bind(start),BLUE,"flag",29)
 	ui.button("Settings",656,279,378,76,settings,NAVY,"gear",29)
@@ -474,6 +496,7 @@ func pause():
 	ui.button("Home",656,389,378,76,confirm.bind(home),NAVY,"back",29)
 	ui.button("M   Mirror   "+("ON" if opts.mirror else "OFF"),245 if mode else 451,497,378,74,toggle_mirror,TEAL,"",24)
 	if mode: ui.button("Change route",656,497,378,74,confirm.bind(maps),BLUE,"map",26)
+	if run.tour: ui.text("%d / 10 places    •    %d / 30 stars    •    %d circuits"%[run.tour.seen.size(),run.tour.found.size(),run.tour.gates],124,574,1032,44,20)
 	ui.text("L   Lights     •     H   Horn     •     V   Camera     •     Space   Brake     •     Shift + W   Nitrox",35,611,1210,56,22)
 
 func resume():
@@ -492,6 +515,7 @@ func leave(action):
 	run = null
 	world.mirror.free()
 	if action!=start:
+		if route==5: route=0
 		random_session=false
 		if action!=home: world.garage(data.cars[data.slot])
 	action.call()
@@ -510,7 +534,7 @@ func results():
 	ui.panel(207,132,866,356,NAVY,34,3)
 	ui.text(Run.MAPS[route],220,160,840,68,47,GOLD)
 	ui.text("Level %d     •     %d of 5 stamps"%[tier+1,profile.count(tier)],230,239,820,46,27)
-	ui.text("%s      •      %d metres      •      %d km/h"%[clock(result.time),result.metres,result.peak],226,310,828,54,32)
+	ui.text("%s      •      %s      •      %d km/h"%[clock(result.time),km(result.metres),result.peak],226,310,828,54,32)
 	ui.text("New personal best!" if wins else "Great driving!",240,390,800,64,36,"#56f2c2")
 	if wins: ui.button("",248,379,76,70,records,GOLD,"cup")
 	ui.focus_first = ui.button("Next map",475,551,330,90,advance,GREEN,"next",32)
@@ -524,7 +548,7 @@ func advance():
 	start()
 
 func settings():
-	if page not in ["settings","credits","graphics"]: prev_page=page
+	if page not in ["settings","about","graphics","posters","remove_poster"]: prev_page=page
 	screen("settings",settings_back)
 	ui.heading("Settings",settings_back)
 	ui.panel(50,112,1180,545,NAVY)
@@ -535,7 +559,7 @@ func settings():
 		var b = ui.button(labels[i]+("     ON" if opts[key] else "     OFF"),83+(i%2)*373,143+floori(i/2.0)*85,353,63,toggle.bind(key),GREEN if opts[key] else "#335079","",20)
 		b.disabled = run!=null and i<4
 	ui.select("Race duration",["Level default","2 minutes","3 minutes","4 minutes","5 minutes"],[0,120,180,240,300].find(int(opts.duration)),847,133,335,func(i): opts.duration = [0,120,180,240,300][i]).disabled = run!=null
-	ui.select("Maximum speed",["35 km/h","45 km/h","55 km/h","65 km/h","75 km/h","90 km/h"],[35,45,55,65,75,90].find(int(opts.limit)),847,223,335,func(i): opts.limit = [35,45,55,65,75,90][i]).disabled = run!=null
+	ui.select("Maximum speed",Run.LIMITS.map(func(v): return "Full speed" if v==158 else str(v)+" km/h"),Run.LIMITS.find(int(opts.limit)),847,223,335,func(i): opts.limit=Run.LIMITS[i]).disabled=run!=null
 	for j in 2:
 		var id = ["sound","music"][j]
 		ui.text(["Sound effects","Music"][j],847,323+72*j,320,28,20,WHITE,0)
@@ -543,8 +567,9 @@ func settings():
 		slider.value = opts[id]
 		slider.value_changed.connect(func(v): opts[id]=v)
 		ui.place(slider,847,350+j*72,335,34)
-	ui.text("Now playing   /   "+Sound.SONGS[sound.track][0],88,491,491,57,21,"#aceeff",0)
-	ui.button("About & credits",584,488,210,46,credits,BLUE,"",18)
+	ui.button("Posters",85,488,214,46,open_posters,TEAL,"",19).disabled=run!=null
+	ui.text(Sound.SONGS[sound.track][0],310,489,258,46,17,"#aceeff")
+	ui.button("About",584,488,210,46,about,BLUE,"",20)
 	ui.button("Auto slow    "+("ON" if opts.slow or tier<2 else "OFF"),439,555,355,70,toggle.bind("slow"),GREEN if opts.slow or tier<2 else BLUE,"",21).disabled=run!=null or tier<2
 	ui.button("Skip track",841,476,338,56,func(): sound.skip(); settings(),BLUE)
 	ui.button("Graphics & voice",85,555,338,70,graphics,BLUE,"gear",21)
@@ -581,22 +606,38 @@ func change_blur():
 	if run: run.opts.blur=opts.blur
 	graphics()
 
-func credits():
-	screen("credits",settings)
-	ui.heading("About & credits",settings)
-	ui.panel(90,111,1100,543,NAVY)
-	var hint = ui.text("Open the RaceItUp website in your browser",123,132,530,52,19,"#aceeff",0)
-	ui.button(WEBSITE,663,132,492,52,func():
+func open_posters():
+	preload("poster_menu.gd").show_menu(self)
+
+func about():
+	screen("about",settings)
+	ui.heading("About",settings)
+	ui.panel(245,117,790,527,NAVY)
+	ui.text("RaceItUp",323,135,634,67,50,GOLD)
+	ui.text("Developed by Prateek Dubey",323,204,634,39,24)
+	ui.text("Version %s   •   Godot %s   •   Audio %s"%[ProjectSettings.get_setting("application/config/version"),Engine.get_version_info().string.get_slice("-",0).get_slice(".stable",0),sound.backend],275,252,730,36,18)
+	var hint=ui.text("Open the game website in your browser",323,309,634,37,19,"#aceeff")
+	ui.button(WEBSITE,343,354,594,64,func():
 		if OS.shell_open(WEBSITE) != OK:
 			hint.text = "Enter this address in your browser to visit."
-	,BLUE,"",21)
-	var body = RichTextLabel.new()
+	,BLUE,"",24)
+	ui.button("Developer website",343,438,344,60,func(): OS.shell_open("https://prateekdubey.in/"),TEAL,"",21)
+	ui.button("GitHub",709,438,228,60,func(): OS.shell_open("https://github.com/indipranisha/RaceItUp"),BLUE,"",21)
+
+	ui.button("Credits and licences",343,516,594,52,licences,NAVY,"",20)
+	ui.text("Made with FMOD Studio by Firelight Technologies Pty Ltd.",270,581,740,37,17,"#aceeff")
+
+func licences():
+	screen("licences",about)
+	ui.heading("Credits and licences",about)
+	ui.panel(90,111,1100,543,NAVY)
+	var body=RichTextLabel.new()
 	body.add_theme_font_size_override("normal_font_size",19)
-	body.text = "RaceItUp 0.5.1   /   Original procedural soundtrack   /   CC0 1.0\n\n"
+	body.text="RaceItUp   •   Prateek Dubey\nOriginal procedural soundtrack   •   CC0 1.0\n\n"
 	for item in Sound.SONGS: body.text+=item[0]+"     "+str(item[1])+" BPM\n"
-	for name in ["Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
+	for name in ["FMOD-Notice","FMOD-Bindings","Scenery","Godot-License","Nunito-License","Russo-License","Godot-ThirdParty"]:
 		body.text+="\n\n"+name+"\n\n"+FileAccess.get_file_as_string("res://assets/"+name+".txt")
-	ui.place(body,123,207,1032,420)
+	ui.place(body,123,135,1032,494)
 
 func toggle(key):
 	opts[key] = not opts[key]
@@ -632,7 +673,7 @@ func records():
 	var record = data.records[ids[record_index]]
 	ui.panel(98,125,1084,465,NAVY)
 	ui.select("Drive",ids,record_index,157,144,953,func(i): record_index=i; records())
-	var labels = {"time":"Best finish","split":"First 500 m","passes":"Near misses","peak":"Top km/h","average":"Average km/h","metres":"Metres","clean":"Clean metres","hits":"Fewest bumps","nitro":"Boost time"}
+	var labels = {"time":"Best finish","split":"First 500 m","passes":"Near misses","peak":"Top km/h","average":"Average km/h","metres":"Distance","clean":"Clean distance","hits":"Fewest bumps","nitro":"Boost time"}
 	var i = 0
 	for metric in labels:
 		var free_score=metric=="time" and " · Free · " in ids[record_index]
@@ -644,7 +685,7 @@ func records():
 		var value = "—"
 		var total=record.get("last",{}).get(key) if show_last else stats.value if stats else null
 		if total!=null and (key!="split" or total>0):
-			value = precise_clock(total) if key in ["time","split","nitro"] else "%.1f"%total if key in ["peak","average","metres","clean"] else str(int(total))
+			value = precise_clock(total) if key in ["time","split","nitro"] else km(total) if key in ["metres","clean"] else "%.1f"%total if key in ["peak","average"] else str(int(total))
 		ui.text(value,x,y+27,325,45,32)
 		if stats and not show_last: ui.text(stats.car+"  •  "+stats.date,x,y+72,325,21,14,"#abd2ed")
 		i+=1
@@ -695,8 +736,8 @@ func verify():
 	graphics()
 	await snap("graphics")
 	settings()
-	credits()
-	await snap("credits")
+	about()
+	await snap("about")
 	start()
 	run.start = 0
 	run.world = 8000

@@ -1,8 +1,8 @@
 extends RefCounted
 const Car = preload("car.gd")
 const Run = preload("run.gd")
-const DEFAULTS = {"cruise":false,"duration":0,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":90,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
-var data = {"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
+const DEFAULTS = {"cruise":false,"duration":0,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":158,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
+var data = {"speed_revision":2,"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
 const Paths=preload("install_paths.gd")
 var file:String
 var read_only=false
@@ -24,7 +24,11 @@ func _init(location="",legacy="user://profile.json"):
 		var parsed = JSON.new()
 		if parsed.parse(FileAccess.get_file_as_string(file+suffix))==OK and valid(parsed.data):
 			data = parsed.data
+			# The previous 90 km/h default represented unrestricted speed.
+			if not data.has("speed_revision") and data.options.get("limit")==90: data.options.limit=158
+			data.speed_revision=2
 			data.options.merge(DEFAULTS)
+			if data.has("posters"): data.posters=data.posters.map(func(id): return int(id))
 			data.slot = int(data.slot)
 			data.stamps = data.stamps.map(func(value): return int(value))
 			data.queue = data.queue.map(func(value): return int(value))
@@ -112,9 +116,13 @@ func valid_car(d):
 func valid(v):
 	if not (v is Dictionary and v.get("version")==1 and v.get("options") is Dictionary and v.get("cars") is Array and v.cars.size()==5 and v.get("records") is Dictionary and v.get("stamps") is Array and v.get("queue") is Array): return false
 	if not index_ok(v.get("slot"),4) or not index_ok(v.get("clock"),35999): return false
+	if v.has("posters"):
+		if not v.posters is Array or v.posters.size()>6: return false
+		for id in v.posters:
+			if not index_ok(id,5) or v.posters.count(id)!=1: return false
 	for d in v.cars:
 		if not valid_car(d): return false
-	var allowed={"duration":[0,120,150,180,240,300],"limit":[35,45,55,65,75,90]}
+	var allowed={"duration":[0,120,150,180,240,300],"limit":Run.LIMITS}
 	for key in DEFAULTS:
 		var val=v.options.get(key,DEFAULTS[key])
 		if DEFAULTS[key] is bool:
@@ -180,7 +188,7 @@ func record(r):
 	if r.active>0 and (r.roam or r.finished):
 		var id = r.level*5+r.route
 		if not r.roam and not data.stamps.has(id): data.stamps.append(id)
-		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%ds"%(r.target/60),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==90 else " %d"%r.opts.limit]
+		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%ds"%(r.target/60),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==158 else " %d"%r.opts.limit]
 		recent_key=key
 		var record_set = data.records.get(key,{})
 		var result = r.result()

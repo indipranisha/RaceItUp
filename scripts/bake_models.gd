@@ -3,8 +3,8 @@ extends SceneTree
 # Source geometry stays outside res://. Ship only preprocessed meshes and LODs.
 func _initialize():
 	var src=ProjectSettings.globalize_path("res://")+"../art/"
-	for category in ["roadside","vehicles"]:
-		var folder=src+category+"/"
+	for category in (["vehicles"] if "--cars" in OS.get_cmdline_user_args() else ["roadside","vehicles"]):
+		var folder=src+("coachwork" if category=="vehicles" else category)+"/"
 		for file in DirAccess.get_files_at(folder):
 			if file.get_extension() not in ["gltf","glb"]: continue
 			var doc=GLTFDocument.new()

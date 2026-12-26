@@ -15,6 +15,11 @@ const SONGS = [
 var prefs
 var queue
 var bank = {}
+var server
+var loaded={}
+var cache=""
+var backend="Godot"
+const Voice=preload("fmod_voice.gd")
 var engine
 var rush
 var skid
@@ -87,17 +92,38 @@ func sample(kind):
 
 func play(kind,pitch,db,music=false):
 	if prefs.mute and not kind in ["motor","wind","skid","reverse","surf","meadow","woods","town","snow"]: return
+	var clip=sample(kind)
+	var gain=db+linear_to_db(maxf(0.0001,(prefs.music if music else prefs.sound)/100.0))
+	if server:
+		var voice=Voice.new()
+		voice.mixer=self
+		voice.stream=clip
+		voice.muted=prefs.mute
+		voice.pitch_scale=pitch
+		voice.volume_db=gain
+		voice.cursor="-"+str(get_child_count())
+		add_child(voice)
+		if voice.play(): return voice
+		voice.free()
+		backend="FMOD + Godot"
 	var n = AudioStreamPlayer.new()
 	add_child(n)
-	n.stream = sample(kind)
+	n.stream = clip
 	n.pitch_scale = pitch
-	n.volume_db = db+linear_to_db(maxf(0.0001,(prefs.music if music else prefs.sound)/100.0))
+	n.volume_db = gain
 	n.finished.connect(n.queue_free)
 	n.play()
 	return n
 
 func setup(options,bag):
 	prefs = options
+	cache=preload("install_paths.gd").data_dir().path_join("Sound")
+	if Engine.has_singleton("FmodServer") and DisplayServer.get_name()!="headless" and DirAccess.make_dir_recursive_absolute(cache)==OK:
+		server=Engine.get_singleton("FmodServer")
+		get_parent().add_child(ClassDB.instantiate("FmodListener3D"))
+		backend="FMOD"
+		print("FMOD audio ready")
+	old_mute=not prefs.mute
 	queue = bag
 	seed_audio.seed = 121
 	for kind in ["0","1","2","3","4","horn","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
@@ -126,7 +152,12 @@ func skip():
 	remaining = 0
 
 func _process(dt):
+	if server: server.update()
 	if old_mute!=prefs.mute:
+		for voice in get_children():
+			if voice is Voice:
+				voice.muted=prefs.mute
+				voice.apply_gain()
 		AudioServer.set_bus_mute(0,prefs.mute)
 		old_mute=prefs.mute
 	if paused or prefs.mute or not prefs.music: return
@@ -143,6 +174,12 @@ func _process(dt):
 	note(track,beat,sin(blend*PI/6.0))
 	beat+=1
 	if beat>=480: skip()
+
+func _exit_tree():
+	if server:
+		for path in loaded: server.unload_file(path)
+		loaded.clear()
+		server=null
 
 func note(track_id,beat_id,gain):
 	var song=SONGS[track_id]
@@ -189,18 +226,19 @@ func drive(r):
 	if not r:
 		skid.volume_db=-80
 		return
-	var bed=bank[["surf","meadow","woods","town","snow"][r.route]]
+	var region=r.tour.BIOMES[r.tour.region] if r.tour else r.route
+	var bed=bank[["surf","meadow","woods","town","snow"][region]]
 	if ambience.stream!=bed:
 		ambience.stream=bed
 		ambience.play()
 	var time=r.world/60.0
 	var dusk=1-smoothstep(0,90,time)+smoothstep(300,390,time)
-	ambience.volume_db=db-29.0+(dusk*6 if r.route in [1,2] else -dusk*4)
+	ambience.volume_db=db-29.0+(dusk*6 if region in [1,2] else -dusk*4)
 	ambience.pitch_scale=0.94+0.08*sin(time*TAU/10)
-	load_motor.pitch_scale=1.31+absf(r.speed)*0.026
+	load_motor.pitch_scale=1.31+absf(r.speed)*0.017
 	skid.volume_db=move_toward(skid.volume_db,-80.0,get_process_delta_time()*210) if db> -70 else -80
-	road_noise.pitch_scale = [0.43,0.55,0.62,0.72,0.85][r.route]+absf(r.speed)*0.005
-	engine.pitch_scale = 1.65 if r.speed<0 else [0.92,0.78,0.71,0.89,0.65][vehicle]+absf(r.speed)*0.026
+	road_noise.pitch_scale = [0.43,0.55,0.62,0.72,0.85][region]+absf(r.speed)*0.005
+	engine.pitch_scale = 1.65 if r.speed<0 else [0.92,0.78,0.71,0.89,0.65][vehicle]+absf(r.speed)*0.017
 	if r.speed>0.6*r.CAPS[r.level] and (r.braking or abs(r.steer)>0.8):
 		skid.volume_db = db-22
 		skid.pitch_scale = 0.86 if r.braking else 1.23

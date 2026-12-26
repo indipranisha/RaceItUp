@@ -44,13 +44,19 @@ Section
   IfErrors failure
   install:
   ClearErrors
+  SetOverwrite ifdiff
+  File "..\dist\windows\fmod.dll"
+  File "..\dist\windows\fmodstudio.dll"
+  File "..\dist\windows\libGodotFmod.windows.template_release.x86_64.dll"
+  IfErrors rollback
+  SetOverwrite on
   Rename "$INSTDIR\RaceItUp.new" "$INSTDIR\RaceItUp.exe"
   IfErrors rollback
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors rollback
   CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.1"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.6.0"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Delete "$INSTDIR\RaceItUp.old"
   StrCmp $updatePid "" done
@@ -71,12 +77,19 @@ Section
   done:
 SectionEnd
 Section "Uninstall"
+  Delete "$INSTDIR\fmod.dll"
+  Delete "$INSTDIR\fmodstudio.dll"
+  Delete "$INSTDIR\libGodotFmod.windows.template_release.x86_64.dll"
   Delete "$SMPROGRAMS\RaceItUp.lnk"
   Delete "$INSTDIR\RaceItUp.exe"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${APPKEY}"
   RMDir "$INSTDIR"
   MessageBox MB_YESNO|MB_DEFBUTTON2 "Also remove local cars, stamps, and records?" /SD IDNO IDNO keep
+  Delete "$INSTDIR\Data\Posters\poster-??.jpg"
+  RMDir "$INSTDIR\Data\Posters"
+  Delete "$INSTDIR\Data\Sound\*.wav"
+  RMDir "$INSTDIR\Data\Sound"
   Delete "$INSTDIR\Data\profile.json"
   Delete "$INSTDIR\Data\profile.json.bak"
   Delete "$INSTDIR\Data\profile.json.tmp"

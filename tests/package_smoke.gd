@@ -12,14 +12,14 @@ func check_start():
 	await create_timer(0.6).timeout
 	game.settings()
 	for button in game.ui.get_children():
-		if button is Button and button.text=="About & credits":
+		if button is Button and button.text=="About":
 			button.pressed.emit()
 			break
 	var found_site=false
 	for button in game.ui.get_children():
 		if button is Button and button.text=="https://raceitup.prateekdubey.in":
 			found_site=button.is_visible_in_tree() and not button.disabled and button.pressed.has_connections()
-	if game.page!="credits" or not found_site:
+	if game.page!="about" or not found_site:
 		printerr("The About screen is missing the website button")
 		quit(1)
 		return
@@ -32,11 +32,11 @@ func check_start():
 	game.run.world=7000
 	game.send_key(KEY_W,true)
 	await create_timer(1.3).timeout
-	print("0.5.1 driving at ",game.run.speed," km/h")
+	print("0.6.0 driving at ",game.run.speed," km/h")
 	game.send_key(KEY_SHIFT,true)
 	await create_timer(0.3).timeout
 	print("Shift+W speed ", game.run.speed, " km/h ")
-	var ok=game.run.boost and game.run.speed==42
+	var ok=game.run.boost and game.run.speed==73.5
 	game.send_key(KEY_V,true)
 	await create_timer(0.25).timeout
 	print("Cockpit ", game.world.cockpit.visible)

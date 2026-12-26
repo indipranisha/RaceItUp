@@ -2,6 +2,7 @@
 # Release host: macOS with Godot templates from setup.sh build and NSIS 3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+bash scripts/fmod_setup.sh
 g="$PWD/.tools/Godot.app/Contents/MacOS/Godot"
 version=$(awk -F'"' '/^config\/version=/{print $2}' game/project.godot)
 out="$PWD/dist/$version"

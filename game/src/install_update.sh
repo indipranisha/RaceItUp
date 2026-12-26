@@ -25,7 +25,7 @@ case "$(uname -s)" in
     Linux)
         actual=$(sha256sum < "$package")
         [ "${actual%% *}" = "$digest" ]
-        tar -xzf "$package" -C "$work" RaceItUp/RaceItUp.x86_64
+        tar -xzf "$package" -C "$work" RaceItUp
         new="$work/RaceItUp/RaceItUp.x86_64"
         [ -f "$new" ] && [ ! -L "$new" ]
         chmod 755 "$new"
@@ -49,6 +49,13 @@ launch() {
     fi
 }
 printf failed > "$note"
+if [ "$(uname -s)" = Linux ]; then
+    for library in "$work"/RaceItUp/lib*.so*; do
+        [ -f "$library" ] && [ ! -L "$library" ]
+        install -m 755 "$library" "$dir/$(basename "$library").next"
+        mv "$dir/$(basename "$library").next" "$dir/$(basename "$library")"
+    done
+fi
 mv "$target" "$old"
 if mv "$new" "$target" && launch; then
     rm -rf "$old"

@@ -74,7 +74,7 @@ func question(t,yes):
 	ui.button("Continue",675,343,346,80,yes,RED)
 
 func save():
-	if d!=original: question("Save changes to car %d?"%(slot+1),commit)
+	if d!=original: question("Save changes to your %s?"%Car.TYPES[int(d.model)],commit)
 	else: commit()
 
 func commit():
@@ -122,7 +122,11 @@ func refresh():
 	ui.panel(115,23,360,88,NAVY,19)
 	var slots = []
 	for i in 5:
-		slots.append("Car %d   /   %s"%[i+1,Car.TYPES[int(d.model if slot==i else main.data.cars[i].model)]])
+		var design=d if slot==i else main.data.cars[i]
+		var title=Car.TYPES[int(design.model)]
+		if slots.has(title):
+			title+=" · "+(design.name if design.name else design.body)
+		slots.append(title)
 	ui.select("My garage",slots,slot,134,27,320,slot_changed)
 	ui.button("Undo",495,32,105,56,undo,NAVY,"",20).disabled = history.is_empty()
 	ui.button("Redo",612,32,105,56,undo.bind(true),NAVY,"",20).disabled = future.is_empty()
@@ -322,7 +326,8 @@ func saved_art():
 		for image in images:
 			var id=image.sha256_text()
 			if not library.has(id): library[id]={"image":image,"cars":[]}
-			if not (i+1) in library[id].cars: library[id].cars.append(i+1)
+			var title=Car.TYPES[int(car.model)]
+			if title not in library[id].cars: library[id].cars.append(title)
 	return library.values()
 
 func art_library(page=0):
@@ -340,7 +345,7 @@ func art_library(page=0):
 		button.icon=Car.texture(item.image)
 		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		button.add_theme_constant_override("icon_max_width",124)
-		ui.text("Car "+" · ".join(item.cars),x,y+160,192,33,18)
+		ui.text(" · ".join(item.cars),x,y+160,192,33,18)
 	ui.button("Previous",163,611,270,65,art_library.bind(page-1),BLUE).disabled=page==0
 	ui.button("Cancel",505,611,270,65,refresh,NAVY)
 	ui.button("Next",847,611,270,65,art_library.bind(page+1),BLUE).disabled=items.size()<=(page+1)*10
@@ -352,7 +357,7 @@ func use_art(image):
 func clear_art():
 	var count=0
 	for marks_list in d.vinyl.values(): count+=marks_list.size()
-	question("Clear badge and %d stickers from car %d?"%[count,slot+1],func():
+	question("Clear badge and %d stickers from %s?"%[count,Car.TYPES[int(d.model)]],func():
 		remember()
 		d.logo=""
 		d.vinyl={}

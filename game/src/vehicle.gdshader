@@ -5,6 +5,7 @@ uniform sampler2D original : source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D details : hint_normal,filter_linear_mipmap;
 uniform sampler2D orm : filter_linear_mipmap;
 uniform sampler2D artwork : source_color,filter_linear,repeat_disable;
+uniform bool separate_wheels=true;
 uniform vec3 center;
 uniform vec3 extent;
 uniform vec3 metres;
@@ -75,7 +76,7 @@ void fragment(){
 	float blue=(rgb.b-rgb.r)/max(0.04,brightness);
 	float colored=smoothstep(0.125,0.36,blue)*smoothstep(0.018,0.084,brightness);
 	float tire=length(vec2((z-(z<0.?axle.x:axle.y))*metres.z,y*metres.y-axle.z));
-	if(x>0.51 && tire<axle.z*1.025 && (tire<axle.z*0.955 || colored<0.44)) discard;
+	if(separate_wheels && x>0.51 && tire<axle.z*1.025 && (tire<axle.z*0.955 || colored<0.44)) discard;
 	bool side=dir.x>dir.z && dir.x>dir.y*0.66;
 	bool rear=z>0.0;
 	float belt=model==2?0.681:(model==4?0.589:0.62);

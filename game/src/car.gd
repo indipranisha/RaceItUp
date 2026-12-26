@@ -6,7 +6,7 @@ const BUMPER_HEIGHT=[0.487,0.609,0.736,0.458,0.574]
 const Spec=preload("vehicle_spec.gd")
 const C = preload("coachwork.gd")
 const S = preload("shapes.gd")
-const TYPES = ["Hatchback","SUV","Pickup","Sedan","Minibus"]
+const TYPES = ["Hatchback","SUV","Truck","Sedan","Minivan"]
 const PARTS = ["Body","Left front door","Right front door","Left rear door","Right rear door","Left front fender","Right front fender","Left rear fender","Right rear fender","Front bumper","Rear bumper","Bonnet","Roof","Tailgate"]
 const HORNS = ["Beep","Double","Trumpet","Squeak","Little bus"]
 const PALETTE = ["#ec1715","#ff6533","#ffa320","#ffd53b","#fff58b","#c4f632","#57d85d","#0cb98a","#11d9d8","#20aff9","#3571ff","#3045be","#6827d2","#b65dff","#fc72db","#ff3178","#7f2549","#815b48","#eaa570","#fffffc","#b3d3ed","#60768c","#23344f","#131921"]
@@ -39,37 +39,22 @@ func wheel(side,z,cheap):
 	var spin = Node3D.new()
 	pivot.add_child(spin)
 	wheels.append([pivot,spin,z<0,0.0,0.0])
-	var rot = Vector3(0,0,PI/2)
-	var tire = S.paint("#171d26",0.8)
-	var alloy = S.paint("#99a1a7",0.23,0.78)
-	S.cyl(spin,Vector3.ZERO,radius,0.255,tire,-1,32,rot)
-	var p = Vector3(side*0.132,0,0)
-	S.cyl(spin,p,radius*0.72,0.014,alloy,-1,32,rot)
-	S.cyl(spin,p*1.08,radius*0.64,0.01,BLACK,-1,32,rot)
-	if cheap:
-		for i in 5:
-			var angle=i*TAU/5
-			var v=Vector3(0,cos(angle),sin(angle))
-			S.box(spin,p*1.15+v*radius*0.39,Vector3(0.021,radius*0.56,0.034),alloy,Vector3(angle,0,0))
-	else:
-		C.ring(spin,p*0.91,radius*0.724,radius*0.974,tire,rot)
-		C.ring(spin,p*1.07,radius*0.66,radius*0.735,alloy,rot)
-		S.cyl(spin,p*1.106,radius*0.51,0.009,S.paint("#383a3d",0.46,0.7),-1,36,rot)
-		for i in 19:
-			var a=i*TAU/19.0
-			S.cyl(spin,p*1.158+Vector3(0,cos(a),sin(a))*radius*0.444,0.007,0.007,BLACK,-1,6,rot)
-		for i in 5:
-			var a=i*TAU/5
-			S.cyl(spin,p*1.25+Vector3(0,cos(a),sin(a))*radius*0.148,0.011,0.01,BLACK,-1,8,rot)
-		for i in 10:
-			var angle = floori(i/2.0)*TAU/5+0.465*(i%2)
-			var v = Vector3(0,cos(angle),sin(angle))
-			S.box(spin,p*1.15+v*radius*0.39,Vector3(0.02,radius*0.57,0.018),alloy,Vector3(angle+0.16*(1-2*(i%2)),0,0))
-		for i in 36:
-			var angle = i*TAU/36
-			S.box(spin,Vector3(0,cos(angle),sin(angle))*radius,Vector3(0.235,0.009,radius*0.12),BLACK,Vector3(angle,0,0))
-	S.cyl(spin,p*1.21,radius*0.18,0.018,alloy,-1,16,rot)
-	S.cyl(spin,p*1.32,radius*0.115,0.014,BLACK,-1,12,rot)
+	if not cheap:
+		var forged=load("res://assets/coachwork/wheel%d.glb"%model).instantiate()
+		spin.add_child(forged)
+		forged.scale=Vector3.ONE*radius
+		forged.rotation.y=PI if side<0 else 0.0
+		return
+	var rot=Vector3(0,0,PI/2)
+	var alloy=S.paint("#aab2bb",0.26,0.72)
+	var p=Vector3(side*0.132,0,0)
+	S.cyl(spin,Vector3.ZERO,radius,0.255,BLACK,-1,20,rot)
+	S.cyl(spin,p,radius*0.72,0.014,alloy,-1,20,rot)
+	S.cyl(spin,p*1.08,radius*0.64,0.01,BLACK,-1,20,rot)
+	for i in 5:
+		var a=i*TAU/5
+		S.box(spin,p*1.15+Vector3(0,cos(a),sin(a))*radius*0.39,Vector3(0.021,radius*0.56,0.034),alloy,Vector3(a,0,0))
+	S.cyl(spin,p*1.21,radius*0.18,0.018,alloy,-1,12,rot)
 	S.batch(spin)
 
 func build(d,cheap=false):
@@ -256,6 +241,17 @@ func lights(on,brake,indicator=0,reversing=false):
 	lacquer.set_shader_parameter("reverse_lights",reversing)
 	lacquer.set_shader_parameter("signal",int(indicator))
 	for l in beams: l.visible=on
+# At distance the original textured tyres take over, removing four spinning
+# assemblies per traffic vehicle from both the camera and the mirror.
+var detailed=true
+func near_wheels(distance,tier):
+	var close=distance<([0,29,46,62][tier]+(4 if detailed else 0))
+	if detailed!=close:
+		detailed=close
+		lacquer.set_shader_parameter("separate_wheels",close)
+		for w in wheels: w[0].visible=close
+	return close
+
 func roll(dz,turn):
 	for w in wheels:
 		w[1].rotation.x -= dz/radius

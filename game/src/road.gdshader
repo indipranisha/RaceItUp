@@ -2,8 +2,9 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D asphalt : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D wear : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+uniform bool tour=false;
 varying vec2 local;
-void vertex(){local=VERTEX.xz;}
+void vertex(){local=tour?UV:VERTEX.xz;}
 float line(float x,float width){
 	float soft=min(0.12,fwidth(x)*0.6);
 	return 1.0-smoothstep(width-soft,width+soft,abs(x));

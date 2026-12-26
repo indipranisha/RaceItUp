@@ -18,7 +18,7 @@ func snap(label):
 
 func playing_shuffle():
 	for node in game.sound.get_children():
-		if node is AudioStreamPlayer and node.stream==game.sound.bank["shuffle"] and node.playing:
+		if node.stream==game.sound.bank["shuffle"] and node.playing:
 			return true
 	return false
 
@@ -66,7 +66,9 @@ func exercise():
 	check(game.run.model==int(game.data.cars[game.active_slot].model),"saved vehicle")
 	check(game.initial_clock==selected[3] and game.run.world==(selected[3]+game.run.elapsed)%36000,"random clock progresses")
 	await snap("random")
-	check(game.hud.score.text=="0" and game.hud.mirror.visible,"live HUD starts at zero with mirror")
+	check(game.sound.backend=="FMOD" and game.sound.engine.playing,"FMOD engine active")
+	print("Mixer ",game.sound.backend)
+	check(game.hud.score.text=="0 pts" and game.hud.mirror.visible,"live HUD starts at zero with mirror")
 	game.drive_view=1
 	game.send_key(KEY_M,true)
 	game.send_key(KEY_M,false)
@@ -87,7 +89,7 @@ func exercise():
 	game.send_key(KEY_W,true)
 	for tick in 75: await physics_frame
 	await snap("live-score")
-	check(int(game.hud.score.text)>0 and game.hud.stats.text.contains("Top "),"points and speed while moving")
+	check(game.hud.score.text.to_int()>0 and game.hud.time.text.ends_with(" km"),"points and speed while moving")
 	check(game.world.others[0].plate_number==traffic.number and traffic.number!=old_number,"recycled traffic updates plates")
 	var points=game.run.score()
 	game.change_view()

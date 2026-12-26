@@ -1,5 +1,7 @@
 extends RefCounted
 # The simulation uses fixed 60 Hz ticks. Rendering, menus and audio never advance it.
+const Tour=preload("tour.gd")
+var tour
 const Spec=preload("vehicle_spec.gd")
 var model=0
 var random_drive=false
@@ -8,10 +10,12 @@ var prev_x=-5.25
 const HZ = 60
 const DT = 1.0 / HZ
 const DURATIONS = [120,150,180,240,300]
-const CAPS = [35,45,55,65,75]
-const CRUISE = [25,30,40,45,55]
+const CAPS = [49,63,77,91,105]
+const BOOST=1.5
+const LIMITS=[35,45,55,65,75,90,105,120,158]
+const CRUISE = [35,42,56,63,77]
 const LANES = [-5.25,-1.75,1.75,5.25]
-const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass"]
+const MAPS = ["Sunny Coast","Orchard Hills","Pine Valley","Rainbow Town","Snowcap Pass","World Tour"]
 const LEVELS = ["First drive","Explorer","Cruiser","Racer","Champion"]
 var opts: Dictionary
 var level: int
@@ -81,6 +85,8 @@ func _init(settings: Dictionary, tier:int, place:int, endless:bool, clock:int, s
 		set_speed(traffic[-1])
 		assign_plate(traffic[-1])
 
+	if route==5: tour=Tour.new(self)
+
 func assign_plate(t):
 	var number=plate_rng.randi_range(100000,999999)
 	while traffic.any(func(other): return other.get("number")==number):
@@ -126,8 +132,9 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		recovery -= 1
 		if recovery == 120:
 			x = last_safe
+			if tour: tour.restore(self)
 			for t in traffic:
-				if abs(t.d)<48:
+				if not tour and abs(t.d)<48:
 					recycle(t)
 		if recovery<=120 and recovery%60==0:
 			events.append("go" if not recovery else "tick")
@@ -151,20 +158,27 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		elif cruising: desired = minf(cap,CRUISE[level])
 	var safe = false
 	if (level<2 or opts.assist or opts.get("slow",false)) and desired>0:
-		for t in traffic:
-			if t.v>0 and t.d>0 and t.d<maxf(16.0,(speed/3.6-t.v)*2.8+10) and abs(t.x-x)<2.2:
+		for t in (tour.vehicles if tour else traffic):
+			if tour:
+				var delta=t.pos-tour.pos
+				var ahead=delta.dot(Tour.facing(tour.yaw))
+				if ahead>0 and ahead<maxf(16,(speed/3.6-t.v)*3.2+10) and t.v>0 and absf(tour.pos.length()-t.pos.length())<2.45 and absf(angle_difference(tour.yaw,Tour.angle(tour.pos)))<.38:
+					desired=minf(desired,maxf(0,t.v*3.6+(ahead-10)*2))
+					safe=true
+				continue
+			if t.v>0 and t.d>0 and t.d<maxf(16.0,(speed/3.6-t.get("velocity",t.v))*3.2+10) and abs(t.x-x)<2.2:
 				desired = minf(desired,maxf(0,t.get("velocity",t.v)*3.6+(t.d-10)*2))
 				safe = true
 	# A quicker launch on the two introductory tiers keeps short taps responsive.
-	var acceleration = [30,27,24,22,20][level]
-	var rate = 56 if brake else (32 if braking or safe or base<0 else (acceleration if desired else 10))
+	var acceleration = [43,40,37,35,32][level]
+	var rate = 78 if brake else (48 if braking or safe or base<0 else (acceleration if desired else 10))
 	if base*desired<0: desired = 0
 	previous_base=base
 	base = move_toward(base,desired,rate*DT)
 	if not shift or not forward: locked = false
 	elif braking or safe or backward: locked = true
-	boost = forward and shift and not locked and base>0 and fuel>0
-	speed = minf(base*(1.2 if boost else 1.0),opts.limit)
+	boost = forward and shift and not locked and 0<base and base<opts.limit and fuel>0
+	speed = minf(base*(BOOST if boost else 1.0),opts.limit)
 	if boost:
 		fuel = maxi(0,fuel-20)
 		stats.nitro += 1
@@ -193,6 +207,10 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		return
 	steer = move_toward(steer,turn,DT*10.0)
 	direction = steer*clampf(speed/14.0,-0.7,1.0)
+	if tour:
+		tour.drive(self,dz,turn)
+		if shield: shield-=1
+		return
 	var dx = direction*(3.9+absf(speed)*0.028)*DT
 	if absf(x)<0.45: dx *= 0.65
 	x += dx
@@ -218,9 +236,9 @@ func recycle(t):
 		var blocked=false
 		for other in traffic:
 			if is_same(other,t) or (other.lane<2)!=(lane<2): continue
-			if absf(other.d-d)<37.0: blocked=true
+			if absf(other.d-d)<40.0: blocked=true
 		if not blocked: break
-		d+=signf(d)*39.0
+		d+=signf(d)*41.0
 	t.d = d
 	t.old_d=d
 	t.old_x=LANES[lane]
@@ -234,7 +252,7 @@ func recycle(t):
 	t.velocity=t.v
 
 func open_lane(t):
-	var closing=maxf(0.0,CAPS[level]*1.2/3.6-t.v)
+	var closing=maxf(0.0,CAPS[level]*BOOST/3.6-t.v)
 	var preview=PREVIEW[level]
 	if t.d<maxf(38,closing*preview): return false
 	# Extra sight distance at the tops of hills on the climbing routes.
@@ -269,7 +287,7 @@ func update_traffic(dz):
 			if lead<=0 or lead>64: continue
 			# Stagger BOTH lanes. Keep space for a boosted player to
 			# change lanes, even behind a slower or stopped lead vehicle.
-			var gap=34.0 if t.v>0 else 26.0
+			var gap=39.0 if t.v>0 else 26.0
 			if route in [1,2,4] and sin((distance+t.d)/48.0)>0.48: gap+=10
 			var pace=absf(ahead.get("velocity",ahead.v))
 			velocity=signf(t.v)*minf(absf(velocity),maxf(0,pace+(lead-gap)*0.85))
@@ -345,7 +363,7 @@ func resolve_contacts(dz):
 		events.append("pass")
 
 func score():
-	return floori(path)+50*stats.passes
+	return floori(path)+50*stats.passes+(tour.found.size()*100+1000*tour.gates if tour else 0)
 
 func result():
 	var r = stats.duplicate()

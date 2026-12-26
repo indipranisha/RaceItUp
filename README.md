@@ -1,14 +1,25 @@
 # RaceItUp
 
-**0.5.1 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.6.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
 
-## What's new in 0.5.1
+## World Tour in 0.6.0
 
-Open **Settings → About & credits** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the five maps, find keyboard controls and download the latest desktop release. The game still works offline.
+Select **World Tour** at Home to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and ten connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
+
+![London approaching Tower Bridge and Big Ben](docs/world-tour.png)
+
+- Collect 30 gold stars across the loops and shortcuts. Follow the cyan marker to the first gate in Paris, then clear ten gates within four minutes. You can retry indefinitely and keep exploring. Stars and gates reset on a new tour.
+- Watch for star signs at the junctions. Driving forward on Levels 1 and 2 or with steering assistance on, tap Left just before a junction on the outer ring or Right on the inner ring. The car follows the link. Reverse cancels the assist. To choose a different tier, open **Drive → Free Roam**, pick the level and select **World Tour**.
+- The five race maps and their stamps remain separate from the tour. The garage now lists Hatchback, SUV, Truck, Sedan and Minivan by body type.
+- Keyboard driving dims the touch pedals and arrows. Move the mouse or touch the screen to restore them. The odometer shows forward distance in kilometres to two decimals.
+
+## About RaceItUp
+
+Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the five maps, find keyboard controls and download the latest desktop release. The game still works offline.
 
 ## Highlights from 0.5.0
 
@@ -53,6 +64,8 @@ shasum -a 256 "$HOME/Downloads/RaceItUp-macOS.zip"
 
 ### Linux
 
+**Upgrading from 0.5.x or earlier on Linux** — Extract the full archive once to install the FMOD shared libraries beside the game. The older in-game updater only replaces the executable. Keep your existing Data directory.
+
 Use an x86_64 graphical desktop with working OpenGL and audio drivers. The archive includes the engine. It uses the system display, C runtime, audio libraries, tar and sha256sum. From a terminal, check the hash, then extract and launch as your normal user.
 
 ```sh
@@ -63,7 +76,7 @@ chmod +x "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"
 "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"
 ```
 
-If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and install any missing system libraries through your distribution. Manual upgrades use the same extraction command after closing the game. To uninstall, remove the executable and retain **Data** for a future reinstall. Source installs also create a shortcut in `~/.local/bin`, a desktop entry in `~/.local/share/applications` and an icon in `~/.local/share/icons`.
+If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and install any missing system libraries through your distribution. Manual upgrades use the same extraction command after closing the game. To uninstall, remove the executable and bundled FMOD libraries and retain **Data** for a future reinstall. Source installs also create a shortcut in `~/.local/bin`, a desktop entry in `~/.local/share/applications` and an icon in `~/.local/share/icons`.
 
 ### Updates and saves
 
@@ -83,9 +96,11 @@ The updater fetches a signed release description from GitHub and checks the pack
 
 ## Along the road
 
-All five maps feature GhostKeys, VAOS, SMART, Progressive Prateek and LinkedIn on freestanding hoardings and smaller posters. The last two designs feature the supplied portrait of Prateek Dubey.
+Roadside ads start **off**. Before driving, open **Settings → Posters → Add pictures**. Choose up to ten local JPG, PNG or WebP images, each up to 10 MB and 8192 pixels per side. The game fits the image inside the sign without stretching it. Your original stays where it is. A local JPEG copy, at most 1200 pixels on its longest side, goes in `Data/Posters`. Select a thumbnail to remove its copy.
 
-![Progressive Prateek roadside artwork](docs/roadside.png)
+GhostKeys, VAOS, SMART, Progressive Prateek, LinkedIn and Rasiktube are optional posters. Toggle each separately. These do not use your ten picture slots. Turn them off and remove your local copies for roads without advertising.
+
+![Local poster gallery and optional designs](docs/posters.png)
 
 ## Random Free Roam
 
@@ -109,16 +124,16 @@ The car card shows your actual garage design. The view card illustrates the came
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
-The normal speed cap ranges from 35 to 75 km/h. Nitrox adds 20% while held, uses 20 percentage points per second and recovers 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect.
+Level caps are 49, 63, 77, 91 and 105 km/h. Nitrox adds 50% while held, uses 20 percentage points per second and recovers 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. The former 90 km/h default migrates to Full speed. Lower limits carry over.
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
 - Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive. Choose a custom 2, 3, 4 or 5 minute duration before a race or use the tier default.
 - The progress strip counts forward motion. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
-- Free Roam and Random Free Roam show your live score, near misses and top speed in the upper right. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
+- Free Roam and Random Free Roam show your score next to distance. Pause for near misses and peak speed. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
 - The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, duration and driving assistance.
-- **My car** opens five local slots. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
+- **My car** lists five local vehicles by body style. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
 
 ![Offline badge generation and custom paint](docs/badge-studio.png)
 
@@ -132,11 +147,11 @@ Open **Settings → Graphics & voice** to see the renderer's device and active q
 | --- | --- | --- | --- | --- |
 | High | 100% | 4× MSAA | 4096 atlas, 60 m | 60 fps |
 | Balanced | 85% | 2× MSAA | 2048 atlas, 32 m | 30 fps |
-| Low | 69% | Off | Contact shading | 20 fps |
+| Low | 63% | Off | Contact shading | 20 fps |
 
 Auto starts known software adapters on Low and several integrated graphics families on Balanced. Other devices start on High. Two consecutive two-second intervals under 48 fps reduce quality during a drive. Auto can raise an initial Balanced setting after ten seconds at 58 fps or better. It avoids retrying a failed tier until a new drive. The mirror cannot exceed the main frame rate. UI stays at the display resolution.
 
-**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 1.17 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 75 km/h or 90 km/h under Nitrox with the default limit.
+**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 1.15 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 105 km/h or 157.5 km/h under Nitrox with the default limit.
 
 ![Early morning light](docs/dawn.png)
 
@@ -154,7 +169,7 @@ Every player vehicle and traffic car displays the supplied Progressive Prateek l
 
 ## Build from source
 
-Install Git and clone this public repository. The first setup downloads a pinned Godot editor and, when building, its export templates. The scripts check them against [SHA512SUMS](scripts/SHA512SUMS). Allow several GB of free space.
+Install Git and clone this public repository. The setup scripts fetch the [FMOD extension archive](https://github.com/utopia-rise/fmod-gdextension/releases/tag/6.0.1-4.4.0) and verify its pinned SHA-256. First setup also downloads a pinned Godot editor and, when building, its export templates. The scripts check them against [SHA512SUMS](scripts/SHA512SUMS). Allow several GB of free space.
 
 ```sh
 git clone https://github.com/indipranisha/RaceItUp.git
@@ -191,7 +206,7 @@ Use the downloaded editor for a local 1080p rendering benchmark. For example, fr
 .tools/Godot.app/Contents/MacOS/Godot --path game --script ../tests/benchmark.gd -- --preset=0
 ```
 
-Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
+Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traffic on Rainbow Town at night. Append `--tour` to benchmark World Tour. The separate simulation and interactive checks are described in [development status](docs/STATUS.md). To refresh the route and camera cards after editing scenery, run the same editor with `--path game --script ../scripts/route_previews.gd`, then import the project again.
 
 ## Source and credits
 
@@ -199,13 +214,14 @@ Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traff
 - [Simulation](game/src/run.gd), [world](game/src/world.gd), [car](game/src/car.gd), [garage](game/src/garage.gd), [menus](game/src/main.gd) and [save data](game/src/profile.gd) are separate scripts. Physics runs at 60 steps per second.
 - The local badge generator uses a small neural decoder for the outline and hand-drawn star, bolt and mountain motifs. It works offline and generates four variants. This is a constrained badge designer. It does not accept text prompts. To retrain it, use Python with NumPy 2.0.2 and run `python3 scripts/train_badges.py`. Training data is synthetic and defined in that script. The trained coefficients ship in game/assets/badges.json.
 - The [editable soundtrack register and synthesizer](game/src/sound.gd) contain 20 original procedural pieces under CC0 1.0. The SONGS array defines each title, tempo, key offset and phrase. The same file generates the effects. No third-party audio or samples are required.
+- Made with FMOD Studio by Firelight Technologies Pty Ltd. The native runtime uses [separate FMOD terms](https://www.fmod.com/licensing). See the [binding licence](game/assets/FMOD-Bindings.txt). The mixer writes generated WAVs under `Data/Sound`. Godot handles playback when the extension is unavailable. **Settings → About** shows the active backend and links to developer Prateek Dubey, the project site and GitHub.
 - Game engine and bundled notices are in [Godot license](game/assets/Godot-License.txt) and [third-party notices](game/assets/Godot-ThirdParty.txt). Fonts are [Nunito](game/assets/Nunito-License.txt) and [Russo One](game/assets/Russo-License.txt). Credits are available under Settings.
 - The Progressive Prateek logo and the portrait of Prateek Dubey were supplied for this game. CC0 notices for other assets do not cover these two files. Names and trademarks belong to their respective owners.
-- The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The five body meshes, adapted materials and scenery ship locally. Wheel assemblies, cockpit components, trees and road sections are built by the game.
+- The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The five body meshes, adapted materials and scenery ship locally. Blender wheel assemblies accompany the five body meshes. Godot constructs cockpit components, trees and road sections.
 
 ### Working on the models
 
-Editable geometry is in [art](art). The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
+Five editable Blender assemblies and their processed shells are in [art/coachwork](art/coachwork). To regenerate these from the original meshes, use a Python environment with Blender bpy 5.2.6 and run `python scripts/blender/models.py`. This replaces the generated files, including the .blend files. Back up manual edits first. Run `python scripts/blender/landmarks.py` for the World Tour miniatures and reimport the project. The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
 
 The [desktop workflow](.github/workflows/desktop.yml) builds each native edition, writes a disposable test save and checks it after reinstall. To check route reuse, seeded traffic and interrupted saves locally, run the editor with `--headless --path game --script ../tests/endurance.gd`.
 
