@@ -68,7 +68,23 @@ else:
     subprocess.run(["tar", "-xzf", old / asset, "-C", tmp], check=True)
 probe("install_probe", "--first")
 before = hashlib.sha256(exe.read_bytes()).digest()
-probe("release_update")
+try:
+    probe("release_update")
+except SystemExit:
+    if windows:
+        pending=data / "Update" / asset
+        note=data / "Update" / "result.txt"
+        print("Pending",list((data / "Update").iterdir()),"note",note.read_bytes() if note.exists() else None)
+        print("Install folder",list(folder.iterdir()))
+        if pending.exists():
+            sleeper=subprocess.Popen([sys.executable, "-c", "import time; time.sleep(12)"])
+            child=subprocess.Popen([pending,"/S","/UPDATEPID="+str(sleeper.pid)])
+            for i in range(20):
+                print(i,"installer status",child.poll(),"note",note.read_bytes() if note.exists() else None)
+                if child.poll()!=None: break
+                time.sleep(1)
+            print("installer exit",child.wait(timeout=70))
+    raise
 note = data / "Update" / "result.txt"
 for _ in range(90):
     if exe.exists() and not note.exists() and hashlib.sha256(exe.read_bytes()).digest() != before:

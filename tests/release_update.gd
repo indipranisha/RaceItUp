@@ -31,6 +31,7 @@ func upgrade():
 		printerr(client.state," ",client.message)
 		quit(4)
 		return
+	client.changed.connect(func(): print("Stage ",client.state," pid ", OS.get_process_id()," worker ",client.worker," running ",OS.is_process_running(client.worker) if client.worker>0 else false))
 	client.confirm(profile)
 	while client.state in ["downloading","installing"]: await process_frame
 	print("Updater ",client.current," -> ",target," ",client.state," ",client.message)
