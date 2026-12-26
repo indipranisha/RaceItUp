@@ -386,13 +386,13 @@ func _notification(what):
 		shutdown()
 
 func shutdown():
+	if page=="closing": return
 	if profile:
 		if run: profile.record(run)
 		else: profile.save()
 	page="closing"
-	sound.set_process(false)
-	for player in sound.get_children(): player.stop()
-	await get_tree().create_timer(0.14).timeout
+	sound.shutdown()
+	await sound.drain()
 	get_tree().quit()
 
 func _physics_process(_dt):

@@ -9,6 +9,10 @@ func _initialize():
 		return
 	var path=folder.path_join("profile.json")
 	var first="--first" in OS.get_cmdline_user_args()
+	var expected=OS.get_environment("PREVIOUS" if first else "CANDIDATE")
+	if expected and ProjectSettings.get_setting("application/config/version")!=expected:
+		quit(6)
+		return
 	if first==FileAccess.file_exists(path):
 		printerr("Unexpected profile state on launch")
 		quit(3)

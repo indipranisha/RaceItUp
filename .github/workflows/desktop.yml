@@ -9,7 +9,32 @@ on:
 permissions:
   contents: read
 jobs:
+  released-upgrade:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.6.2'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Upgrade installed packages and check saves and sound
+        shell: bash
+        env:
+          PREVIOUS: '0.6.1'
+          CANDIDATE: '0.6.2'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python3 tests/release_check.py
+          else
+            python tests/release_check.py
+          fi
   desktop:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/release/0.6.2'
     strategy:
       fail-fast: false
       matrix:
