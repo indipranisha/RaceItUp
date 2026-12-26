@@ -88,20 +88,23 @@ jobs:
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m "Refresh RaceItUp website for $TAG"
             git push origin HEAD:gh-pages
+            sleep 8  # Give the branch build time to appear in the Pages API.
           fi
-          # A GITHUB_TOKEN push alone does not trigger branch-based Pages.
+          # Request a build only if Pages did not start one for this commit.
           sha=$(git rev-parse HEAD)
           built() {
             gh api "$api/pages/builds/latest" --jq '.commit + ":" + .status'
           }
-          if [[ "$(built)" != "$sha:built" ]]; then
-            gh api --method POST "$api/pages/builds" --silent
-            for attempt in {1..36}; do
-              sleep 5
-              result=$(built)
-              if [[ "$result" == "$sha:built" ]]; then exit 0; fi
-              if [[ "$result" == "$sha:errored" ]]; then break; fi
-            done
-            echo "::error::Pages did not publish $sha"
-            exit 1
-          fi
+          case "$(built)" in
+            "$sha:built") exit 0 ;;
+            "$sha:building"|"$sha:queued") ;;
+            *) gh api --method POST "$api/pages/builds" --silent ;;
+          esac
+          for attempt in {1..36}; do
+            sleep 5
+            result=$(built)
+            if [[ "$result" == "$sha:built" ]]; then exit 0; fi
+            if [[ "$result" == "$sha:errored" ]]; then break; fi
+          done
+          echo "::error::Pages did not publish $sha"
+          exit 1
