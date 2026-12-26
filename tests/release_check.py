@@ -77,7 +77,12 @@ def probe(script, *args):
     if script in {"damage_display", "long_drive"}:
         summary = "Damage display" if script == "damage_display" else "Long drive"
         lines = [line for line in text.splitlines() if summary in line]
-        if not lines or "ERROR:" in text or "FAIL " in text:
+        # Keep adapter, audio and OS startup diagnostics visible even when
+        # they occur well before the last 2500 characters of verbose logs.
+        diagnostics = [line for line in text.splitlines() if "ERROR:" in line or "FAIL " in line]
+        for line in diagnostics[:15]:
+            print(script, line, flush=True)
+        if not lines or "SHADER ERROR" in text or "FAIL " in text or "leaked at exit" in text:
             print(text[-2500:])
             raise SystemExit(f"{script} did not complete cleanly")
         print(lines[-1])

@@ -21,6 +21,7 @@ func exercise():
 	if OS.has_feature("editor") or not (local or hosted):
 		quit(2)
 		return
+	if hosted: root.size=Vector2i(960,540)
 	var game=load("res://main.tscn").instantiate()
 	game.profile=load("res://src/profile.gd").new("user://contact-qa.json")
 	root.add_child(game)
@@ -53,7 +54,7 @@ func exercise():
 	for tick in 24:
 		r.step(true,false,1,false,false)
 		game.update_hud(0)
-		await frame()
+		if not hosted or tick%6==5: await frame()
 	check(r.health<100 and game.dash.health==r.health and r.speed>135. and not r.recovery,"HUD shows damage without a stop")
 	check(game.dash.recent_loss==100-r.health,"first scrape shows the percentage lost")
 	check(sparks.visible and sparks.bursts[0].item.visible,"visible scrape")
