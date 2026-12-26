@@ -48,6 +48,7 @@ esac
 download export_templates.tpz export.tpz
 unzip -oq "$tools/export.tpz" templates/macos.zip templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d "$tools"
 "$exe" --headless --path game --export-release "$os"
+if [[ $os == macOS ]]; then bash scripts/verify_mac_bundle.sh dist/RaceItUp.app; fi
 [[ ${1:-install} == install ]] || exit 0
 if [[ $os == macOS ]]; then
   mkdir -p "$HOME/Applications/RaceItUp"

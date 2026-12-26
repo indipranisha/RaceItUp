@@ -6,6 +6,10 @@ World Tour is a road-based exploration mode with a continuous island, ten region
 
 At 1920×1080 on an Apple M3 Max the World Tour benchmark measured 109–119 fps across the four views on Low and 116–120 fps on Auto at High, sampling three seconds per view. These are short renderer samples. The 20 Hz Low mirror, mesh level of detail, shorter draw range and simpler distant wheels aim to reduce GPU load. Results on integrated Windows graphics are still unmeasured.
 
+The 0.6.0 packaged Mac drive verified the FMOD engine channel, a 5.006 second card shuffle, a 73.5 km/h first-tier boost, a bonnet-view collision at 4.869 m and the four-second recovery. An isolated upgrade from the 0.5.2 Mac ZIP installed the signed update, relaunched and kept the test car, stamps, settings and score. The export also rendered all ten regions on Low with one uploaded picture and one optional poster, then restored both after reloading.
+
+A clean source build on macOS exposed an inconsistent ad hoc signature for the FMOD framework. The setup and packaging scripts now verify the bundle. If necessary they re-seal only local ad hoc exports after checking the nested framework. The first headless import can emit `texture_2d_get` diagnostics from Godot's dummy graphics driver when saving GLB previews. Check the actual rendered assets with `--verify` and [the tour smoke test](../tests/tour.gd).
+
 ## Earlier release 0.5.0
 
 This playable alpha continues [scope 1.3](../RaceItUp-Scope.md). The 0.5.0 build adds a saved artwork picker, built-in badge options, a wheel preview and last-drive figures. It tracks the two Shift keys independently, checks save bytes before rotating the backup and recovers interrupted writes. Route sections now cycle in groups with a different landmark order on later laps. Staggered traffic reserves more room for passing, especially near hill crests.

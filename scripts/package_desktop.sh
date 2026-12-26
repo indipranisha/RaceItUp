@@ -10,7 +10,7 @@ work=$(mktemp -d "$PWD/.tools/stage.XXXXXX")
 mkdir -p "$out" "$work/dist/windows" "$work/scripts" "$work/mac/RaceItUp" "$work/linux/RaceItUp"
 "$g" --path game --headless --import
 "$g" --path game --headless --export-release macOS "$work/mac/RaceItUp/RaceItUp.app"
-codesign --verify --deep --strict "$work/mac/RaceItUp/RaceItUp.app"
+bash scripts/verify_mac_bundle.sh "$work/mac/RaceItUp/RaceItUp.app"
 ditto -c -k --keepParent "$work/mac/RaceItUp" "$out/RaceItUp-macOS.zip"
 mkdir -p "$out/RaceItUp"
 ditto "$work/mac/RaceItUp/RaceItUp.app" "$out/RaceItUp/RaceItUp.app"
