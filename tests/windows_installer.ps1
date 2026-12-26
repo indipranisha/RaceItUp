@@ -21,5 +21,8 @@ Invoke-RaceItUpCheck $setup '/S'
 Invoke-RaceItUpCheck $exe "--headless --script `"$probe`""
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'RaceItUp.lnk'
 if (!(Test-Path $shortcut)) { throw 'No Start shortcut' }
+$icon = Join-Path $folder 'RaceItUp.ico'
+if ((Get-FileHash $icon).Hash -ne (Get-FileHash 'branding\icons\RaceItUp.ico').Hash) { throw 'Launcher icon mismatch' }
+if ((New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).IconLocation.Split(',')[0] -ne $icon) { throw 'Wrong shortcut icon' }
 Invoke-RaceItUpCheck "$folder\Uninstall.exe" "/S _?=$folder"
 if ((Test-Path $shortcut) -or (Test-Path $exe) -or !(Test-Path "$folder\Data\profile.json")) { throw 'Uninstall did not preserve only data' }

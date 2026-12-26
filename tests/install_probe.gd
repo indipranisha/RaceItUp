@@ -37,6 +37,8 @@ func _initialize():
 		var dash=load("res://src/dashboard.gd").new()
 		var updater=load("res://src/updater.gd").new()
 		var combined=drive.has_method("damage") and dash.has_method("health_meter") and updater.has_method("mac_request")
+		var wordmark=load("res://assets/wordmark.png")
+		combined=combined and wordmark is Texture2D and wordmark.get_width()>0
 		var car=load("res://src/car.gd")
 		combined=combined and dash.has_method("route_map") and car.HORNS[car.design(8).horn]=="Creta Signature"
 		dash.free()

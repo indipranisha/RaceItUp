@@ -22,7 +22,13 @@ Enter a nickname and choose **Drive → Race → Play** for Sunny Coast. Hold **
 
 For a first ride with a younger child, turn on **Settings → Assisted cruise** to let them focus on steering. **Free Roam** opens every route and difficulty without changing campaign stamps.
 
-![The car entering the RaceItUp showroom](docs/showroom.png)
+![The new RaceItUp home screen](docs/showroom.png)
+
+## New in 0.8.7
+
+The new RaceItUp logo appears at startup, above your car on the home screen and in [Settings → About](docs/brand-about.png). The Mac app, Windows installer and Start shortcut, and Linux launcher use the matching icon.
+
+Choose **Update** on the home screen to install the release. Your player profiles, scores, settings and custom car designs carry over. Driving physics and speed limits are unchanged from 0.8.6.
 
 ## New in 0.8.6
 

@@ -8,6 +8,12 @@ func press(game,key):
 	event.pressed=true
 	game._input(event)
 
+func wordmark_visible(game):
+	for item in game.ui.get_children():
+		if item is TextureRect and item.texture and item.texture.resource_path=="res://assets/wordmark.png":
+			return item.is_visible_in_tree() and item.size.x>=140 and absf(item.get_rect().get_center().x-640.)<1.
+	return false
+
 func check_start():
 	print("Smoke path ",OS.get_user_data_dir())
 	if not OS.has_environment("RACEITUP_QA_HOME") or not OS.get_user_data_dir().begins_with(OS.get_environment("RACEITUP_QA_HOME")+"/") or "qa-home" not in OS.get_user_data_dir():
@@ -20,6 +26,10 @@ func check_start():
 	game.smoke=true
 	game.set_process_input(false)
 	await create_timer(0.6).timeout
+	if not wordmark_visible(game):
+		printerr("Missing or off-centre RaceItUp home logo")
+		quit(1)
+		return
 	game.settings()
 	for button in game.ui.get_children():
 		if button is Button and button.text=="About":
@@ -36,7 +46,7 @@ func check_start():
 			version_visible=item.is_visible_in_tree()
 		if item is Button and item.is_visible_in_tree() and not item.disabled and item.pressed.has_connections():
 			links.erase(item.text)
-	if game.page!="about" or not links.is_empty() or not version_visible:
+	if game.page!="about" or not links.is_empty() or not version_visible or not wordmark_visible(game):
 		printerr("About screen is incomplete")
 		quit(1)
 		return
@@ -44,7 +54,7 @@ func check_start():
 	if game.page!="settings":
 		quit(1)
 		return
-	print("About screen version, three links and Back verified")
+	print("Home and About logos, version, three links and Back verified")
 	game.home()
 	game.opts.view=0
 	game.drive_menu()
@@ -54,7 +64,7 @@ func check_start():
 	press(game,KEY_W)
 	for i in 240: await physics_frame
 	var ok=not game.run.boost and is_equal_approx(game.run.speed,90.0)
-	print("0.8.6 driving at ",game.run.speed," km/h")
+	print("0.8.7 driving at ",game.run.speed," km/h")
 	press(game,KEY_SHIFT)
 	for i in 18: await physics_frame
 	print("Shift+W speed ", game.run.speed, " km/h ")
