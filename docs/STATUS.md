@@ -1,3 +1,15 @@
+# RaceItUp 0.7.0 development report
+
+The campaign now ends at the chequered line. The default lap is 2.00 km on each of the five maps at every difficulty. Settings also offers 1, 3 and 5 km. Race progress follows position, so reversing costs distance. The clock includes stops and repairs, freezes during pause and records a best finish for each distance. Stamps and older timed records are retained. Free Roam and the World Tour gate challenge keep their existing rules.
+
+The new instruments use original dial artwork from [instruments.cjs](../scripts/instruments.cjs), backlit 3D pointers, simulated RPM and a speed scale covering the top boosted speed. The 20-track procedural score has a faster tempo and separate drum, bass, chord and lead voices. Five seconds of protection are indicated by a countdown and two gentle glints per second on the body, or a steady glow with Reduced motion.
+
+The Blender pipeline welds scan seams before smoothing the sheet metal and filtering surface normals. It preserves the model triangle budgets, UV layouts and physical vehicle bounds. The paint shader suppresses scanned bumps on glass and painted areas and adds trim, grilles and shaped rear lamps. Some irregularities remain around small details such as mirrors.
+
+Godot 4.4.1 passed 1,478 simulation checks, 100 seeded drives, the World Tour checks and 26 signed updater checks. Native Mac rendering covered 60 combinations of bodies, tyre sizes and views, plus ten branding cases. An isolated Mac install and reinstall retained its test profile. The [native test](../tests/native_audio.gd) checks rendered frames, real FMOD channels for all 20 tracks, motor pitch, mute, crossfade and shutdown. On the M3 Max the 1080p World Tour benchmark sampled 109–120 fps across the four views on Low and 115–120 fps on Auto at High. Each sample covers three seconds. Results on PCs will depend on the GPU and driver.
+
+## Earlier builds
+
 # RaceItUp 0.6.0 development report
 
 World Tour is a road-based exploration mode with a continuous island, ten regions, ten connecting roads and two linked circuits. The geometry uses architectural miniatures and procedural terrain. Exploration stays on the road network. Freely traversable countryside and photographic detail remain outside this build.

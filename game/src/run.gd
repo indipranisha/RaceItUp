@@ -9,7 +9,10 @@ var prev_distance=0.0
 var prev_x=-5.25
 const HZ = 60
 const DT = 1.0 / HZ
-const DURATIONS = [120,150,180,240,300]
+const LENGTHS = [1000,2000,3000,5000] # metres along the road
+const DEFAULT_LENGTH = 2000
+const BOOST_RISE = 1.5
+const BOOST_FALL = 1.2
 const CAPS = [49,63,77,91,105]
 const BOOST=1.5
 const LIMITS=[35,45,55,65,75,90,105,120,158]
@@ -20,7 +23,7 @@ const LEVELS = ["First drive","Explorer","Cruiser","Racer","Champion"]
 var opts: Dictionary
 var level: int
 var route: int
-var target: int
+var finish_m: float
 var roam: bool
 var start = 180
 var elapsed = 0
@@ -30,8 +33,8 @@ var shield = 0
 var recovery = 0
 var hidden = false
 var finished = false
-var finish_pace=0.0
-var finish_mark=0.0
+var boost_ramp=0.0
+var boost_power=0.0
 var base = 0.0
 var speed = 0.0
 var direction = 0.0
@@ -74,7 +77,7 @@ func _init(settings: Dictionary, tier:int, place:int, endless:bool, clock:int, s
 	roam = endless
 	world = clock
 	lamps = opts.auto_lights and (world < 45*HZ or world >= 345*HZ)
-	target = int(opts.duration if opts.duration else DURATIONS[level])*HZ
+	finish_m = float(opts.get("length_m",DEFAULT_LENGTH))
 	cruising = opts.cruise
 	rng.seed = seed_value
 	plate_rng.seed = seed_value ^ 0x504C4154
@@ -114,6 +117,8 @@ func freeze_vehicle():
 	speed = 0
 	base = 0
 	boost = false
+	boost_ramp=0.0
+	boost_power=0.0
 	steer = 0
 	direction = 0
 	braking = false
@@ -169,8 +174,8 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 			if t.v>0 and t.d>0 and t.d<maxf(16.0,(speed/3.6-t.get("velocity",t.v))*3.2+10) and abs(t.x-x)<2.2:
 				desired = minf(desired,maxf(0,t.get("velocity",t.v)*3.6+(t.d-10)*2))
 				safe = true
-	# A quicker launch on the two introductory tiers keeps short taps responsive.
-	var acceleration = [43,40,37,35,32][level]
+	# Two to three seconds to road speed, with immediate response to a tap.
+	var acceleration = [24,26,28,30,32][level]
 	var rate = 78 if brake else (48 if braking or safe or base<0 else (acceleration if desired else 10))
 	if base*desired<0: desired = 0
 	previous_base=base
@@ -178,7 +183,11 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	if not shift or not forward: locked = false
 	elif braking or safe or backward: locked = true
 	boost = forward and shift and not locked and 0<base and base<opts.limit and fuel>0
-	speed = minf(base*(BOOST if boost else 1.0),opts.limit)
+	# The button controls consumption immediately. Momentum eases in and
+	# out on the same fixed clock, even on release or an empty tank.
+	boost_ramp=move_toward(boost_ramp,1.0 if boost else 0.0,DT/(BOOST_RISE if boost else BOOST_FALL))
+	boost_power=smoothstep(0.0,1.0,boost_ramp)
+	speed=minf(base+maxf(0.0,base)*(BOOST-1.0)*boost_power,opts.limit)
 	if boost:
 		fuel = maxi(0,fuel-20)
 		stats.nitro += 1
@@ -187,24 +196,18 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		fuel = mini(6000,fuel+5)
 		if fuel==6000: events.append("full")
 	var dz = speed*DT/3.6
+	# Race progress is a position, not accumulated throttle or forward
+	# travel. Backing up must cost the same metres on the way back.
+	if not roam: dz=minf(dz,finish_m-distance)
 	distance += dz
 	if dz>0:
 		active += 1
-		# The goal is timed. Keep its approach continuous through a stop,
-		# reversal or repair, instead of snapping it to instantaneous speed.
-		if not roam and active>=target-7*HZ:
-			if finish_pace==0: finish_pace=maxf(2.0,speed/3.6)
-			finish_mark=distance
 		path += dz
 		clean += dz
 		stats.clean = maxf(stats.clean,clean)
 		stats.peak = maxf(stats.peak,speed)
 		if not stats.split and distance>=500: stats.split = elapsed
 		rolling = true
-	if not roam and active >= target:
-		finished = true
-		events.append("finish")
-		return
 	steer = move_toward(steer,turn,DT*10.0)
 	direction = steer*clampf(speed/14.0,-0.7,1.0)
 	if tour:
@@ -221,6 +224,10 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		crash()
 	x = clampf(x,-7.25,7.25)
 	update_traffic(dz)
+	# Resolve swept contacts before awarding a finish on the same tick.
+	if not roam and not recovery and distance>=finish_m:
+		finished=true
+		events.append("finish")
 	if not recovery and x<0 and absf(x)<6.1:
 		last_safe = LANES[0 if x< -3.5 else 1]
 	if shield: shield -= 1
@@ -362,6 +369,15 @@ func resolve_contacts(dz):
 		stats.passes+=1
 		events.append("pass")
 
+func protection_strength():
+	if shield<=0: return 0.0
+	if opts.reduced: return .55
+	# Two soft pulses per second, local to the vehicle, never a strobe.
+	return .5-.5*cos(TAU*2.0*shield/HZ)
+
+func progress_m():
+	return path if roam else clampf(distance,0.0,finish_m)
+
 func score():
 	return floori(path)+50*stats.passes+(tour.found.size()*100+1000*tour.gates if tour else 0)
 
@@ -369,6 +385,6 @@ func result():
 	var r = stats.duplicate()
 	if roam: r.score=score()
 	r.time = elapsed if not roam else 0
-	r.metres = path
-	r.average = path*216.0/maxi(1,active)
+	r.metres = progress_m()
+	r.average = r.metres*216.0/maxi(1,active if roam else elapsed)
 	return r

@@ -1,16 +1,16 @@
 extends Node
 # Original editable procedural score and synthesizer, CC0-1.0. No samples.
 const SONGS = [
-	["Pier Parade",104,0,[0,4,2,5,4,1,3,2]],["Apple Skip",110,2,[4,3,1,2,0,5,2,3]],
-	["Glider",92,5,[0,2,6,5,3,5,2,4]],["Little Sail",112,7,[1,3,4,1,2,3,0,2]],
-	["Paint Pots",114,0,[0,0,4,3,5,3,1,3]],["Hopping Hills",108,4,[3,2,0,4,2,3,1,5]],
-	["Pocket Drum",98,7,[5,3,4,0,3,2,1,4]],["Lime Twist",115,2,[0,3,0,5,1,2,1,4]],
-	["Blue Kite",101,5,[2,4,3,6,3,4,1,0]],["Loop Lights",107,7,[1,0,5,3,2,1,4,3]],
-	["Puddle Pop",113,3,[4,1,2,5,3,2,0,4]],["Radar",96,0,[2,5,3,0,2,4,1,5]],
-	["Tiny Keys",95,4,[0,3,2,4,1,5,4,0]],["Cloud Train",88,2,[4,2,5,3,0,2,6,3]],
-	["Meadow Waltz",92,0,[2,1,0,2,3,6,4,5]],["Cable Cars",99,7,[1,3,2,4,6,5,0,3]],
-	["Warm Glow",86,5,[3,4,1,5,3,2,4,0]],["Lanterns",89,3,[5,2,3,0,4,3,1,2]],
-	["Star Ferry",91,0,[0,5,4,2,6,2,4,1]],["Sleepy Bay",85,7,[2,0,3,5,4,3,0,1]]
+	["Pier Parade",144,0,[0,4,2,5,4,1,3,2]],["Apple Skip",152,2,[4,3,1,2,0,5,2,3]],
+	["Glider",138,5,[0,2,6,5,3,5,2,4]],["Little Sail",148,7,[1,3,4,1,2,3,0,2]],
+	["Paint Pots",154,0,[0,0,4,3,5,3,1,3]],["Hopping Hills",146,4,[3,2,0,4,2,3,1,5]],
+	["Pocket Drum",142,7,[5,3,4,0,3,2,1,4]],["Lime Twist",150,2,[0,3,0,5,1,2,1,4]],
+	["Blue Kite",140,5,[2,4,3,6,3,4,1,0]],["Loop Lights",148,7,[1,0,5,3,2,1,4,3]],
+	["Puddle Pop",156,3,[4,1,2,5,3,2,0,4]],["Radar",146,0,[2,5,3,0,2,4,1,5]],
+	["Tiny Keys",144,4,[0,3,2,4,1,5,4,0]],["Cloud Train",136,2,[4,2,5,3,0,2,6,3]],
+	["Meadow Dash",152,0,[2,1,0,2,3,6,4,5]],["Cable Cars",142,7,[1,3,2,4,6,5,0,3]],
+	["Sunset Rally",138,5,[3,4,1,5,3,2,4,0]],["Lanterns",150,3,[5,2,3,0,4,3,1,2]],
+	["Star Ferry",146,0,[0,5,4,2,6,2,4,1]],["Bay Sprint",154,7,[2,0,3,5,4,3,0,1]]
 ]
 var prefs
 var queue
@@ -48,7 +48,7 @@ func sample(kind):
 	wav.mix_rate = 22050
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	var buf = PackedByteArray()
-	var frames=1984 if kind=="shuffle" else 22050
+	var frames={"shuffle":1984,"kick":6174,"snare":4410,"hat":1984,"clap":3969,"bass":7056,"chop":3528,"lead0":15876,"lead1":13230,"lead2":17640,"lead3":11025,"lead4":15435}.get(kind,22050)
 	buf.resize(2*frames)
 	var last = 0.0
 	for i in frames:
@@ -56,6 +56,30 @@ func sample(kind):
 		var a = t*TAU*220
 		var y = sin(a)
 		match kind:
+			"kick":
+				# A short attack sweeps down into a rounded 58 Hz kick.
+				y=sin(TAU*(58*t+2.25*(1-exp(-72*t))))*exp(-15*t)
+			"snare","hat","clap":
+				var noise=seed_audio.randf_range(-1,1)
+				var high=noise-last
+				last=lerpf(last,noise,.78)
+				if kind=="snare": y=(high*.43+sin(TAU*194*t)*.59)*exp(-22*t)
+				elif kind=="hat": y=(high*.39+sin(a*21)*.14)*exp(-48*t)
+				else: y=high*.42*exp(-21*t)*(.58+.42*cos(TAU*76*t))
+			"bass":
+				y=(.68*sin(a*.5)+.22*sin(a)+.12*sin(a*1.5))*minf(1,t*240)*exp(-7*t)
+			"chop":
+				y=(.47*sin(a)+.28*sin(a*1.997)+.14*sin(a*3)+.11*sin(a*4.01))*minf(1,t*180)*exp(-13*t)
+			"lead0","lead1","lead2","lead3","lead4":
+				# Different timbres for the five groups of four songs.
+				var phase=a+.018*sin(TAU*5*t)
+				match kind:
+					"lead0": y=.47*sin(phase)+.26*sin(phase*2.006)+.18*sin(phase*3.01)+.08*sin(phase*4)
+					"lead1": y=.76*sin(phase+.69*sin(a*2)*exp(-9*t))+.2*sin(phase*3)
+					"lead2": y=.61*sin(phase)+.27*sin(phase*1.998)+.09*sin(a*5.02)*exp(-14*t)
+					"lead3": y=.48*sin(phase)+.30*sin(phase*1.012)+.2*sin(a*3)
+					"lead4": y=.57*sin(phase+.35*sin(a))+.24*sin(phase*2.01)+.17*sin(a*4)
+				y*=minf(1,t*125)*exp(-5.5*t)
 			"motor": y = sin(a*0.25)*0.56+sin(a*0.5+0.7*sin(4*a))*0.31+sin(a*0.75)*0.12
 			"shuffle":
 				# A short filtered paper swish and two card edges flicking past.
@@ -83,6 +107,7 @@ func sample(kind):
 			_:
 				var harmonics = [0.25,0.5,0.12,0.33,0.08][int(kind)]
 				y = (y*0.66+harmonics*sin(a*2+sin(a*3)*0.24))*minf(t*70,1)*exp(-(8.0-int(kind))*t)*(1-t)
+		if frames<22050: y*=minf(1.0,(frames-i)/280.0)
 		buf.encode_s16(i*2,int(clampf(y,-1,1)*32000))
 	wav.data = buf
 	if kind in ["motor","wind","skid","reverse","surf","meadow","woods","town","snow"]:
@@ -150,7 +175,7 @@ func setup(options,bag):
 	old_mute=not prefs.mute
 	queue = bag
 	seed_audio.seed = 121
-	for kind in ["0","1","2","3","4","horn","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
+	for kind in ["0","1","2","3","4","lead0","lead1","lead2","lead3","lead4","bass","chop","kick","snare","hat","clap","horn","hit","tap","surf","meadow","woods","town","snow","shuffle"]: sample(kind)
 	backing=play("reverse",1,-80)
 	load_motor=play("motor",1.1,-80)
 	ambience=play("surf",1,-80)
@@ -197,7 +222,7 @@ func _process(dt):
 	remaining+=30.0/SONGS[track][1]
 	note(track,beat,sin(blend*PI/6.0))
 	beat+=1
-	if beat>=480: skip()
+	if beat>=256: skip()
 
 func _exit_tree():
 	if server:
@@ -212,12 +237,33 @@ func note(track_id,beat_id,gain):
 	var chord = [[0,3,5,4],[0,5,1,4],[3,0,4,5],[0,2,3,1]][track_id%4][bar%4]
 	var degree = (song[3][step]+chord+(2 if bar%8==7 else 0))%10
 	var semis = [0,2,4,5,7,9,11,12,14,16]
-	var kind = str(int(track_id/4.0))
-	var db = linear_to_db(maxf(gain,0.001))
+	var kind = "lead"+str(int(track_id/4.0))
+	if gain<0.01: return
+	var db=linear_to_db(gain)
+	# Keep the original song motifs and shuffled playlist. Each group
+	# gets its own rhythm, with a lift and a fill every eight bars.
+	var groove=track_id%4
+	var fill=bar%8==7
+	var lift=bar%16>=8
+	var root_pitch=pow(2,(song[2]+semis[chord])/12.0)
+	var lead=pow(2,(song[2]+semis[degree])/12.0)
+	var kicks=[[0,2,4,6],[0,3,4,7],[0,1,4,5],[0,3,4,6]]
+	if step in kicks[groove]: play("kick",1.0,-8+db,true)
+	if step in [2,6]:
+		play("snare",1.0+groove*.045,-12+db,true)
+		if lift: play("clap",1.1,-14+db,true)
+	if step%2 or lift: play("hat",.91 if step%2 else 1.17,(-16 if step%2 else -22)+db,true)
+	if fill and step>=5:
+		play("snare",.85+(step-5)*.21,-12+db,true)
+		return
+	if step in [0,3,4,7]:
+		play("bass",root_pitch*(1.5 if step==7 else 1.0),-10+db,true)
 	if step%2==0 or (step+bar+track_id)%3==0:
-		play(kind,pow(2,(song[2]+semis[degree])/12.0),-15+db,true)
-	if step%4==0: play("4",pow(2,(song[2]+semis[chord]-12)/12.0),-14+db,true)
-	if step in [2,6]: play("tap",0.7,-19+db,true)
+		play(kind,lead,-10+db,true)
+		if lift and step in [0,4]: play("chop",lead*2,-17+db,true)
+	elif step%2 and (lift or groove==1):
+		play("chop",root_pitch*1.5,-16+db,true)
+		play("chop",root_pitch*2,-19+db,true)
 
 func horn(id):
 	play("horn",[1.9,2.2,1.27,3.2,0.95][id],-11)
@@ -247,7 +293,7 @@ func drive(r):
 	engine.volume_db = db-22
 	road_noise.volume_db = db-36
 	brake_noise.volume_db = db-22 if r and r.braking and absf(r.speed)>0 else -80
-	rush.volume_db = db-18 if r and r.boost else -80
+	rush.volume_db = db-18+linear_to_db(maxf(.001,r.boost_power)) if r and r.boost_power>0 else -80
 	if not r:
 		skid.volume_db=-80
 		return

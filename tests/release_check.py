@@ -36,7 +36,8 @@ def download(version, label):
 
 def probe(script, *args):
     log = tmp / (script + ".log")
-    cmd = [exe, "--headless", "--verbose", "--log-file", log,
+    flags = [] if script == "native_audio" else ["--headless"]
+    cmd = [exe, *flags, "--verbose", "--log-file", log,
            "--script", tests / (script + ".gd"), "--", *args]
     result = subprocess.run(cmd, timeout=240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     text = log.read_text(errors="replace") if log.exists() else ""
@@ -46,6 +47,12 @@ def probe(script, *args):
     if script == "audio_shutdown" and ("Audio shutdown passed" not in text or "leaked at exit" in text or "Leaked instance:" in text):
         print(text[-2500:])
         raise SystemExit("Audio shutdown check failed")
+    if script == "native_audio":
+        print(*[line for line in text.splitlines() if "Native " in line])
+        if ("Native views 4 on" not in text or "Native mixer FMOD tracks 20 failures 0" not in text
+                or "SHADER ERROR" in text or "ObjectDB instances leaked" in text):
+            print(text[-2500:])
+            raise SystemExit("Native renderer or mixer failed")
     if script == "release_update":
         print(*[line for line in text.splitlines() if "Updater " in line])
     print(script, "passed", flush=True)
@@ -98,6 +105,7 @@ else:
     os.kill(int(running[0]), 15)
 print("Confirmed executable replacement and automatic relaunch")
 probe("install_probe")
+probe("native_audio")
 for _ in range(4):
     probe("audio_shutdown")
 print("Verified", previous, "to", target, "with preserved profile and clean audio shutdown")

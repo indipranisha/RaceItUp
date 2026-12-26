@@ -194,12 +194,9 @@ func maps():
 		ui.place(picture,x+10,y+8,200,71)
 		ui.button(Run.MAPS[i],x+5,y+82,210,60,pick_map.bind(i),NAVY if route!=i else GREEN,"",21)
 		ui.text("Cleared!" if data.stamps.has(tier*5+i) else ("Selected" if route==i else ""),x,y+146,220,23,15)
-	ui.text(Run.LEVELS[tier]+"     /     "+("Endless drive" if mode else duration_name(opts.duration if opts.duration else Run.DURATIONS[tier]))+"     /     "+Run.MAPS[route],140,518,1000,48,23)
+	ui.text(Run.LEVELS[tier]+"     /     "+("Endless drive" if mode else "1 lap   •   "+km(opts.length_m))+"     /     "+Run.MAPS[route],140,518,1000,48,23)
 	ui.focus_first = ui.button("Play",438,578,404,94,start,GREEN,"drive",43)
 	ui.button("Settings",941,592,225,65,settings,NAVY,"gear",21)
-
-func duration_name(seconds):
-	return "%d:%02d min"%[int(seconds/60.0),int(seconds)%60]
 
 func choose_mode(v):
 	mode = v
@@ -263,14 +260,16 @@ func make_hud(fresh):
 	hud.light = ui.button("",908,25,74,70,lights,NAVY,"lamp")
 	if run.roam:
 		hud.score=ui.text("",192,59,132,32,18,GOLD,2)
+	else:
+		hud.timer=ui.text("",241,29,84,31,17,"#a9c8de",2)
+		hud.region.size.x=196
+		hud.region.add_theme_font_size_override("font_size",17)
+		hud.time.add_theme_font_size_override("font_size",23)
+		hud.time.add_theme_color_override("font_color",WHITE)
 	hud.info = ui.text("",870,105,380,44,21,WHITE,2)
 	hud.info.add_theme_constant_override("outline_size",8)
 	hud.info.add_theme_color_override("font_outline_color",Color(NAVY))
-	hud.gauge=ui.panel(505,598,270,100,"#102c50ee",24,2)
-	hud.speed = ui.text("",515,600,250,51,33)
-	ui.text("N2O",523,648,65,38,20,"#36efd6")
-	ui.panel(585,659,168,17,"#38567b",8)
-	hud.fuel = ui.panel(585,659,168,17,"#32edd0",8)
+	hud.speed=ui.text("",584,630,112,54,39)
 	touch_button("left",29,584,92,90,"back","")
 	touch_button("right",140,584,92,90,"next","")
 	touch_button("brake",853,586,96,88,"","Stop",RED)
@@ -436,16 +435,22 @@ func update_hud(dt):
 	world.draw_race(r,drive_view,dt)
 	sound.drive(r)
 	dash.view = drive_view
-	dash.shield = r.shield
 	dash.repair = r.recovery if not r.hidden else 0
 	dash.return_arrow = not r.tour and r.x>0.25
 	for key in pads:
 		pads[key].modulate=Color("#b9edff") if down(key,PAD_KEYS[key][0],PAD_KEYS[key][1]) else Color.WHITE
 		if keyboard_drive and not fingers and not touch:
 			pads[key].modulate.a=.09 if r.speed!=0 else .45
-	dash.boosting = r.boost
+	dash.speed=r.speed
+	dash.charge=r.fuel/6000.0
+	dash.power=r.boost_power
 	dash.queue_redraw()
-	hud.time.text=km(r.path) if mode else "%s    %s / %s"%[km(r.path),clock(r.active),clock(r.target)]
+	if mode:
+		hud.time.text=km(r.path)
+	else:
+		# Truncate rather than announcing 2.00 km five metres early.
+		hud.time.text="%.2f / %s"%[floorf(r.progress_m()/10.0)/100.0,km(r.finish_m)]
+		hud.timer.text=clock(r.elapsed)
 	if r.roam: hud.score.text=str(r.score())+" pts"
 	if r.tour:
 		var t=r.tour
@@ -454,16 +459,16 @@ func update_hud(dt):
 		if t.gate_time: hud.region.text+="   "+clock(t.gate_time)
 		dash.tour=t
 	hud.line.visible = not mode
-	hud.line.size.x = maxf(1,280*r.active/float(r.target))
-	hud.gauge.size.y=54 if drive_view==1 else 100
-	hud.gauge.position.y=644 if drive_view==1 else 598
+	hud.line.size.x = 280*clampf(r.progress_m()/r.finish_m,0,1)
 	hud.speed.visible=drive_view!=1
-	hud.speed.text = "%s%d km/h"%["R   " if r.speed<0 else "",roundi(absf(r.speed))]
-	hud.fuel.size.x = 168*r.fuel/6000.0
-	hud.fuel.visible = r.fuel>0
+	hud.speed.text=str(roundi(absf(r.speed)))
 	hud.light.modulate = Color("#ffdf61") if r.lamps else Color.WHITE
-	hud.info.text = ["Chase","Cockpit","Bonnet","Bumper"][drive_view] if hint_time>0 else ("Shield  %d"%ceili(r.shield/60.0) if r.shield else ("Near miss!" if hint_time<0 else ""))
+	hud.info.text = ["Chase","Cockpit","Bonnet","Bumper"][drive_view] if hint_time>0 else ("Near miss!" if hint_time<0 else "")
 	if r.tour and r.tour.notice: hud.info.text=r.tour.message
+	if r.shield:
+		hud.info.text="Shield  %d"%ceili(r.shield/60.0)
+		hud.info.add_theme_color_override("font_color",Color.WHITE.lerp(Color("#ffce53"),r.protection_strength()))
+	else: hud.info.add_theme_color_override("font_color",WHITE)
 	var msg = ""
 	if r.start: msg = str(ceili(r.start/60.0))
 	elif r.recovery>120 and not r.hidden: msg = "Repairing..."
@@ -488,7 +493,7 @@ func pause():
 	world.mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	screen("pause",resume)
 	ui.heading("Pit stop",resume)
-	ui.text("%s   •   %d near misses   •   Top %d km/h"%[km(run.path),run.stats.passes,roundi(run.stats.peak)],531,31,692,54,21,"#a9f6ff",2)
+	ui.text("%s   •   %d near misses   •   Top %d km/h"%[km(run.progress_m()),run.stats.passes,roundi(run.stats.peak)],531,31,692,54,21,"#a9f6ff",2)
 	ui.focus_first = ui.button("Resume",417,141,446,95,resume,GREEN,"drive",40)
 	ui.button("Restart",245,279,378,76,confirm.bind(start),BLUE,"flag",29)
 	ui.button("Settings",656,279,378,76,settings,NAVY,"gear",29)
@@ -534,7 +539,7 @@ func results():
 	ui.panel(207,132,866,356,NAVY,34,3)
 	ui.text(Run.MAPS[route],220,160,840,68,47,GOLD)
 	ui.text("Level %d     •     %d of 5 stamps"%[tier+1,profile.count(tier)],230,239,820,46,27)
-	ui.text("%s      •      %s      •      %d km/h"%[clock(result.time),km(result.metres),result.peak],226,310,828,54,32)
+	ui.text("%s      •      %s      •      %d km/h"%[km(result.metres),precise_clock(result.time),result.peak],226,310,828,54,32)
 	ui.text("New personal best!" if wins else "Great driving!",240,390,800,64,36,"#56f2c2")
 	if wins: ui.button("",248,379,76,70,records,GOLD,"cup")
 	ui.focus_first = ui.button("Next map",475,551,330,90,advance,GREEN,"next",32)
@@ -558,7 +563,7 @@ func settings():
 		var key = ids[i]
 		var b = ui.button(labels[i]+("     ON" if opts[key] else "     OFF"),83+(i%2)*373,143+floori(i/2.0)*85,353,63,toggle.bind(key),GREEN if opts[key] else "#335079","",20)
 		b.disabled = run!=null and i<4
-	ui.select("Race duration",["Level default","2 minutes","3 minutes","4 minutes","5 minutes"],[0,120,180,240,300].find(int(opts.duration)),847,133,335,func(i): opts.duration = [0,120,180,240,300][i]).disabled = run!=null
+	ui.select("Race distance",Run.LENGTHS.map(func(m): return km(m)),Run.LENGTHS.find(int(opts.length_m)),847,133,335,func(i): opts.length_m=Run.LENGTHS[i]).disabled = run!=null
 	ui.select("Maximum speed",Run.LIMITS.map(func(v): return "Full speed" if v==158 else str(v)+" km/h"),Run.LIMITS.find(int(opts.limit)),847,223,335,func(i): opts.limit=Run.LIMITS[i]).disabled=run!=null
 	for j in 2:
 		var id = ["sound","music"][j]
@@ -784,7 +789,8 @@ func verify():
 	pause()
 	await snap("pause")
 	resume()
-	run.active = run.target-1
+	run.distance=run.finish_m-.001
+	run.base=35.0
 	run.recovery = 0
 	keys[KEY_UP]=true
 	await get_tree().physics_frame

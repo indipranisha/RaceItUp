@@ -30,7 +30,6 @@ func test():
 		printerr("Migration failed")
 		quit(1)
 		return
-	u.current="0.3.1"
 	await snap("before")
 	if not live:
 		u.http.cancel_request()

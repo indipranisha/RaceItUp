@@ -96,6 +96,58 @@ def wheels(idx):
     m.build('Forged wheel')
     export(OUT/f'wheel{idx}.glb')
 
+def fair_panels(mesh):
+    """Fair welded scan triangles in object space. UV islands remain intact."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    mesh.update()
+    n=len(mesh.vertices)
+    pos=np.array([v.co[:] for v in mesh.vertices],dtype=float)
+    faces=np.array([f.vertices[:] for f in mesh.polygons])
+    def unit(v):
+        return v/np.maximum(1e-12,np.linalg.norm(v,axis=1,keepdims=True))
+    def normals():
+        a,b,c=pos[faces].transpose(1,0,2)
+        face=np.cross(b-a,c-a)
+        total=np.zeros_like(pos)
+        for corner in faces.T:
+            np.add.at(total,corner,face)
+        return unit(total)
+    # Gather by physical distance, not edge count. The scan has irregular
+    # sampling around the handles and windscreen and across UV seams.
+    tree=KDTree(n)
+    for i,p in enumerate(pos): tree.insert(p,i)
+    tree.balance()
+    row=[];col=[];dist=[]
+    for i,p in enumerate(pos):
+        for _,j,d in tree.find_range(p,.138):
+            row.append(i);col.append(j);dist.append(d)
+    row=np.array(row);col=np.array(col);dist=np.array(dist)
+    def dot(a,b): return np.einsum('ij,ij->i',a,b)
+    def weighted(values,w):
+        return np.bincount(row,values*w,minlength=n)/np.bincount(row,w,minlength=n).clip(1e-9)
+    # Only move along the normal. Reject differently oriented surfaces
+    # and bound displacement to keep the arches and window trim in place.
+    original=pos.copy()
+    for _ in range(3):
+        normal=normals()
+        align=dot(normal[row],normal[col])
+        delta=dot(pos[col]-pos[row],normal[row])
+        weight=np.exp(-.5*((dist/.037)**2+(delta/.009)**2))*np.clip((align-.67)/.29,0,1)
+        pos+=normal*(.48*weighted(delta,weight).clip(-.003,.003))[:,None]
+    mesh.vertices.foreach_set('co',pos.astype(np.float32).ravel())
+    mesh.update()
+    # Bilateral normal filtering keeps crisp folds between broad panels.
+    normal=normals()
+    delta=dot(pos[col]-pos[row],normal[row])
+    spatial=np.exp(-.5*((dist/.056)**2+(delta/.019)**2))
+    for _ in range(3):
+        align=dot(normal[row],normal[col])
+        weight=spatial*np.clip((align-.72)/.24,0,1)
+        normal=unit(np.stack([weighted(axis[col],weight) for axis in normal.T],axis=1))
+    mesh.normals_split_custom_set_from_vertices(normal.tolist())
+    print('Panel vertices',n,'max correction',np.max(np.linalg.norm(pos-original,axis=1)))
+
 def body(i,path):
     reset()
     bpy.ops.import_scene.gltf(filepath=str(path),merge_vertices=False)
@@ -108,11 +160,8 @@ def body(i,path):
     bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=.00005)
     bm.to_mesh(shell.data)
     bm.free()
-    # Suppress scan ripple on sheet metal without rounding the silhouette or UV borders.
-    mod=shell.modifiers.new('Panel smoothing','SMOOTH')
-    mod.factor=.22;mod.iterations=2
-    bpy.ops.object.modifier_apply(modifier=mod.name)
     for f in shell.data.polygons:f.use_smooth=True
+    fair_panels(shell.data)
     export(ROOT/'art/coachwork'/path.name)
     shell.hide_set(True)
     reset()

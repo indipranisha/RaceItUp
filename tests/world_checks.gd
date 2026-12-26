@@ -16,6 +16,8 @@ func _initialize():
 		for j in 215: r.step(true,false,0,false,false)
 		expect(r.speed==[49,63,77,91,105][level],"tier "+str(level))
 		r.step(true,false,0,false,true)
+		expect(r.speed<Run.CAPS[level]+.1,"tour gradual boost")
+		for j in 89: r.step(true,false,0,false,true)
 		expect(is_equal_approx(r.speed,Run.CAPS[level]*1.5),"nitro multiplier")
 		for j in 14300:
 			r.step(true,false,0,false,false)

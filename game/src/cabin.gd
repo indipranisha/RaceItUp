@@ -11,7 +11,7 @@ var spokes=[]
 var mirror_mount
 var finish
 var dash
-var dials=[]
+var revs=850.0
 var leather=S.paint("#33343a",0.64,0.04).duplicate()
 var obsidian=S.paint("#080b10",0.28,0.32)
 var alloy=S.paint("#b0b6bf",0.23,0.78)
@@ -74,22 +74,25 @@ func build(d):
 		S.cyl(instrument,center,rad+0.009,0.075,obsidian,-1,48,Vector3(PI/2,0,0))
 		center.z+=0.042
 		C.ring(instrument,center+Vector3.FORWARD*.004,rad+.004,rad+.009,obsidian,Vector3(PI/2,0,0))
-		C.ring(instrument,center,rad*.29,rad*.31,finish,Vector3(PI/2,0,0))
-		C.ring(instrument,center,rad-0.004,rad+0.004,alloy,Vector3(PI/2,0,0))
-		C.ring(instrument,center,rad*0.86,rad*0.88,glow,Vector3(PI/2,0,0))
-		for k in 41:
-			var a=lerpf(-2.25,2.25,k/40.0)
-			var v=Vector3(sin(a),cos(a),0)
-			S.box(instrument,center+v*rad*0.758,Vector3(0.002,0.012 if k%4==0 else 0.005,0.002),glow if k<35 else "#f54028",Vector3(0,0,-a))
-			if k%5==0:
-				S.label3(instrument,str(int(k*4) if j==0 else int(k*0.2)),center+v*rad*0.586,0.011,Vector3.ZERO)
+		C.ring(instrument,center,rad-.003,rad+.004,alloy,Vector3(PI/2,0,0))
+		# Bake the etched scales into one mipmapped face per instrument.
+		# The pointer and its counterweight sit on a separate rotating spindle.
+		var face=StandardMaterial3D.new()
+		face.albedo_texture=preload("res://assets/speedometer.png") if j==0 else preload("res://assets/tachometer.png")
+		face.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		face.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		face.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var plate=QuadMesh.new()
+		plate.size=Vector2.ONE*(rad-.002)*2
+		S.add(instrument,plate,center+Vector3.BACK*.001,face)
 		var needle=Node3D.new()
 		instrument.add_child(needle)
-		needle.position=center+Vector3.BACK*0.003
-		S.box(needle,Vector3.UP*0.03,Vector3(0.003,0.071,0.002),S.paint("#ff4724",0.3,0,1.1))
-		S.cyl(needle,Vector3.BACK*0.003,0.011,0.007,alloy,-1,16,Vector3(PI/2,0,0))
+		needle.position=center+Vector3.BACK*.005
+		S.cyl(needle,Vector3.UP*rad*.35,.004,rad*1.07,S.paint("#ff381b",.24,.05,1.3),.0006,8)
+		S.box(needle,Vector3(0,rad*.35,.002),Vector3(.0013,rad*.86,.001),S.paint("#ffcc95",.2,0,1.2))
+		S.cyl(needle,Vector3.BACK*.003,.0115,.008,alloy,-1,32,Vector3(PI/2,0,0))
+		S.cyl(needle,Vector3.BACK*.008,.008,.003,obsidian,-1,32,Vector3(PI/2,0,0))
 		needles.append(needle)
-		S.label3(instrument,"km/h" if j==0 else "×1000",center+Vector3(0,-0.029,0),0.012,Vector3.ZERO)
 	S.batch(instrument)
 	for i in vents:
 		var vx=0.23+0.66*(i+0.5)/vents
@@ -109,7 +112,8 @@ func build(d):
 	S.box(self,p+Vector3.BACK*0.007,Vector3(0.254,0.151,0.041),obsidian)
 	display=S.label3(self,"0",p+Vector3(-0.04,0.025,0.036),0.047,Vector3.ZERO)
 	gear=S.label3(self,"D",p+Vector3(0.079,0.025,0.036),0.037,Vector3.ZERO,"#74f6ca")
-	S.label3(self,["SPORT","TRAIL","4 × 4","TOURING","TRANSIT"][model],p+Vector3(0,-0.023,0.036),0.014,Vector3.ZERO,"#a4b2c5")
+	S.box(self,p+Vector3(.04,.021,.029),Vector3(.002,.054,.001),alloy)
+	S.label3(self,["SPORT","TRAIL","4 × 4","TOURING","TRANSIT"][model]+"    •    km/h",p+Vector3(0,-0.023,0.036),0.014,Vector3.ZERO,"#a4b2c5")
 	for i in 10:
 		var bar=S.box(self,p+Vector3((i-4.5)*0.021,-0.052,0.026),Vector3(0.017,0.007,0.004),glow)
 		bar.set_meta("keep",true)
@@ -173,14 +177,20 @@ static func isolate(node):
 			obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		isolate(obj)
 
-func drive(r):
+func drive(r,dt):
 	for i in charge.size(): charge[i].visible=r.fuel>i*600
 	mirror_mount.visible=r.opts.mirror
 	wheel.rotation.z=-r.steer*0.93
-	needles[0].rotation.z=2.25-absf(r.speed)*4.5/160.0
-	needles[1].rotation.z=1.8-absf(r.speed)*0.022-(0.41 if r.boost else 0.0)
-	display.text=str(roundi(absf(r.speed)))
-	gear.text="R" if r.speed<0 else ("D" if r.speed>0 else "N")
+	var speed=absf(r.speed)
+	# Simulated automatic transmission. Drop revs on upshifts without
+	# altering the physical speed or the calibrated 270-degree sweep.
+	var stage=clampi(floori(speed/32.0),0,4)
+	var rpm=850.0+minf(speed,16.0)*81.0+fmod(speed,32.0)*116.0+790*r.boost_power
+	revs=lerpf(revs,rpm,1.0-exp(-dt*11.0)) if dt>0 else rpm
+	needles[0].rotation.z=deg_to_rad(135.0-270.0*speed/160.0)
+	needles[1].rotation.z=deg_to_rad(135.0-270.0*revs/8000.0)
+	display.text=str(roundi(speed))
+	gear.text="R" if r.speed<0 else (str(stage+1) if r.speed>0 else "N")
 
 # Reuse the same mesh and panel artwork for the first-person bonnet view.
 static func bonnet(parent,car):

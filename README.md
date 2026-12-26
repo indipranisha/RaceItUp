@@ -1,14 +1,24 @@
 # RaceItUp
 
-**0.6.3 playable alpha** · Single player · Godot 4.4.1 · Offline driving
+**0.7.0 playable alpha** · Single player · Godot 4.4.1 · Offline driving
 
 Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp home screen with Update and Random Free Roam](docs/garage.png)
 
-## What’s new in 0.6.3
+## Distance racing in 0.7.0
 
-The game stops sound effects and music before quitting or restarting for an update. A delayed second horn or a card shuffle can no longer start playback during shutdown. The Windows installer also handles quoted process IDs from the in-app updater. Choose **Update → Update & restart** to upgrade from 0.6.1. Your cars, scores, settings and map stamps stay in the Data folder.
+Choose **Drive → Race → Play** for a 2.00 km lap. Cross the chequered line to earn the stamp. The small clock records your finish time. There is no time limit. Change **Settings → Race distance** before starting to choose 1, 2, 3 or 5 km. Free Roam stays endless and World Tour keeps its optional gate challenge.
+
+The cockpit has backlit speed and RPM dials, raised needles, a digital readout and a simulated gear indicator. Other driving views show a speed arc and a segmented Nitrox gauge. The 20 original tracks now run at 136–156 BPM with drums, syncopated bass, five lead sounds and a second section that adds percussion and backing chords. Use **Settings** to adjust music separately from driving sounds.
+
+All five Blender bodies have smoother panels, revised glass and paint reflections, door seams, handles, grilles and lights. The route and camera cards show the current game. The body corrections are baked into the vehicle meshes before export.
+
+![Revised SUV bodywork in the garage](docs/coachwork.png)
+
+## Upgrading from 0.6.3
+
+Choose **Update → Update & restart**. The installer keeps your cars, records, settings and map stamps in the Data folder. Your first new race defaults to 2.00 km. Scores from timed races remain under their previous categories.
 
 ## About screen in 0.6.1
 
@@ -46,7 +56,7 @@ Use the [latest public release](https://github.com/indipranisha/RaceItUp/release
 | Mac, Apple Silicon or Intel | [RaceItUp-macOS.zip](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip) | Extract and move the whole RaceItUp folder into your home Applications folder |
 | Linux x86_64 | [RaceItUp-Linux-x86_64.tar.gz](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-Linux-x86_64.tar.gz) | Extract under your home directory and launch RaceItUp.x86_64 |
 
-The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. The Mac build has been driven on Apple Silicon. See the [desktop installation checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for all three platforms. Windows and Linux still need hands-on graphics and audio testing. File hashes are available in [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS). Stop if the hash differs or your computer reports that the file is damaged.
+The game uses Godot 4.4.1 and a desktop OpenGL 3.3 compatible driver. This is a playable alpha. This version has been tested on Apple Silicon with native graphics and FMOD. See the [desktop installation checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for all three platforms. Windows and Linux still need hands-on graphics and audio testing. File hashes are available in [SHA256SUMS](https://github.com/indipranisha/RaceItUp/releases/latest/download/SHA256SUMS). Stop if the hash differs or your computer reports that the file is damaged.
 
 ### Windows
 
@@ -132,15 +142,15 @@ The car card shows your actual garage design. The view card illustrates the came
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
-Level caps are 49, 63, 77, 91 and 105 km/h. Nitrox adds 50% while held, uses 20 percentage points per second and recovers 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. The former 90 km/h default migrates to Full speed. Lower limits carry over.
+Level caps are 49, 63, 77, 91 and 105 km/h. Nitrox builds to a 50% increase over 1.5 seconds. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. The former 90 km/h default migrates to Full speed. Lower limits carry over.
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
-- Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive. Choose a custom 2, 3, 4 or 5 minute duration before a race or use the tier default.
-- The progress strip counts forward motion. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go.
+- Each tier has five maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
+- The progress strip follows your position on the course. Reversing moves you away from the line. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. A collision takes two seconds to repair followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go. A countdown and two gentle pulses of light per second indicate protection. Reduced motion keeps the glow steady.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
 - Free Roam and Random Free Roam show your score next to distance. Pause for near misses and peak speed. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
-- The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, duration and driving assistance.
+- The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, lap distance and driving assistance. Existing timed records stay separate and previous stamps carry over.
 - **My car** lists five local vehicles by body style. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
 
 ![Offline badge generation and custom paint](docs/badge-studio.png)
@@ -159,7 +169,7 @@ Open **Settings → Graphics & voice** to see the renderer's device and active q
 
 Auto starts known software adapters on Low and several integrated graphics families on Balanced. Other devices start on High. Two consecutive two-second intervals under 48 fps reduce quality during a drive. Auto can raise an initial Balanced setting after ten seconds at 58 fps or better. It avoids retrying a failed tier until a new drive. The mirror cannot exceed the main frame rate. UI stays at the display resolution.
 
-**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 1.15 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 105 km/h or 157.5 km/h under Nitrox with the default limit.
+**Motion blur** is a speed-sensitive radial shader with a steering bias. It keeps the central road and the screen controls sharp. Low quality or Reduced motion turns it off. Reduced motion also disables camera zoom. Effects are visual only. The simulation still measures 60 ticks per second. The car reaches the Level 1 cap in about 2.05 seconds on a clear road. Choose **Free Roam → Level 5** to try a faster run without unlocking the campaign. The speed cap is 105 km/h or 157.5 km/h under Nitrox with the default limit.
 
 ![Early morning light](docs/dawn.png)
 

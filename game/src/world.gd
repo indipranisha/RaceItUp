@@ -71,7 +71,6 @@ var rng = RandomNumberGenerator.new()
 const Cabin=preload("cabin.gd")
 var cockpit
 var hood
-var halo
 
 func _ready():
 	add_child(ads)
@@ -421,6 +420,9 @@ func driving(d,run,viewport):
 	finish = group(stage)
 	chequer(finish,Vector3(-7.98,6.4,0),39,3)
 	for side in [-1,1]: S.box(finish,Vector3(side*8,3,0),Vector3(0.4,6,0.4),GOLD)
+	for i in 36:
+		for row in 2:
+			S.box(finish,Vector3((i-17.5)*.4,.044,row*.4-.2),Vector3(.4,.014,.4),WHITE if (row+i)%2 else NAVY)
 	S.batch(finish)
 	mirror = viewport
 	rear = Camera3D.new()
@@ -434,7 +436,6 @@ func driving(d,run,viewport):
 	rear.far = 240
 	mirror.add_child(rear)
 	mirror.world_3d = get_viewport().world_3d
-	halo = S.cyl(stage,Vector3.ZERO,1.75,0.025,S.paint("#31f6df",0.3,0,1))
 	configure(run.opts.graphics)
 	draw_race(run,run.opts.view,0)
 
@@ -507,19 +508,22 @@ func draw_race(r,view,dt):
 	for item in car.get_children():
 		if item is Node3D and item not in car.beams and item not in car.exhaust: item.visible = view==0
 	for jet in car.exhaust: jet.visible = r.boost and view==0
-	halo.visible = r.shield>0
-	halo.position=origin_point+Vector3.UP*.06
-	var remaining = (r.target-r.active)/60.0
-	finish.visible = not r.roam and remaining<7
+	var protection=r.protection_strength()
+	car.lacquer.set_shader_parameter("protection",protection)
+	if view==2 and car.model!=4:
+		hood.get_child(0).material_override.set_shader_parameter("protection",protection)
+	finish.visible = not r.roam and r.finish_m-last<175.0
 	if finish.visible:
-		var offset=remaining*r.finish_pace+maxf(0.0,r.finish_mark-last)
-		finish.position=road_at(last+offset)
-		finish.look_at(finish.position+tangent(last+offset))
+		# All selectable finishes lie at a section centre. Follow the
+		# same chord as the asphalt so the stripe sits flush on bends.
+		var a=point(r.finish_m-10)
+		var b=point(r.finish_m+10)
+		finish.transform=Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.0),(a+b)*.5-point(last))
 	var eye=origin_point
 	motion=clampf(absf(r.speed)/90.0,0,1)
 	blur.visible=dt>0 and quality.tier>1 and not r.opts.reduced and r.opts.blur and motion>0.16 and not r.recovery and not r.start
 	if blur.visible:
-		blur.material.set_shader_parameter("amount",smoothstep(0.16,1.0,motion)*0.044+(0.007 if r.boost else 0.0))
+		blur.material.set_shader_parameter("amount",smoothstep(0.16,1.0,motion)*0.044+(.007*r.boost_power))
 		blur.material.set_shader_parameter("turn",turn)
 		blur.material.set_shader_parameter("camera",view)
 	var high = [2.45+(car.height-1.48)*0.73,car.height-0.13,car.hood+0.30,0.56][view]
@@ -529,7 +533,7 @@ func draw_race(r,view,dt):
 		back+=.42
 	cam.position = eye+(-tangent_now*back if r.tour else road_at(last-back))+Vector3.UP*high
 	cam.look_at(eye+Vector3.UP*[(1.45 if r.tour else .22),0.92,0.66,0.64][view]+tangent_now*(9 if view==0 else 16))
-	zoom = move_toward(zoom,(motion*6.0+(4.0 if r.boost else 0.0)) if not r.opts.reduced else 0,dt*19)
+	zoom = move_toward(zoom,(motion*6.0+(4.0*r.boost_power)) if not r.opts.reduced else 0,dt*19)
 	cam.fov = [64 if r.tour else 55,68,65,70][view]+zoom
 	cockpit.visible=view==1
 	hood.visible=view==2
@@ -538,6 +542,6 @@ func draw_race(r,view,dt):
 		cockpit.scale=Vector3.ONE
 		var factor=tan(deg_to_rad(cam.fov*0.5))/tan(deg_to_rad(34.0))
 		cockpit.scale=Vector3(factor,factor,1.0)
-		cockpit.drive(r)
+		cockpit.drive(r,dt)
 	rear.position = eye+(-tangent_now*(car.length_z+.13) if r.tour else road_at(last-car.length_z-.13))+Vector3.UP*1.52
 	rear.look_at(rear.position-tangent_now*15-Vector3.UP*0.65)

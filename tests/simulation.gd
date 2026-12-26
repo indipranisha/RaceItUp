@@ -66,7 +66,7 @@ func test_scaling():
 		a.turn=135
 		check(sign1==-road.indicator(a),"return signals")
 	var p=Profile.new("user://not-used-read-only-qa.json")
-	for key in ["view","graphics","music","limit","duration"]:
+	for key in ["view","graphics","music","limit","length_m"]:
 		var obj=p.data.duplicate(true)
 		obj.options[key]=9999
 		check(not p.valid(obj),"reject bad option "+key)
@@ -151,9 +151,114 @@ func test_free_roam():
 	check(r.score()==123 and r.result().score==123,"distance and near-miss points")
 	ticks(r,90,false,true)
 	check(r.score()==123,"reversing earns no points")
-	check(not test_run().result().has("score"),"timed race keeps finish metric")
+	check(not test_run().result().has("score"),"lap keeps finish metric")
+
+func test_laps():
+	var r=test_run()
+	ticks(r,20000,false)
+	check(r.elapsed==20000 and not r.finished and not r.distance,"clock alone never finishes")
+	r.distance=1999.0
+	r.path=1999.0
+	ticks(r,120,false,true)
+	var backed=r.distance
+	ticks(r,25)
+	check(backed<1996 and not r.finished and r.progress_m()==r.distance,"reverse loses position")
+	ticks(r,120)
+	check(r.finished and r.distance==2000 and r.path>2000 and r.result().metres==2000,"exact line with reverse")
+	var time=r.elapsed
+	ticks(r,60)
+	check(r.elapsed==time and r.events.count("finish")==1,"finish is final")
+	var slow=test_run()
+	slow.opts.limit=35
+	var fast=test_run()
+	ticks(slow,15000)
+	ticks(fast,15000)
+	check(slow.finished and fast.finished and fast.elapsed<slow.elapsed,"faster lap saves time")
+	for length in Run.LENGTHS:
+		var opts=Profile.DEFAULTS.duplicate()
+		opts.length_m=length
+		var race=Run.new(opts,0,0,false,0,13)
+		race.traffic.clear()
+		race.start=0
+		race.distance=length-.01
+		ticks(race,5)
+		check(race.finished and race.distance==length,"selected race length")
+	var file="user://legacy-lap-%d.json"%Time.get_ticks_usec()
+	var p=Profile.new(file)
+	p.data.options.erase("length_m")
+	p.data.options.duration=240
+	p.data.stamps=[2]
+	p.data.records={"Sunny Coast · L5 · 240s · Manual":{"last":{"time":11220}}}
+	p.save()
+	p=Profile.new(file)
+	check(p.data.options.length_m==2000 and not p.data.options.has("duration") and p.data.stamps==[2],"legacy race options")
+	p.record(slow)
+	p.record(fast)
+	check(p.data.records.size()==3 and p.data.records.has("Sunny Coast · L5 · 240s · Manual"),"old records and cap groups separate")
+	var old_time=fast.elapsed
+	fast.elapsed+=300
+	p.record(fast)
+	check(p.data.records[p.recent_key].time.value==old_time,"best lap retained")
+	for suffix in ["",".bak"]: DirAccess.remove_absolute(file+suffix)
+
+func test_ramp():
+	var r=test_run()
+	ticks(r,210)
+	for tick in 90:
+		var old=r.speed
+		ticks(r,1,true,false,0,false,true)
+		check(r.speed>=old and r.speed-old<.9,"nitrox smooth rise")
+		if tick==44: check(is_equal_approx(r.speed,131.25),"halfway to peak")
+	check(is_equal_approx(r.speed,157.5),"full boost at 1.5 seconds")
+	for tick in 72:
+		var old=r.speed
+		ticks(r,1)
+		check(not r.boost and r.speed<=old and old-r.speed<1.1,"nitrox smooth coast")
+	check(is_equal_approx(r.speed,105.0),"base restored")
+	r.fuel=1800
+	ticks(r,90,true,false,0,false,true)
+	ticks(r,1,true,false,0,false,true)
+	check(not r.boost and r.speed>157 and r.locked,"smooth empty tank")
+	r.crash()
+	check(r.boost_power==0,"no stored boost after impact")
+	ticks(r,240)
+	var peaks=0
+	for tick in 300:
+		if r.protection_strength()>.999: peaks+=1
+		ticks(r,1)
+	check(peaks==10 and r.protection_strength()==0,"two shield pulses per second")
+	r.opts.reduced=true
+	r.shield=99
+	var steady=r.protection_strength()
+	ticks(r,17)
+	check(steady==r.protection_strength(),"steady shield with reduced motion")
+
+class MusicProbe extends Sound:
+	var hits={}
+	var valid=true
+	func play(kind,pitch,db,music=false):
+		hits[kind]=hits.get(kind,0)+1
+		valid=valid and music and is_finite(pitch) and pitch>0 and is_finite(db) and db<=0
+
+func test_music():
+	var probe=MusicProbe.new()
+	check(probe.SONGS.size()==20,"full music library")
+	for i in probe.SONGS.size():
+		probe.hits.clear()
+		var tempo=probe.SONGS[i][1]
+		check(tempo>=136 and tempo<=156,"upbeat tempo")
+		for beat in 256: probe.note(i,beat,1.0)
+		check(probe.valid and probe.hits.get("kick",0)>=96 and probe.hits.get("bass",0)>=96,"rhythm section")
+		check(probe.hits.has("lead"+str(int(i/4.0))) and probe.hits.has("clap") and probe.hits.has("chop"),"lead and lift")
+		for kind in probe.hits:
+			var clip=probe.sample(kind)
+			check(clip.get_length()>0 and clip.loop_mode==AudioStreamWAV.LOOP_DISABLED,"one-shot instrument")
+	probe.free()
 
 func _initialize():
+	test_music()
+	test_laps()
+	test_ramp()
 	test_free_roam()
 	test_contacts()
 	test_scaling()
@@ -163,13 +268,13 @@ func _initialize():
 	# Test at a fixed baseline of 50 with no accumulated boost multiplier.
 	r.base = 50-32/60.0
 	ticks(r,1,true,false,0,false,true)
-	check(is_equal_approx(r.speed,75.0),"50 -> 75")
+	check(r.speed>50 and r.speed<50.05,"no instant boost jump")
 	ticks(r,119,true,false,0,false,true)
 	check(r.fuel==3600,"60% after two seconds")
 	ticks(r,180,true,false,0,false,true)
 	check(r.fuel==0 and r.speed==157.5,"boost cap and depletion")
 	ticks(r,600,true,false,0,false,true)
-	check(not r.boost and r.fuel==3000,"lockout + 50% recharge")
+	check(not r.boost and r.fuel==3000 and r.speed==105,"lockout + 50% recharge")
 	ticks(r,600)
 	check(r.fuel==6000,"20 second refill")
 	ticks(r,60,true,false,1,true,true)
@@ -179,7 +284,7 @@ func _initialize():
 	ticks(r,60,false)
 	check(r.speed==0,"reverse release")
 	r = test_run()
-	r.target = 7200
+	check(r.finish_m==2000,"default 2 km")
 	for i in 2:
 		ticks(r,1200)
 		var clock = r.world
@@ -198,13 +303,18 @@ func _initialize():
 		ticks(r,1)
 		check(not r.shield,"shield expires")
 	ticks(r,4200)
-	check(r.finished and r.elapsed==7680 and r.active==7200,"2:08 after two impacts")
+	check(r.finished and r.elapsed==r.active+480 and r.distance==2000,"two repairs counted in finish time")
 	check(r.stats.split>0,"500m split")
 	r = test_run()
-	r.target=1
-	r.traffic.append({"d":0,"v":0,"x":-5.25})
+	r.distance=r.finish_m-.2
+	r.traffic.append({"d":0,"v":0,"x":-5.25,"lane":0,"turn":0,"pass":false,"gap":100})
+	r.base=105
 	ticks(r,1)
-	check(r.finished and not r.recovery,"finish wins collision")
+	check(not r.finished and r.recovery and r.distance<r.finish_m,"impact before finish")
+	ticks(r,240)
+	r.traffic.clear()
+	ticks(r,30)
+	check(r.finished and r.result().metres==r.finish_m,"respawn then cross")
 	for gap in [0.5,1.0,-0.4]:
 		r = test_run()
 		r.traffic.append({"d":6.0,"v":-12.0,"x":r.x+1.86+gap,"lane":1,"turn":0,"pass":false,"gap":100})
@@ -216,8 +326,8 @@ func _initialize():
 		for route in 5:
 			r = Run.new(p.data.options,level,route,false,0,7)
 			r.traffic.clear()
-			ticks(r,r.target+180)
-			check(r.finished and r.active==Run.DURATIONS[level]*60,"timed map")
+			ticks(r,10000)
+			check(r.finished and r.distance==2000 and r.result().metres==2000,"2 km map")
 			p.record(r)
 			p.record(r)
 			check(p.open_level()==mini(4,level+int(route==4)),"unlock distinct clears")

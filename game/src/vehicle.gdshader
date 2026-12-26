@@ -5,6 +5,7 @@ uniform sampler2D original : source_color,filter_linear_mipmap_anisotropic;
 uniform sampler2D details : hint_normal,filter_linear_mipmap;
 uniform sampler2D orm : filter_linear_mipmap;
 uniform sampler2D artwork : source_color,filter_linear,repeat_disable;
+uniform float protection=0.0;
 uniform bool separate_wheels=true;
 uniform vec3 center;
 uniform vec3 extent;
@@ -116,10 +117,10 @@ void fragment(){
 	if(stripes && (part==11 || part==12)){
 		body=mix(body,vec3(0.95,0.94,0.905),1.-smoothstep(0.071,0.076,abs(x-0.136)));
 	}
-	float tone=clamp(0.34+rgb.b*1.46,0.28,1.31);
+	float tone=clamp(0.92+rgb.b*0.16,0.92,1.08);
 	vec3 base=mix(rgb*0.79,body*tone*0.65,coat);
 	float rough=mix(clamp(pack.g,0.24,0.84),finish,coat);
-	float metallic=mix(pack.b*0.78,0.45,coat);
+	float metallic=mix(pack.b*0.78,0.26,coat);
 	if(y>belt && y<0.936 && brightness<0.2 && blue<0.6) window=true;
 	if(window){
 		vec3 cabin=rgb*0.38;
@@ -131,7 +132,7 @@ void fragment(){
 			}
 		}
 		base=mix(cabin,tint*0.52,tint_strength);
-		rough=0.084;
+		rough=0.16;
 		metallic=0.19+0.25*tint_strength;
 		if(side && x>0.53){
 			float frame=abs(z-doors.y-0.065*(y-belt))*metres.z;
@@ -141,9 +142,102 @@ void fragment(){
 			rough+=0.16*trim;
 		}
 	}
+	// Panel breaks follow the editable door boundaries in metres. Keep
+	// sheet metal smooth and leave the small-scale detail to the trim.
+	if(side && !window && x>0.71 && y<belt+0.065 && colored>0.42){
+		float sill=model==2?0.29:(model==1?0.224:0.175);
+		float span=(y-sill)*metres.y;
+		float along=(z-doors.y)*metres.z;
+		float front_gap=(z-doors.x)*metres.z;
+		float rear_gap=(doors.z-z)*metres.z;
+		float rise=max(0.,0.27-span);
+		float joint=min(front_gap,rear_gap-rise*rise*1.8);
+		float seam=min(abs(along),abs(joint));
+		if(joint>0.0) seam=min(seam,abs(span));
+		if(span>-.01 && tire>axle.z*1.05){
+			float aa=clamp(fwidth(seam),.002,.015);
+			float gap=1.-smoothstep(0.,.006+aa*.38,seam);
+			base*=1.-.49*gap;
+			rough+=.27*gap;
+		}
+		// A narrow shoulder reflection and recessed pull above each door.
+		float shoulder=(belt-y)*metres.y-.066+z*.015;
+		base*=1.+.15*exp(-abs(shoulder)*56.)-.09*exp(-abs(shoulder-.025)*34.);
+		float handle=along<0.?along+.14:(model==4?along-.14:rear_gap-.15);
+		vec2 pull=vec2(handle,shoulder-.033);
+		float inset=length(pull*vec2(.65,1.0));
+		base*=.70+.30*smoothstep(.025,.065,inset);
+		float bar=length(vec2(max(abs(pull.x)-.063,0.),pull.y));
+		if(bar<.017){
+			base=mix(vec3(.068,.085,.11),vec3(.71,.77,.81),smoothstep(-.008,.007,-pull.y));
+			metallic=.76;
+			rough=.25;
+		}
+	}
+	float arch=sign(z)*(z-(z<0.?axle.x:axle.y))*metres.z;
+	float liner=length(vec2(arch,max(y*metres.y-axle.z,0.)));
+	float lip=model==2?1.32:(model==1?1.20:1.075);
+	if(x>.48 && (liner<axle.z*lip || y<.105 || (y<.22 && model==2 && x<.83))){
+		base=vec3(.015,.018,.024);
+		metallic=.07;
+		rough=.69;
+		coat=0.;
+	}
+	// A recessed louvred grille instead of the irregular scanned grille.
+	if(z<-.86 && x<.56 && !bonnet_view){
+		float centre=model==2?.56:(model==1?.507:(model==4?.456:.451));
+		float h=(y-centre)*metres.y;
+		float half_h=model==2?.17:(model==1?.148:.116);
+		vec2 q=vec2(x*metres.x-h*.26,abs(h))-vec2(.406,half_h)+.05;
+		float rim=length(max(q,0.))+min(max(q.x,q.y),0.)-.05;
+		if(rim<.012){
+			float slat=smoothstep(.18,.36,fract((h+half_h)*24.))*(1.-smoothstep(.36,.53,fract((h+half_h)*24.)));
+			base=mix(vec3(.013,.018,.023)+slat*vec3(.19,.21,.24),vec3(.51,.56,.61),smoothstep(-.008,.002,rim));
+			metallic=.63;
+			rough=.28;
+			coat=0.;
+		}
+	}
+	// Dark lower intake with inset satin trim.
+	if(z<-.91 && model!=2 && x<.68){
+		float lip_y=(model==3?.215:.223)+(model==1?.06:0.);
+		vec2 q=vec2(x*metres.x,abs(y-lip_y)*metres.y)-vec2(.482,.072)+.043;
+		float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-.043;
+		if(edge<.009){
+			base=mix(vec3(.016,.022,.032),vec3(.21,.24,.28),smoothstep(-.007,.003,edge));
+			metallic=.33;
+			rough=.36;
+			coat=0.;
+		}
+	}
 	bool front_lamp=z< -0.8 && x>0.47 && y>0.33 && y<0.604 && colored<0.27 && brightness>0.26;
 	bool rear_lamp=z>0.78 && rgb.r>rgb.g*1.28 && rgb.r>0.19 && y>0.295;
 	vec3 emission=vec3(0.);
+	// Carry a shaped tail lamp around the rear corners. The marker
+	// and brake share the lens, including on the four darker paint options.
+	if(z>.846 && dir.z>.39 && !window){
+		float h=model==2?.53:(model==3?.562:(model==1?.538:.548));
+		float dy=(y-h)*metres.y;
+		float dx=x*metres.x;
+		float inner=model==2?.72:.49;
+		float depth=model==2?.134:.06;
+		float edge=max(abs(dy-.044*dx)-depth,(inner-dx)-dy*.45);
+		if(edge<.012 && x<.965){
+			rear_lamp=edge<0.;
+			base=vec3(.04,.032,.044);
+			coat=0.;
+		}
+		if(abs(dy-.016)<.012 && .16<dx && dx<inner && model!=2){
+			base=vec3(.35,.40,.45);
+			metallic=.72;
+			rough=.24;
+		}
+	}
+	if(rear_lamp){
+		base=vec3(.36,.008,.005)+vec3(.22,.02,.008)*smoothstep(.43,.68,fract(y*66.));
+		metallic=.32;
+		rough=.22;
+	}
 	if(rear_lamp) emission=vec3(1.0,0.025,0.007)*(brake?1.65:(lights?0.56:0.07));
 	if(front_lamp && lights) emission=vec3(0.84,0.91,1.0)*1.5;
 	if(abs(z)>0.85 && y>0.41 && y<0.53 && signal!=0 && pos.x*float(signal)>0.75) emission=vec3(1.,0.46,0.026)*1.86;
@@ -185,11 +279,12 @@ void fragment(){
 	}
 	ALBEDO=base;
 	NORMAL_MAP=texture(details,UV).rgb;
-	NORMAL_MAP_DEPTH=0.56;
+	NORMAL_MAP_DEPTH=window?0.0:0.24*(1.0-coat);
 	ROUGHNESS=rough;
 	METALLIC=metallic;
-	CLEARCOAT=window?0.92:coat*(1.0-finish);
+	CLEARCOAT=window?0.5:coat*(0.69-finish);
 	CLEARCOAT_ROUGHNESS=0.15;
-	AO=pack.r;
-	EMISSION=emission;
+	AO=mix(pack.r,smoothstep(0.0,0.82,pack.r),coat);
+	// A warm pearlescent glint leaves the road and the windshield clear.
+	EMISSION=emission+vec3(0.33,0.22,0.085)*protection*(window ? 0.24 : 1.0);
 }

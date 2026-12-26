@@ -1,7 +1,7 @@
 extends RefCounted
 const Car = preload("car.gd")
 const Run = preload("run.gd")
-const DEFAULTS = {"cruise":false,"duration":0,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":158,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
+const DEFAULTS = {"cruise":false,"length_m":Run.DEFAULT_LENGTH,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":158,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
 var data = {"speed_revision":2,"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
 const Paths=preload("install_paths.gd")
 var file:String
@@ -27,6 +27,7 @@ func _init(location="",legacy="user://profile.json"):
 			# The previous 90 km/h default represented unrestricted speed.
 			if not data.has("speed_revision") and data.options.get("limit")==90: data.options.limit=158
 			data.speed_revision=2
+			data.options.erase("duration") # Legacy timed records retain their own keys.
 			data.options.merge(DEFAULTS)
 			if data.has("posters"): data.posters=data.posters.map(func(id): return int(id))
 			data.slot = int(data.slot)
@@ -122,7 +123,7 @@ func valid(v):
 			if not index_ok(id,5) or v.posters.count(id)!=1: return false
 	for d in v.cars:
 		if not valid_car(d): return false
-	var allowed={"duration":[0,120,150,180,240,300],"limit":Run.LIMITS}
+	var allowed={"length_m":Run.LENGTHS,"limit":Run.LIMITS}
 	for key in DEFAULTS:
 		var val=v.options.get(key,DEFAULTS[key])
 		if DEFAULTS[key] is bool:
@@ -188,7 +189,7 @@ func record(r):
 	if r.active>0 and (r.roam or r.finished):
 		var id = r.level*5+r.route
 		if not r.roam and not data.stamps.has(id): data.stamps.append(id)
-		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%ds"%(r.target/60),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==158 else " %d"%r.opts.limit]
+		var key = "%s · L%d · %s · %s%s%s%s"%[Run.MAPS[r.route],r.level+1,"Free" if r.roam else "%.2f km"%(r.finish_m/1000.0),"Cruise" if r.opts.cruise else "Manual",(" + assist" if r.opts.assist else "")+(" + slow" if r.level>=2 and r.opts.slow else ""),"" if r.opts.weave else " steady","" if r.opts.limit==158 else " %d"%r.opts.limit]
 		recent_key=key
 		var record_set = data.records.get(key,{})
 		var result = r.result()
@@ -200,10 +201,10 @@ func record(r):
 			if prev:
 				win = value<prev.value if metric in ["time","split","hits"] else value>prev.value
 				if metric=="time" and value==prev.value:
-					win = r.path>prev.metres or (r.path==prev.metres and r.stats.hits<prev.hits)
+					win = r.stats.hits<prev.hits
 			if win:
 				improved.append(metric)
-				record_set[metric] = {"value":value,"metres":r.path,"hits":r.stats.hits,"date":Time.get_date_string_from_system(),"car":Car.TYPES[r.model]}
+				record_set[metric] = {"value":value,"metres":result.metres,"hits":r.stats.hits,"date":Time.get_date_string_from_system(),"car":Car.TYPES[r.model]}
 		record_set.last = result
 		data.records[key] = record_set
 	save()
