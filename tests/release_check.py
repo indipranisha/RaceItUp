@@ -10,10 +10,17 @@ import time
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_ACTIONS") != "true":
     raise SystemExit("Use a fresh GitHub-hosted runner")
 windows = sys.platform == "win32"
-tmp = Path(os.environ["RUNNER_TEMP"])
+mac = sys.platform == "darwin"
+tmp = Path(os.environ["RUNNER_TEMP"]).resolve()
 folder = (Path(os.environ["LOCALAPPDATA"]) / "Programs" if windows else tmp) / "RaceItUp"
 exe = folder / ("RaceItUp.exe" if windows else "RaceItUp.x86_64")
 asset = "RaceItUp-Setup.exe" if windows else "RaceItUp-Linux-x86_64.tar.gz"
+if mac:
+    bundle = folder / "RaceItUp.app"
+    exe = bundle / "Contents/MacOS/RaceItUp"
+    asset = "RaceItUp-macOS.zip"
+# Godot stores the game outside the engine binary on macOS.
+payload = bundle / "Contents/Resources/RaceItUp.pck" if mac else exe
 data = folder / "Data"
 if folder.exists():
     raise SystemExit("Expected a clean installation")
@@ -72,14 +79,17 @@ else:
 os.environ.pop("GH_TOKEN", None)
 if windows:
     subprocess.run([old / asset, "/S"], check=True, timeout=90)
+elif mac:
+    subprocess.run(["ditto", "-x", "-k", old / asset, tmp], check=True)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", bundle], check=True)
 else:
     subprocess.run(["tar", "-xzf", old / asset, "-C", tmp], check=True)
 probe("install_probe", "--first")
-before = hashlib.sha256(exe.read_bytes()).digest()
+before = hashlib.sha256(payload.read_bytes()).digest()
 probe("release_update")
 note = data / "Update" / "result.txt"
 for _ in range(90):
-    if exe.exists() and not note.exists() and hashlib.sha256(exe.read_bytes()).digest() != before:
+    if payload.exists() and not note.exists() and hashlib.sha256(payload.read_bytes()).digest() != before:
         break
     time.sleep(1)
 else:
@@ -93,6 +103,15 @@ if windows:
         if (!$game) { throw 'No restarted game' }
         $game | Stop-Process
     """], check=True)
+elif mac:
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", bundle], check=True)
+    processes = subprocess.check_output(["ps", "-ax", "-o", "pid=,comm="], text=True)
+    running = [int(pid) for pid, command in (line.split(None, 1) for line in processes.splitlines())
+               if command == str(exe)]
+    if len(running) != 1:
+        raise SystemExit(f"Expected one restarted Mac app, found {running}")
+    os.kill(running[0], 15)
+    time.sleep(2)
 else:
     running = []
     for link in Path("/proc").glob("[0-9]*/exe"):
@@ -106,7 +125,9 @@ else:
     os.kill(int(running[0]), 15)
 print("Confirmed executable replacement and automatic relaunch")
 probe("install_probe")
-probe("native_audio")
+# Mac graphics and FMOD playback run on a local Mac with a display.
+if not mac:
+    probe("native_audio")
 for _ in range(4):
     probe("audio_shutdown")
 print("Verified", previous, "to", target, "with preserved profile and clean audio shutdown")

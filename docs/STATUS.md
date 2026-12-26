@@ -1,4 +1,10 @@
-# RaceItUp 0.8.2
+# RaceItUp 0.8.3
+
+At Full speed, the five tiers reach 90, 120, 150, 180 and 210 km/h. Holding Shift with W or Up adds up to 60 km/h at each tier’s top speed. [The cockpit](level-5-nitrox.png) and dashboard have a 300 km/h scale. Previously unrestricted profiles keep full speed. Custom limits still apply during boost.
+
+The [simulation tests](../tests/simulation.gd) exercise the normal and boosted speeds on all six courses in each tier, braking, lane changes and collisions at up to 270 km/h. [World Tour checks](../tests/world_checks.gd) cover all five tiers and saved settings. [Desktop installation tests](../.github/workflows/desktop.yml) check that the upgraded game preserves scores, cars, progress and options, then reaches 270 km/h in sixth gear.
+
+## Earlier release 0.8.2
 
 The [Candy Circuit renderer](../game/src/candy.gd) shares the road surface, vegetation and night lighting with the other circuits. It adds detailed coiled sweets, glass pavilions, flowering verges and a moving observation wheel. Compare [day](candy-circuit.png) and [night](candy-circuit-night.png).
 

@@ -203,7 +203,7 @@ func maps():
 		var x = 62+i*233
 		var locked = not mode and i>profile.open_level()
 		var t = "Level %d  •  %s"%[i+1,"Locked" if locked else "%d/6"%profile.count(i)]
-		if mode: t="Level %d\n%.2f km/h"%[i+1,Run.CAPS[i]]
+		if mode: t="Level %d\n%d km/h"%[i+1,Run.CAPS[i]]
 		var n = ui.button(t,x,223,220,63,pick_level.bind(i),BLUE if tier!=i else "#e7840b","",18 if mode else 21)
 		n.disabled = locked
 	for j in Run.COURSES.size():

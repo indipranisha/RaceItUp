@@ -2,7 +2,7 @@ extends RefCounted
 const Car = preload("car.gd")
 const Run = preload("run.gd")
 const DEFAULTS = {"cruise":false,"length_m":Run.DEFAULT_LENGTH,"auto_lights":true,"assist":false,"weave":true,"slow":false,"limit":Run.FULL_SPEED,"reduced":false,"hints":true,"voice":false,"sound":65,"music":30,"mute":false,"graphics":0,"blur":true,"mirror":true,"speech":65,"view":0}
-var data = {"speed_revision":3,"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
+var data = {"speed_revision":4,"version":1,"options":DEFAULTS.duplicate(),"cars":[],"slot":0,"clock":0,"stamps":[],"records":{},"queue":[]}
 const Paths=preload("install_paths.gd")
 var file:String
 var read_only=false
@@ -27,11 +27,11 @@ func _init(location="",legacy="user://profile.json"):
 		var parsed = JSON.new()
 		if parsed.parse(FileAccess.get_file_as_string(file+suffix))==OK and valid(parsed.data):
 			data = parsed.data
-			# Unrestricted was stored as 90 in the earliest profiles, then 158.
+			# Unrestricted was stored as 90 in the earliest profiles, then 158 and 200.
 			var limit=data.options.get("limit")
-			if limit==158 or (not data.has("speed_revision") and limit==90):
+			if limit==158 or limit==200 or (not data.has("speed_revision") and limit==90):
 				data.options.limit=Run.FULL_SPEED
-			data.speed_revision=3
+			data.speed_revision=4
 			data.options.erase("duration") # Legacy timed records retain their own keys.
 			data.options.merge(DEFAULTS)
 			if data.has("posters"): data.posters=data.posters.map(func(id): return int(id))
@@ -137,7 +137,7 @@ func valid(v):
 			if not index_ok(id,5) or v.posters.count(id)!=1: return false
 	for d in v.cars:
 		if not valid_car(d): return false
-	var allowed={"length_m":Run.LENGTHS,"limit":Run.LIMITS+[158]}
+	var allowed={"length_m":Run.LENGTHS,"limit":Run.LIMITS+[158,200]}
 	for key in DEFAULTS:
 		var val=v.options.get(key,DEFAULTS[key])
 		if DEFAULTS[key] is bool:

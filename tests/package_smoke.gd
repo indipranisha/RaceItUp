@@ -1,6 +1,13 @@
 extends SceneTree
 func _initialize():
 	check_start.call_deferred()
+
+func press(game,key):
+	var event=InputEventKey.new()
+	event.keycode=key
+	event.pressed=true
+	game._input(event)
+
 func check_start():
 	print("Smoke path ",OS.get_user_data_dir())
 	if not OS.has_environment("RACEITUP_QA_HOME") or not OS.get_user_data_dir().begins_with(OS.get_environment("RACEITUP_QA_HOME")+"/") or "qa-home" not in OS.get_user_data_dir():
@@ -9,6 +16,9 @@ func check_start():
 	var game=load("res://main.tscn").instantiate()
 	game.profile=load("res://src/profile.gd").new("user://qa-profile.json")
 	root.add_child(game)
+	# Keep desktop keystrokes and focus changes out of the scripted drive.
+	game.smoke=true
+	game.set_process_input(false)
 	await create_timer(0.6).timeout
 	game.settings()
 	for button in game.ui.get_children():
@@ -41,17 +51,19 @@ func check_start():
 	game.start()
 	game.run.start=0
 	game.run.world=7000
-	game.send_key(KEY_W,true)
-	await create_timer(2.25).timeout
-	print("0.8.2 driving at ",game.run.speed," km/h")
-	game.send_key(KEY_SHIFT,true)
-	await create_timer(0.3).timeout
+	press(game,KEY_W)
+	for i in 240: await physics_frame
+	var ok=not game.run.boost and is_equal_approx(game.run.speed,90.0)
+	print("0.8.3 driving at ",game.run.speed," km/h")
+	press(game,KEY_SHIFT)
+	for i in 18: await physics_frame
 	print("Shift+W speed ", game.run.speed, " km/h ")
-	var ok=game.run.boost and game.run.speed>53 and game.run.speed<70
-	await create_timer(1.35).timeout
-	ok=ok and is_equal_approx(game.run.speed,91.875) and game.run.finish_m==2000
+	ok=ok and game.run.boost and game.run.speed>90 and game.run.speed<110
+	for i in 82: await physics_frame
+	print("Full Nitrox ",game.run.speed," km/h")
+	ok=ok and is_equal_approx(game.run.speed,150.0) and game.run.finish_m==2000
 	ok=ok and game.hud.time.text.ends_with("/ 2.00 km")
-	game.send_key(KEY_V,true)
+	press(game,KEY_V)
 	await create_timer(0.25).timeout
 	print("Cockpit ", game.world.cockpit.visible)
 	if not ok or not game.world.cockpit.visible:

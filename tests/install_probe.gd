@@ -31,5 +31,13 @@ func _initialize():
 	drive.start=0
 	for tick in 120: drive.step(true,false,0.0,false,true)
 	valid=valid and drive.speed>40 and drive.boost
+	if not first:
+		# Verify the installed candidate reads the previous unrestricted setting.
+		drive.traffic.clear()
+		for tick in 320: drive.step(true,false,0.0,false,false)
+		valid=valid and is_equal_approx(drive.speed,210.0)
+		for tick in 90: drive.step(true,false,0.0,false,true)
+		valid=valid and is_equal_approx(drive.speed,270.0) and drive.gear==6
+		print("Installed Level 5 Nitrox speed ",drive.speed)
 	print("Desktop save and drive probe: ",valid)
 	quit(0 if valid else 5)

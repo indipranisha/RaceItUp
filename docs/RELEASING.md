@@ -11,7 +11,7 @@ RaceItUp checks the latest stable GitHub release for a small signed file named `
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.8.2
+version=0.8.3
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"
@@ -23,7 +23,7 @@ python3 scripts/sign_update.py "$out" "$version"
 
 Use tag `vMAJOR.MINOR.PATCH` matching the signed version. Upload the three platform packages, source ZIP, signed description and SHA256SUMS to the same draft. Publish as a stable latest release when the asset list is complete. Test an anonymous download and compare all digests. The signing key is separate from both Apple Developer ID and Windows publisher signing.
 
-For a staged upgrade test, publish the signed assets as a prerelease and run the Desktop installation workflow at the candidate tag with the previous version as input. The Windows and Linux runners install that version, verify the candidate manifest, download the published package and check replacement, relaunch, saved data, camera rendering and mixer shutdown. On Mac use a disposable copy under an isolated QA home with the same signed manifest. Promote the release to latest and repeat against the public feed.
+For a staged upgrade test, publish the signed assets as a prerelease and run the Desktop installation workflow at the candidate tag with the previous version as input. Windows, Linux and Intel Mac runners install that version, verify the candidate manifest, download the published package and check replacement, relaunch, saved data, top speed and mixer shutdown. Windows and Linux also check camera rendering and FMOD playback. Run those checks on a Mac with a display using a disposable installation under an isolated QA home. Promote the release to latest and repeat against the public feed.
 
 ## Installation behaviour
 

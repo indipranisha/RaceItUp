@@ -1,16 +1,32 @@
 # RaceItUp
 
-**[RaceItUp 0.8.2](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.2)** · Single player · Godot 4.4.1 · Offline driving
+**[RaceItUp 0.8.3](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.3)** · Single player · Godot 4.4.1 · Offline driving
 
 Enter a nickname on your first visit. Choose **Drive → Race → Play** for Sunny Coast. Hold W or Up after the countdown. For a first ride with a younger child, use **Settings → Assisted cruise** before starting. With cruise enabled the car moves on its own and the child only has to steer. Free Roam opens every route and difficulty without changing campaign stamps.
 
 ![The car entering the RaceItUp showroom](docs/showroom.png)
 
-## New in 0.8.2
+## New in 0.8.3
+
+With **Settings → Maximum speed → Full speed**, the speed limits in km/h are
+
+| Level | Normal | Full Nitrox |
+| --- | ---: | ---: |
+| 1 · First Drive | 90 | 150 |
+| 2 · Explorer | 120 | 180 |
+| 3 · Cruiser | 150 | 210 |
+| 4 · Racer | 180 | 240 |
+| 5 · Champion | 210 | 270 |
+
+The cockpit and dashboard now read up to 300 km/h. Existing speed limits carry over.
+
+![Level 5 at full Nitrox in sixth gear](docs/level-5-nitrox.png)
+
+## Earlier release 0.8.2
 
 Candy Circuit now runs through a mountain park with a moving Ferris wheel, glass-fronted pavilions, flowering verges and illuminated rainbow arches. The striped sweets are coiled in 3D. The circuit uses textured asphalt and painted kerbs.
 
-Each level has 25% more top speed. Acceleration, traffic and assisted cruise keep their previous pace. The dashboard and cockpit dials now reach 200 km/h. Existing Full speed settings carry over automatically.
+Each level has 25% more top speed. Acceleration, traffic and assisted cruise keep their previous pace. The dashboard and cockpit dials in 0.8.2 reached 200 km/h. Existing Full speed settings carry over automatically.
 
 ![Formula car on Candy Circuit](docs/candy-circuit.png)
 
@@ -179,7 +195,7 @@ The car card shows your actual garage design. The view card illustrates the came
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 
-In 0.8.2, the five level caps are 61.25, 78.75, 96.25, 113.75 and 131.25 km/h. Nitrox builds to a 50% increase over 1.5 seconds. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. Earlier unrestricted defaults migrate to Full speed. Manually selected limits carry over.
+In 0.8.3, Nitrox builds over 1.5 seconds and adds 60 km/h at each level’s top speed. Releasing Shift stops consumption immediately. Extra speed eases away over up to 1.2 seconds after release or depletion. The tank uses 20 percentage points per second and refills by 5 per second while driving forward without boost. Release and press again after emptying the tank. A user speed limit or traffic assistance may reduce the effect. Earlier unrestricted defaults migrate to Full speed. Manually selected limits carry over.
 
 ![Live rear camera and driving controls on Sunny Coast](docs/sunny-coast.png)
 
