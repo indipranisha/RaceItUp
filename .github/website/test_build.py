@@ -46,6 +46,12 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("Fixed sound", page)
         self.assertEqual((self.site / "assets/camera0.jpg").read_bytes(), b"replacement")
 
+    def test_previous_release_omits_new_guide_cleanly(self):
+        self.release.update(tag_name="v0.8.4")
+        page = self.build()
+        self.assertNotIn("blue arrow", page)
+        self.assertTrue(all(line == line.rstrip() for line in page.splitlines()))
+
     def test_invalid_releases_do_not_publish(self):
         for change in [dict(prerelease=True), dict(draft=True), dict(tag_name="../bad"), dict(assets=[])]:
             with self.assertRaises(ValueError):

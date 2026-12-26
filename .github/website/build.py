@@ -138,7 +138,7 @@ def render(release, source, site, changed):
         css_hash=hashlib.sha256(css).hexdigest()[:10], checksums=base+"SHA256SUMS",
         cameras="\n          ".join(cameras), maps="\n        ".join(maps),
         downloads="\n          ".join(downloads))
-    (site / "index.html").write_text(page)
+    (site / "index.html").write_text("\n".join(line.rstrip() for line in page.splitlines())+"\n")
     (site / "style.css").write_bytes(css)
     (site / "release.js").unlink(missing_ok=True)
     print(f"{version}: {len(downloads)} installers, {len(cameras)} views, {len(maps)} maps, {len(shots)} new screenshots")
