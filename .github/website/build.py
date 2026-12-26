@@ -111,16 +111,30 @@ def render(release, source, site, changed):
     if gallery.exists():
         shutil.rmtree(gallery)
     gallery.mkdir()
+    captions = {
+        "contact": "Side scrape and health meter",
+        "creta-map": "Live traffic and finish line",
+        "creta-front": "Creta II headlights",
+        "creta-rear": "Creta II roof spoiler and rear lights",
+        "creta-garage": "Creta Signature horn",
+        "scala-garage": "Renault Scala in the garage",
+    }
     shots = []
     for filename in changed:
         path = source / filename
         link = copy_image(path, gallery / path.name)
-        label = escape(re.sub(r"[-_]", " ", path.stem).title())
+        label = escape(captions.get(path.stem, re.sub(r"[-_]", " ", path.stem).title()))
         shots.append(f'<a href="{link}"><img loading="lazy" src="{link}" alt=""><span>{label}</span></a>')
     screenshots = '<div class="shots">' + "\n        ".join(shots) + '</div>' if shots else ""
+    guide = ""
+    if tuple(map(int, version[1:].split("."))) >= (0, 8, 5):
+        guide = ('<p>Follow the blue arrow on the circuit map. Orange dots approach you, '
+                 'cream dots travel your way and the chequered strip marks the finish.</p>'
+                 '<p>Look below the distance for car health. Scrapes cost a few points. '
+                 'At zero, your car repairs itself and returns with five seconds of protection.</p>')
     css = (HERE / "style.css").read_bytes()
     page = Template((HERE / "index.html").read_text()).substitute(
-        version=version, repo=REPO, notes=notes(release.get("body")), screenshots=screenshots,
+        version=version, repo=REPO, driving_guide=guide, notes=notes(release.get("body")), screenshots=screenshots,
         css_hash=hashlib.sha256(css).hexdigest()[:10], checksums=base+"SHA256SUMS",
         cameras="\n          ".join(cameras), maps="\n        ".join(maps),
         downloads="\n          ".join(downloads))

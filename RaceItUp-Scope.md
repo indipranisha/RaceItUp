@@ -6,7 +6,7 @@ A single-player driving game for children under five. Build a car, take it throu
 
 **At a glance** | 5 vehicle types | 5 difficulty levels | 4 driving views | 20+ music tracks
 
-This document defines the proposed game. The layouts illustrate interaction and placement. Final vehicle art, software, music and generated logos are future production work.
+This draft records the original proposal. The [current priority list](docs/SCOPE-1.3-AUDIT.md#current-priorities) takes precedence for remaining work and release checks. Four driving views are implemented and a fifth is planned. The [scope review](docs/SCOPE-1.3-AUDIT.md#decisions-that-supersede-the-draft) records the other changes since this draft.
 
 ## 01 / Product brief
 
@@ -442,4 +442,4 @@ Run gameplay checks in both modes on all three platforms. Use fixed simulation s
 | R09 | Measure heavy traffic at night in all four views. Check frame rate, mirror rate, legibility, steering response and visibility with lights off. Verify all gameplay works offline except new AI requests. |
 
 ### Release decision
-Require passing results for P01-P09, R01-R09 and V01-V10 on the agreed devices, documented visual and audio approval, and tested platform guides. Treat lost progress, inaccessible controls, unavoidable collisions, unexpected data transfers or a broken recovery loop as release blockers.
+Apply P01–P09, R01–R09 and V01–V10 to the retained requirements on the agreed devices. Exclude the [three dropped improvements](docs/SCOPE-1.3-AUDIT.md#dropped-from-scope) from acceptance checks. Document visual and audio approval and test the platform guides. Treat lost progress, inaccessible controls, unavoidable collisions, unexpected data transfers or a broken recovery loop as release blockers.

@@ -78,6 +78,20 @@ func exercise():
 	for loop in [sound.engine,sound.load_motor,sound.rush,sound.road_noise,sound.ambience]:
 		check(loop.playing and loop.channel.is_playing() and loop.channel.get_volume()>0,"active drive channel")
 	check(is_equal_approx(sound.engine.channel.get_pitch(),sound.engine.pitch_scale),"motor pitch")
+	for route in [6,7,1,3,6,7]:
+		r.route=route
+		sound.drive(r)
+		await create_timer(.04).timeout
+		var bed={6:"candy",7:"park",1:"meadow",3:"town"}[route]
+		check(sound.ambience.stream==sound.bank[bed] and sound.ambience.channel.is_playing(),"FMOD ambience "+bed)
+		sound.paused=true
+		sound.drive(r)
+		await create_timer(.025).timeout
+		check(sound.ambience.channel.get_volume()==0,"pause "+bed)
+		sound.paused=false
+		sound.drive(r)
+		await create_timer(.025).timeout
+		check(sound.ambience.channel.get_volume()>0,"resume "+bed)
 	for id in sound.SONGS.size():
 		# Probe the second section immediately, including the layered backbeat.
 		sound.note(id,64,.55)
@@ -104,10 +118,13 @@ func exercise():
 	await process_frame
 	check(sound.engine.channel.get_volume()>0,"unmute")
 	check(sound.backend=="FMOD","no fallback")
-	for cue in ["engage","upshift","downshift","lane","stop","hard_stop","horn"]:
-		if cue=="horn": sound.horn(0)
+	var car=load("res://src/car.gd")
+	var horn=car.design(8).horn
+	check(car.HORNS[horn]=="Creta Signature" and sound.HORNS[horn]=="creta","Creta default horn and FMOD cue")
+	for cue in ["engage","upshift","downshift","lane","stop","hard_stop","scrape","bump"]+sound.HORNS:
+		if cue in sound.HORNS: sound.horn(sound.HORNS.find(cue))
 		else: sound.fx(cue,3)
-		var kind="horn" if cue=="horn" else ("stripe" if cue in ["lane","stop"] else ("tire" if cue=="hard_stop" else "shift"))
+		var kind={"lane":"stripe","stop":"stripe","hard_stop":"tire","bump":"hit"}.get(cue,"shift" if cue in ["engage","upshift","downshift"] else cue)
 		await create_timer(.035).timeout
 		var active=false
 		for voice in sound.get_children():

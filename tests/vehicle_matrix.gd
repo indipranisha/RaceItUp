@@ -68,7 +68,11 @@ func exercise():
 			for view in 4:
 				for frame in 4:
 					world.draw_race(r,view,1.0/60)
-					await RenderingServer.frame_post_draw
+					if RenderingServer.render_loop_enabled:
+						await RenderingServer.frame_post_draw
+					else:
+						await process_frame
+						RenderingServer.force_draw(false)
 				count+=1
 				check(world.cam.current and world.cam.global_transform.is_finite(),"camera pose")
 				check(world.cockpit.visible==(view==1) and world.hood.visible==(view==2),"camera layers")

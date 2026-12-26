@@ -32,6 +32,20 @@ func _initialize():
 	for tick in 120: drive.step(true,false,0.0,false,true)
 	valid=valid and drive.speed>40 and drive.boost
 	if not first:
+		# The first install may be an older release. The replacement must
+		# contain all changes even when the two builds have the same version.
+		var dash=load("res://src/dashboard.gd").new()
+		var updater=load("res://src/updater.gd").new()
+		var combined=drive.has_method("damage") and dash.has_method("health_meter") and updater.has_method("mac_request")
+		var car=load("res://src/car.gd")
+		combined=combined and dash.has_method("route_map") and car.HORNS[car.design(8).horn]=="Creta Signature"
+		dash.free()
+		updater.http.free()
+		updater.free()
+		if not combined:
+			printerr("Incomplete build. Expected car damage, health meter, map, Creta horn and updated downloader.")
+			quit(8)
+			return
 		# Check the raw PNG as loaded by the engine before scene import.
 		var logo_path=ProjectSettings.get_setting("application/boot_splash/image","")
 		var logo=Image.new()

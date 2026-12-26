@@ -57,7 +57,7 @@ def download(version, label):
 def probe(script, *args):
     log = tmp / (script + ".log")
     flags = [] if script == "native_audio" else ["--headless"]
-    if script == "courses":
+    if script in {"courses", "damage_display", "long_drive"}:
         flags = ["--disable-render-loop", "--fixed-fps", "60"]
     cmd = [exe, *flags, "--verbose", "--log-file", log,
            "--script", tests / (script + ".gd"), "--", *args]
@@ -74,6 +74,13 @@ def probe(script, *args):
             print(text[-2500:])
             raise SystemExit("Course rendering failed")
         print("All seven courses passed 56 camera checks")
+    if script in {"damage_display", "long_drive"}:
+        summary = "Damage display" if script == "damage_display" else "Long drive"
+        lines = [line for line in text.splitlines() if summary in line]
+        if not lines or "ERROR:" in text or "FAIL " in text:
+            print(text[-2500:])
+            raise SystemExit(f"{script} did not complete cleanly")
+        print(lines[-1])
     if script == "native_audio":
         print(*[line for line in text.splitlines() if "Native " in line])
         if (text.count("Native views 4 on") != 2 or "route Candy Circuit" not in text or "route Car World" not in text
@@ -147,6 +154,8 @@ probe("install_probe")
 # Mac graphics and FMOD playback run on a local Mac with a display.
 if not mac:
     probe("native_audio", "--park")
+    probe("damage_display")
+    probe("long_drive", "--sparse")
     probe("courses", "--sample-frames")
 for _ in range(4):
     probe("audio_shutdown")

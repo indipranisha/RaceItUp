@@ -136,15 +136,13 @@ func drive(r,dz,turn):
 		valid=sideways<9
 	# Soft turnback along beaches and lake shores, including at walking speed.
 	if not valid:
-		if absf(r.speed)>24 and not r.shield:
-			r.crash()
-			return
+		if absf(r.speed)>24: r.brush_edge()
 		var inward=radial(a)*signf(target-radius)*sign_travel
 		yaw=lerp_angle(yaw,angle(inward)-PI/2,0.12)
 		candidate=before
-		if dz>0:
-			r.path-=dz
-			r.clean-=dz
+		r.trim_travel(dz)
+		dz=0.
+		if r.recovery: return
 	pos=candidate
 	region=zone(pos)
 	if not crossing and absf(pos.length()-target)<6.5:
@@ -152,7 +150,15 @@ func drive(r,dz,turn):
 		safe_yaw=angle(pos)
 	for t in vehicles:
 		t.before=t.pos
-		t.orbit+=t.v/60.0/R
+		# Brake behind a stopped car on the same carriageway. A player
+		# reversing into traffic can still make contact with a bumper.
+		t.velocity=t.v
+		var travel=facing(t.orbit)*signf(t.v)
+		var lead=(before-t.before).dot(travel)
+		if lead>0. and lead<28. and travel.dot(facing(yaw))>.65 and absf(before.length()-t.before.length())<2.1:
+			var room=maxf(0.,lead-Spec.LENGTH[r.model]-Spec.LENGTH[t.model]-.32)
+			t.velocity=signf(t.v)*minf(absf(t.v),room*1.45)
+		t.orbit+=t.velocity*r.DT/R
 		t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 		if t.pos.distance_squared_to(pos)>81:
 			t.pass=false
@@ -165,9 +171,24 @@ func drive(r,dz,turn):
 				t.pos=radial(t.orbit)*(R+(-1.75 if t.v>0 else 1.75))
 				t.before=t.pos
 				continue
-			pos=before.lerp(pos,maxf(0.0,hit-0.01))
-			t.pos=t.before.lerp(t.pos,maxf(0.0,hit-0.01))
-			r.crash()
+			t.pass=true
+			var delta=(t.before-before).lerp(t.pos-pos,hit)
+			var right=radial(t.orbit)
+			var scrape=r.touch_car(t,delta,facing(yaw),axis,right)
+			if scrape and not r.recovery:
+				var side=signf(delta.dot(right))
+				var clearance=Spec.side_span(facing(yaw),axis,r.model,t.model)
+				pos-=right*side*maxf(0.,clearance-(t.pos-pos).dot(right)*side)
+				continue
+			var fraction=maxf(0.,hit-.001)
+			pos=before.lerp(pos,fraction)
+			r.trim_travel(dz*(1.-fraction))
+			# A car crossing our path must also stop at contact. If it
+			# is already driving away, allow it to open a gap.
+			if r.recovery or (t.pos-t.before).dot(delta)<0.:
+				t.pos=t.before.lerp(t.pos,fraction)
+				t.orbit=angle(t.pos)
+			if not r.recovery: r.slow_to(0.)
 			return
 		if not t.pass and (t.before-before).dot(axis)*(t.pos-pos).dot(axis)<=0:
 			t.pass=true

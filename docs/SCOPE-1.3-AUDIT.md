@@ -1,6 +1,46 @@
 # RaceItUp • scope 1.3 review
 
-This review compares [RaceItUp 0.8.4](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.4) with the [original scope](../RaceItUp-Scope.md) and later design decisions.
+This review compares [RaceItUp 0.8.5](https://github.com/indipranisha/RaceItUp/releases/tag/v0.8.5) with the [original scope](../RaceItUp-Scope.md) and later design decisions.
+
+## Current priorities
+
+This list supersedes the pending work in the [1.3 draft](../RaceItUp-Scope.md). Five items are high priority and two are medium priority. Completed work stays in the table for traceability. The three dropped improvements are outside the release criteria. Existing features stay available.
+
+### High priority
+
+| Work | Current evidence | What to verify before closing |
+| --- | --- | --- |
+| Windows and Linux testing of the combined damage build | The [desktop workflow](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) tests native installs and upgrades. The [upgrade test](../tests/release_check.py) now includes rendered damage and an accelerated hour on Windows and Linux. | On both operating systems, run fresh install and upgrade with disposable saves, then verify the [health meter and sparks](../tests/damage_display.gd), HUD map, [Creta horn](../tests/creta_horn.gd), repair, protection, update recovery and retained scores. Include offline Windows setup. Record native results separately from package checks. |
+| Extended gameplay and lower-end GPU performance | The [accelerated hour](../tests/long_drive.gd) includes sampled frames, the mirror, HUD and FMOD. The [short benchmark](../tests/benchmark.gd) excludes the race HUD and audio. Low settings on an M3 Max do not establish performance on a lower-end PC. | Run an uninterrupted hour per target OS with traffic, HUD, sound and mirror enabled. Record hardware, resolution, preset, frame times, mirror rate, memory growth and steering response through day and night. Check 30 fps on a named lower-end PC, 60 fps on the reference desktop and at least 15 mirror updates per second. |
+| Traffic avoidance and high-speed collisions | [Seeded drives](../tests/endurance.gd) cover assisted driving and lane spacing. [Simulation](../tests/simulation.gd) covers swept impacts and near passes. | At up to 270 km/h, check oncoming and weaving traffic, crest visibility, reachable escape lanes and clear respawns. Verify side damage, head-on impacts and adjacent-lane near misses in every view. In 0.8.5, an exact finish tie goes to the driver. The simulation tests impacts before and after the line and simultaneous contact at full boost. |
+| Apple notarization and Windows publisher signing | The Mac package has an ad hoc signature. The [update manifest](RELEASING.md) has a separate signature. | Sign the Mac app with Developer ID, notarize, staple and verify a fresh download. Sign and timestamp the Windows game and installer, then verify the expected publisher on a clean PC. |
+| Dedicated ambient audio for Candy Circuit and Car World | Implemented in 0.8.5. The [mixer](../game/src/sound.gd) selects separate 19-second chime and coaster loops. | FMOD and fallback checks cover route changes. Recheck the balance against the horn on physical speakers. |
+
+### Medium priority
+
+| Work | What to verify before closing |
+| --- | --- |
+| More realistic interiors, bodywork and surroundings | Refine model-specific cockpits, glass, trim, lighting, wheel contact, scenery detail and repetition. Inspect all nine bodies in the garage, on the road and in the mirror. Recheck frame times on lower-end hardware. |
+| Fifth driving view | Four views are implemented. Choose the fifth camera position, then verify view cycling, saved preferences, Random Free Roam, HUD, mirror and respawn in all five views. |
+
+### Dropped from scope
+
+- Child-friendly visual tutorials and accessibility improvements. Keep existing hints, controls and Reduced motion.
+- More advanced AI-generated logos. Keep the offline badge generator and image uploads.
+- Improved vinyl placement and clipping. Keep the existing editor and saved decals.
+
+## Damage meter and Mac update status
+
+RaceItUp 0.8.5 combines the Mac updater fix with the damage system and live map. The public 0.8.4 download used the original collision rules.
+
+| Area | Verified on Apple Silicon |
+| --- | --- |
+| Contact and recovery | Side brushes reduce health while the car keeps moving. A direct head-on empties the meter. Repairs start at zero, health returns for the countdown and the shield lasts five seconds. |
+| HUD and effects | The [live map](creta-map.png) tracks your lane, bends, traffic and the race finish. The percentage shows remaining health. For one second a small number by the heart shows the last loss. Reduced motion keeps the percentage and suppresses sparks and the temporary number. |
+| Release contents | The [installation probe](../tests/install_probe.gd) rejects the updater-only build at the replacement step. The combined app passed it and retained saved data. Two live release checks and a cancelled download passed. |
+| Garage and sound | The rebuilt Creta II and Scala, five horn sounds and scrape effect are included. The Creta Signature sound is a recreation. |
+
+On Apple Silicon, 2,658 simulation checks, 140 seeded traffic drives, 36 updater checks, World Tour checks, a rendered scrape, Random Free Roam, a Bonnet camera crash and FMOD playback passed. The save and reinstall tests used disposable profiles. The tests below for earlier builds are historical.
 
 ## Courses
 
@@ -21,7 +61,7 @@ The [route builder](../game/src/routes.gd) and [Car World rides](../game/src/par
 ### Decisions that supersede the draft
 
 - A player enters a local nickname. Personal and Global leaderboards cover one driver and all drivers on the same computer respectively. Neither requires a network account.
-- The four specified views are Chase, Cockpit, Bonnet and Bumper. World Tour remains a separate exploration mode. Free Roam, including the random draw, can use any of the seven courses. The seven stamps in each of the five tiers give 35 clears.
+- The four current views are Chase, Cockpit, Bonnet and Bumper. A fifth is planned. World Tour remains a separate exploration mode. Free Roam, including the random draw, can use any of the seven courses. The seven stamps in each of the five tiers give 35 clears.
 - The standard lap is 2 km. The available distances are 1, 2, 3 and 5 km. Elapsed time still decides best finishes. The original timed completion rules and example times no longer apply.
 - The five normal caps are 90, 120, 150, 180 and 210 km/h. Holding Shift and forward adds up to 60 km/h at the cap over 1.5 seconds. A depleted tank refills in 20 seconds of eligible driving. Custom speed limits still apply.
 - The permanent logo and rear inscription remain fixed. Custom badges and stickers are additional artwork. Recovery takes two seconds of repairs and a two-second countdown, followed by five protected seconds. Reduced motion makes the protection effect steady.
@@ -32,21 +72,7 @@ The [profile migration](../game/src/profile.gd) keeps the highest tier each driv
 
 Old course stamps retain IDs 0–24 and Candy Circuit retains 25–29. Car World adds 30–34. World Tour keeps its earlier route ID and cannot award a campaign stamp. Back up your Data folder if you may return to 0.8.3. That older version will reject profiles containing stamps above 29.
 
-## Work still open
-
-| Priority | Scope checks | Evidence and next step |
-| --- | --- | --- |
-| High | P01, P06, P07 • first drive | The [HUD](../game/src/main.gd) shows short text hints for four seconds. Add the staged picture cues and one retry for missed actions. Some garage and settings controls are smaller than the proposed 64 logical pixels. Verify keyboard focus, pointer and touch targets on real hardware, then run supervised child playtests. |
-| High | P03, P05, P08, V03–V05 • road safety and fair finishes | [Swept contacts](../game/src/run.gd) take priority before awarding a finish. The draft requests a finish on a simultaneous impact. Define the exact tie and add a test for the last tick. Check crest visibility and reachable escape lanes at 270 km/h and at recovery. Seeded traffic tests cannot prove every manoeuvre avoidable. |
-| High | P04, P09, R09 • sustained play | Run an uninterrupted hour with rendering, sound and mirror on each target OS. Test night visibility, the ten-minute wrap, frame pacing, steering latency and asset reuse in both directions. Agree a minimum PC and verify 30 fps there, 60 fps on the reference desktop and at least 15 mirror updates per second. |
-| High | V07–V09, R08 • distribution and recovery | Test fresh installation, offline Windows setup, signed updates, rollback after a late failure, storage exhaustion and uninstall retention for the seven-course build. Repeat with a copy of an older multi-player profile. Windows publisher signing and Apple Developer ID signing and notarization remain open. |
-| Medium | R01–R04 • vehicle art and garage | The [glass shader](../game/src/vehicle.gdshader) approximates the cabin and [cockpits](../game/src/cabin.gd) share parts. Refine model-specific interiors, wheel contact, paint masks, trim, shadows and sticker clipping. Add a tray for unmatched vinyl when changing body, with a preview before reassignment. Inspect all nine bodies and three tyre sizes, including traffic and the mirror. |
-| Medium | R05, V10 • badges and artwork | The [local generator](../game/src/badges.gd) creates four outlines using preset motifs. Broader artwork generation, screening and the optional remote service flow are absent. Retain local generation and direct access. Recheck malformed images, cancellation, local privacy and recovery from write failure. |
-| Medium | P04, R09 • environment detail | Large scenery groups still repeat on a 560 m cycle. Add longer landmark sequences, richer textures and modelled interiors behind prominent shop windows. Review the lake approaches, snow gallery and coaster from both travel directions for clipping, distant objects popping in, and abrupt lighting changes. |
-| Medium | R06, R07 • sound | The [20-track CC0 synthesizer](../game/src/sound.gd) and FMOD mixer are present. Check long-session repetition, sound levels on small speakers and vehicle-specific timbre. Car World currently uses the town ambience and Candy Circuit uses the meadow. Give both their own sound beds. |
-| Medium | V01–V06, R08 • input and records | Retest both physical Shift keys with mixed steering and focus changes across all platforms. Check near-miss distances, assist categories, tie handling, reset and backup restoration on older real-world saves. Confirm the results screen is understandable before the next drive. |
-
-## Verification on this checkout
+## Earlier verification for 0.8.4
 
 - [Simulation](../tests/simulation.gd) passed 2,252 checks including all 35 campaign finishes, repeated clears, saved stamps, two-player migration and separate Free Roam scoring. The simulated hour excludes graphics and audio.
 - [Endurance](../tests/endurance.gd) passed 140 seeded traffic drives across all seven courses and five tiers. [World Tour and poster checks](../tests/world_checks.gd) and 24 [updater unit checks](../tests/update_checks.gd) also passed.

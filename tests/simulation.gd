@@ -79,6 +79,83 @@ func test_scaling():
 	check(not p.valid(damaged),"reject damaged art")
 	check(p.valid(p.data),"accept default profile")
 
+func test_damage():
+	var spec=preload("res://src/vehicle_spec.gd")
+	for id in 9:
+		for view in 4:
+			var r=Run.new(Profile.DEFAULTS,4,0,true,4800,36,id)
+			r.start=0
+			r.opts.view=view
+			r.base=110
+			var t=r.traffic[0]
+			r.traffic=[t]
+			t.x=r.x+spec.WIDTH[id]+spec.WIDTH[t.model]-.12
+			t.v=19.
+			t.d=.3
+			ticks(r,1,true,false,1)
+			check(r.health>=93 and r.health<=97 and not r.recovery and r.speed>100,"partial brush across bodies and views")
+			check(r.scrape_tick==r.elapsed and r.scrape_point.x>0 and r.stats.hits==1,"contact origin")
+			var once=r.health
+			ticks(r,8,true,false,1)
+			check(r.health==once and r.stats.hits==1 and r.stats.passes==0,"rubbing does not hit every tick or award a pass")
+			t.x=r.x
+			t.v=-20.
+			t.d=spec.LENGTH[id]+spec.LENGTH[t.model]+.1
+			ticks(r,1)
+			check(r.health==0 and r.recovery==240 and r.events.count("hit")==1,"head-on after scrape")
+			ticks(r,119)
+			check(r.health==0 and r.recovery==121,"zero throughout repair")
+			ticks(r,1)
+			check(r.health==100 and r.recovery==120,"repaired on respawn")
+			ticks(r,120)
+			t.d=0
+			t.x=r.x-1.72
+			ticks(r,1)
+			check(r.health==100 and r.shield==299 and abs(t.d)>150,"protected car cannot lose health")
+	var r=test_run()
+	var car={}
+	for tick in 5*Run.RUB_TICKS:
+		r.elapsed+=1
+		r.damage(5,car,"scrape")
+	check(r.health==75 and not r.recovery and r.stats.hits==1,"sustained contact gets timed wear")
+	r.health=3
+	r.elapsed+=1
+	r.damage(5,car,"scrape")
+	check(r.health==0 and r.recovery==240 and r.damage_amount==3,"final scratch triggers a single recovery")
+	var road=test_run()
+	road.x=7.25
+	road.base=54
+	ticks(road,1,true,false,1)
+	check(road.health==95 and not road.recovery,"rail brush")
+	var idle=Run.new(Profile.DEFAULTS,4,5,true,0,20,8)
+	idle.start=0
+	var tour=idle.tour
+	var behind=tour.vehicles[0]
+	tour.vehicles=[behind]
+	tour.pos=tour.radial(tour.yaw)*(tour.R-1.75)
+	behind.orbit=tour.yaw-.034
+	behind.pos=tour.radial(behind.orbit)*(tour.R-1.75)
+	behind.v=25.
+	ticks(idle,240,false)
+	check(idle.health==100 and behind.pos.distance_to(tour.pos)>4.55,"World Tour traffic queues behind a stopped car")
+	for frontal in [false,true]:
+		var trip=Run.new(Profile.DEFAULTS,4,5,true,0,20,8)
+		var a=trip.tour
+		var t=a.vehicles[0]
+		a.vehicles=[t]
+		trip.start=0
+		trip.base=85
+		t.v=-12.0 if frontal else 14.0
+		t.orbit=a.yaw+(.0108 if frontal else .001)
+		t.pos=a.radial(t.orbit)*(a.R+(1.75 if frontal else -1.75))
+		a.pos=a.radial(a.yaw)*(a.R+(1.75 if frontal else -3.50))
+		ticks(trip,1)
+		if frontal:
+			check(trip.health==0 and trip.recovery==240,"World Tour frontal")
+		else:
+			check(trip.health==97 and trip.scrape_point.x>0 and not trip.recovery,"World Tour scrape")
+			check(trip.tour.pos.distance_to(t.pos)>1.88,"World Tour scrape separation")
+
 func test_contacts():
 	var spec=preload("res://src/vehicle_spec.gd")
 	for camera in 4:
@@ -98,8 +175,12 @@ func test_contacts():
 					if approach==3: r.boost_ramp=1.0
 					for i in 140:
 						r.step(approach!=2,approach==2,0,false,true)
-						if r.recovery: break
-					check(r.recovery==240 and r.stats.hits==1 and r.speed==0,"contact %d/%d/%d/%d"%[camera,player,other,approach])
+						if r.stats.hits: break
+					var label="contact %d/%d/%d/%d"%[camera,player,other,approach]
+					if approach in [0,3]:
+						check(r.recovery==240 and r.stats.hits==1 and r.speed==0 and r.health==0,label)
+					else:
+						check(not r.recovery and r.stats.hits==1 and r.health>0 and r.health<100,label)
 					check(absf(t.d)>0.88*(spec.LENGTH[player]+spec.LENGTH[other]),"no penetration at contact")
 					ticks(r,1)
 					check(r.stats.hits==1,"single impact")
@@ -126,7 +207,7 @@ func test_contacts():
 		r.base=40
 		r.steer=1
 		ticks(r,1,true,false,1)
-		check(r.recovery>0,"side swipe during turn")
+		check(not r.recovery and r.health in range(93,98) and r.speed>0 and r.scrape_tick==r.elapsed,"side swipe during turn")
 	var axis=Vector2(0,1)
 	check(spec.sweep(Vector2(0,15),Vector2(0,-15),axis,axis,2,4)>0,"swept impact between ticks")
 	check(spec.sweep(Vector2(3,15),Vector2(3,-15),axis,axis,2,4)<0,"passing in adjacent lane")
@@ -364,9 +445,50 @@ func test_transmission():
 	check(r.gear_label()=="N" and r.rpm==850. and not r.shift_ticks,"impact resets driveline")
 	for kind in Sound.DRIVING:
 		var clip=load(Sound.DRIVING[kind])
-		check(clip.format==AudioStreamWAV.FORMAT_16_BITS and clip.get_length()>.15 and clip.loop_mode==AudioStreamWAV.LOOP_DISABLED,kind+" native PCM")
+		check(clip.format==AudioStreamWAV.FORMAT_16_BITS and clip.get_length()>.15,kind+" native PCM")
+		if kind in Sound.BEDS:
+			check(clip.loop_mode==AudioStreamWAV.LOOP_FORWARD and clip.loop_begin==0 and clip.loop_end>=18*clip.mix_rate,kind+" full length loop")
+		else:
+			check(clip.loop_mode==AudioStreamWAV.LOOP_DISABLED,kind+" one shot")
+
+func test_approaches():
+	# Test both traffic orders. Sustained side contact previously masked
+	# the frontal impact when the rubbing car was first in the array.
+	for route in Run.COURSES:
+		for id in Run.Spec.FILES.size():
+			for swap in [false,true]:
+				var r=Run.new(Profile.DEFAULTS,4,route,true,22000,16,id)
+				r.start=0
+				r.base=210.
+				r.boost_ramp=1.
+				var side=r.traffic[0]
+				var nose=r.traffic[1]
+				side.x=r.x+Run.Spec.WIDTH[id]+Run.Spec.WIDTH[side.model]-.07
+				side.d=0.
+				side.v=16.
+				nose.x=r.x
+				nose.d=Run.Spec.LENGTH[id]+Run.Spec.LENGTH[nose.model]+.45
+				nose.v=-24.
+				r.traffic=[nose,side] if swap else [side,nose]
+				ticks(r,1,true,false,0,false,true)
+				check(r.health==0 and r.recovery==240 and r.stats.hits==1,"boosted contact %d %d %s"%[route,id,swap])
+	var road=test_run()
+	road.base=210
+	check(not road.open_lane({"d":146.,"v":30.,"velocity":5.}),"slowing lead reserves extra space")
+	var rival={"d":52.,"v":17.,"lane":0,"to":1,"x":-1.75,"turn":151,"back":true,"pass":false,"gap":100.}
+	road.traffic=[rival]
+	ticks(road,1,true,false,0,false,true)
+	check(rival.turn==0 and rival.lane==1 and rival.x==-1.75,"cancel dangerous return swing")
+	# Rival would reach the player later in the tick, after the finish.
+	var finish=test_run()
+	finish.distance=finish.finish_m-.01
+	finish.base=210.
+	finish.traffic=[{"d":4.22,"v":-28.,"x":finish.x,"lane":2,"turn":0,"pass":false,"gap":100.}]
+	ticks(finish,1)
+	check(finish.finished and finish.health==100,"approach ends at finish line")
 
 func _initialize():
+	test_approaches()
 	test_transmission()
 	test_lane_control()
 	test_players()
@@ -375,6 +497,7 @@ func _initialize():
 	test_ramp()
 	test_free_roam()
 	test_contacts()
+	test_damage()
 	test_scaling()
 	var r = test_run()
 	ticks(r,150)
@@ -421,7 +544,7 @@ func _initialize():
 	check(r.stats.split>0,"500m split")
 	r = test_run()
 	r.distance=r.finish_m-.2
-	r.traffic.append({"d":0,"v":0,"x":-5.25,"lane":0,"turn":0,"pass":false,"gap":100})
+	r.traffic.append({"d":4.02,"v":-12.0,"x":-5.25,"lane":2,"turn":0,"pass":false,"gap":100})
 	r.base=105
 	ticks(r,1)
 	check(not r.finished and r.recovery and r.distance<r.finish_m,"impact before finish")

@@ -1,5 +1,21 @@
 # RaceItUp development
 
+See the [current priorities and acceptance checks](SCOPE-1.3-AUDIT.md#current-priorities) for 0.8.5. Earlier release results apply to the builds named below.
+
+## RaceItUp 0.8.5
+
+The Apple Silicon build passed 2,658 simulation checks, 140 seeded traffic drives, 56 course and camera checks and the staged upgrade from 0.8.4. The [long drive](../tests/long_drive.gd) ran 216,000 simulation ticks with 3,600 sampled Low frames, including five day wraps, 358 contacts, mirror, map and FMOD. It did not measure an uninterrupted hour of real-time frame pacing. Physical lower-end GPU testing, Windows publisher signing and Apple notarization remain open.
+
+Short 1080p Low measurements on Apple M3 Max across all four views ranged from 65.3 to 104.2 fps on Candy Circuit and 109.9 to 120.0 fps on Car World. Mirror updates ranged from 19.3 to 20.3 per second. Each three-second sample excluded sound and HUD. These figures apply only to the test Mac.
+
+Candy Circuit and Car World each have an original 19-second loop edited from OpenAI Sound ambience. Both use the effects volume. [Audio shutdown](../tests/audio_shutdown.gd) exercises the engine fallback. [Native audio](../tests/native_audio.gd) checks the FMOD route changes and pause levels. Traffic takes the speed of a slowing lead car into account and can abandon the return leg of a weave. A simultaneous scrape cannot hide a head-on collision. Traffic and steering advance only to the instant the car reaches the finish line.
+
+The [contact simulation](../game/src/run.gd) distinguishes glancing contact, bumper impacts and head-on collisions at the first swept pose. A bump interrupts clean distance and cannot earn near-miss points. A zero-health impact uses the existing recovery and protection timers. The [damage display test](../tests/damage_display.gd) runs from a disposable desktop installation with `--disable-render-loop --fixed-fps 60` and `RACEITUP_QA_HOME` set to the isolated home. It compares the same frame with and without the spark effect, checks all four camera modes, and verifies Low graphics, Reduced motion, repair and health restoration.
+
+The [two updated Blender models](../scripts/blender/touring.py) use fitted trim, separate lens surfaces, curved glass, wheel arch liners and preprocessed levels of detail. The [Creta II](creta-garage.png) and [Scala](scala-garage.png) use the existing garage slots and part painting. The five horn samples and a short scrape are edited OpenAI Sound effects. Creta Signature recreates a twin-tone horn. It is the default when selecting the Creta body shape. Saved horn choices remain editable. The [FMOD test](../tests/native_audio.gd) checks each horn, the scrape and the bumper impact as separate channels. The [Creta horn test](../tests/creta_horn.gd) starts with a saved Coach horn, selects Creta Signature, tests the garage preview and verifies the same FMOD sound plays when pressing H after saving.
+
+The [HUD map](creta-map.png) uses the road curve and live traffic positions from the simulation. It shows the finish only in races. World Tour keeps its own two-loop map. The display test checks the rendered arrow at the car’s position in every camera view.
+
 ## RaceItUp 0.8.4
 
 The game opens with a transparent RaceItUp splash. Car World joins the campaign as the seventh course, with new scenery on the original five. The [scope 1.3 review and map gallery](SCOPE-1.3-AUDIT.md) covers migration rules, tests and remaining work. [Desktop checks](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) cover source installs and published upgrades.
@@ -136,15 +152,5 @@ High frame times at the 95th percentile ranged from 8.33 to 8.57 ms. Auto downsh
 - In 0.3.1 the [packaged Mac test](../tests/drive_smoke.gd) used an isolated profile. Cards locked at 5.009 seconds on Hatchback and Cockpit, with Orchard Hills at dusk. The test verified the selected drive and advancing clock. In a separate boosted Bonnet run a pickup stopped against an oncoming SUV at 4.868 m between centres. One crash started a 240-tick recovery followed by protected driving. In 0.3.0 the [throttle test](../tests/package_smoke.gd) measured 35 km/h and 42 km/h with Shift and W.
 - The macOS app has a verified local ad hoc signature. Archive checks cover the Mac ZIP, Linux tarball and Windows NSIS package, including a byte comparison of the Windows payload against the export. The [Windows and Linux jobs](https://github.com/indipranisha/RaceItUp/actions/runs/51838431408) passed native source builds, installation, save persistence through reinstall, headless driving, simulation, endurance and updater tests. Windows also exercised a failed install with a locked executable, checked the shortcut and removed the program while keeping the profile. The Mac source installation and reinstall passed locally using a disposable home folder and cached, checksum-verified archives.
 - In the 0.5.0 Mac export, the shuffle settled at 5.000 seconds. The boosted Bonnet test registered one collision at 4.868 m between vehicle centres, recovered and resumed with protection. A separate hour of simulated play across all five maps with one rendered frame per second of simulation recorded 175 recoveries and 59–61 MB of static memory across map boundaries. This sampled run does not measure an hour of continuous rendering.
-
-## Remaining acceptance work
-
-| Scope | What still needs review |
-| --- | --- |
-| P01–P09 | Physical touch and keyboard testing, supervised child play, longer rendered drives, more traffic seeds and hill visibility. Check the shuffled landmark groups in long sessions. Traffic placement uses heuristics. |
-| V01–V06 | Both Shift keys on each OS, steering feel, near misses, protection and assistance tuning, older real-world saves. |
-| V07–V10 | Hands-on Windows and Linux play, offline upgrades from previous releases and rollback after a late install failure. Windows signing, Mac Developer ID and notarization are pending. |
-| R01–R05 | Final photorealism and visual review. The glass simulates depth using projected seats. Cockpits share components with different instrument panels and trim. Panel masks approximate seams, so some paint and art can clip. Traffic uses simpler wheels. The local badge generator combines a learned outline with preset motifs. |
-| R06–R09 | Speaker listening tests, power loss and storage exhaustion checks, lower-end graphics hardware, long rendered sessions and a final cross-platform acceptance run. |
 
 ![Pickup on Pine Valley](pine-valley.png)

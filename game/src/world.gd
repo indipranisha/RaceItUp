@@ -14,6 +14,7 @@ var scenery = preload("landscape.gd").new()
 var quality = preload("graphics.gd").new()
 var blur = ColorRect.new()
 var sky_tick = -1
+var sparks
 var trim_lights = []
 var studio_lights=[]
 var motion = 0.0
@@ -200,6 +201,7 @@ func display_car(d,selected=-1):
 	stage.add_child(car)
 	car.selected=selected
 	car.build(d)
+	car.lacquer.set_shader_parameter("showroom",not race)
 	car.rotation.y = spin
 
 func garage(d):
@@ -300,6 +302,8 @@ func driving(d,run,viewport):
 	map = run.route
 	reset()
 	display_car(d)
+	sparks=preload("sparks.gd").new()
+	stage.add_child(sparks)
 	if run.tour:
 		tour_view=preload("tour_view.gd").new()
 		tour_view.build(self,run)
@@ -362,7 +366,7 @@ func draw_race(r,view,dt):
 			var point_now=t.before.lerp(t.pos,fraction)
 			n.position=Tour.point(point_now)+Vector3.UP*.15
 			n.look_at(Tour.point(point_now+Tour.facing(t.orbit)*signf(t.v))+Vector3.UP*.15)
-			if n.near_wheels(t.pos.distance_to(spot),quality.tier) and not r.recovery and not r.start: n.roll(absf(t.v)*dt,0)
+			if n.near_wheels(t.pos.distance_to(spot),quality.tier) and not r.recovery and not r.start: n.roll(absf(t.get("velocity",t.v))*dt,0)
 			n.lights(r.lamps or r.world<2700 or r.world>=20700,false)
 	else:
 		var idx=floori(last/20.0)
@@ -399,6 +403,7 @@ func draw_race(r,view,dt):
 	if not r.tour: car.rotate_object_local(Vector3.UP,-r.direction*Car.Spec.STEER_YAW)
 	car.rotate_object_local(Vector3.BACK,-bank)
 	car.rotate_object_local(Vector3.RIGHT,pitch)
+	sparks.draw_contact(r,car.transform,quality.tier)
 	car.roll(dz,r.steer)
 	car.suspension(dt,pitch,bank)
 	car.lights(r.lamps,r.braking,0,r.speed<0)

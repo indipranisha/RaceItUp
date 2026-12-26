@@ -40,6 +40,14 @@ var active = 0
 var world = 0
 var shield = 0
 var recovery = 0
+var health=100
+var damage_tick=-100
+var damage_amount=0
+var scrape_tick=-100
+var scrape_point=Vector3.ZERO
+var scrape_speed=0.
+var edge_contact={}
+const RUB_TICKS=27
 var hidden = false
 var finished = false
 var boost_ramp=0.0
@@ -80,6 +88,7 @@ var previous_base = 0.0
 const PREVIEW=[6.0,5.0,4.0,3.5,3.0]
 var stats = {"peak":0.0,"split":0,"passes":0,"hits":0,"clean":0.0,"nitro":0}
 var clean = 0.0
+var clean_before_tick=0.0
 var steer = 0.0
 var events = []
 
@@ -115,15 +124,83 @@ func set_speed(t):
 	var v = TRAFFIC_KMH[level] / 3.6
 	t.v = v * (rng.randf_range(0.55,0.90) if t.lane<2 else -rng.randf_range(0.54,0.88))
 
-func crash():
+# A contact episode counts once towards Fewest bumps. Prolonged rubbing
+# wears the paint on a fixed clock, independent of render rate and camera.
+func damage(amount,source,kind):
 	if shield or recovery or finished: return
-	recovery = 240
-	hidden = false
-	locked = true
-	stats.hits += 1
-	clean = 0.0
+	var cooldown=50 if kind=="bump" else 10
+	var first=elapsed-source.get("touched",-100)>cooldown or source.get("kind","")!=kind
+	source.touched=elapsed
+	source.kind=kind
+	if not first and (kind!="scrape" or elapsed<source.due): return
+	source.due=elapsed+RUB_TICKS
+	if first: stats.hits+=1
+	clean=0.
+	damage_tick=elapsed
+	damage_amount=mini(health,amount)
+	health-=damage_amount
+	if health>0:
+		events.append(kind)
+		return
+	recovery=240
+	hidden=false
+	locked=true
 	freeze_vehicle()
 	events.append("hit")
+
+func crash():
+	damage(100,{},"hit")
+
+func brush_edge():
+	if shield or recovery: return
+	damage(5,edge_contact,"scrape")
+
+func is_graze(delta,forward,axis,id):
+	var line=(forward+axis*signf(forward.dot(axis))).normalized()
+	var ratio=absf(delta.cross(line))/(Spec.WIDTH[model]+Spec.WIDTH[id])
+	var side=absf(delta.dot(line))<(Spec.LENGTH[model]+Spec.LENGTH[id])*.68 and ratio>.45
+	return side or (ratio>.71 and absf(forward.dot(axis))>.72)
+
+# Classify the first swept pose, before either car can cross the other.
+# The road axes point down the road regardless of which way traffic drives.
+func touch_car(t,delta,forward,axis,right):
+	var id=int(t.get("model",0))
+	var other=axis*(-1. if t.v<0 else 1.)
+	var facing=forward.dot(other)
+	var line=(forward+axis*signf(forward.dot(axis))).normalized()
+	var across=Vector2(line.y,-line.x)*signf(right.dot(Vector2(forward.y,-forward.x)))
+	var lateral=delta.dot(across)
+	var along=delta.dot(line)
+	var relative=forward*speed/3.6-axis*t.get("velocity",t.v)
+	var closing=relative.length()
+	if is_graze(delta,forward,axis,id):
+		if closing>.15 or absf(direction)>.05:
+			scrape_point=Vector3(signf(lateral)*Spec.WIDTH[model],.48,-clampf(along*.58,-Spec.LENGTH[model]*.89,Spec.LENGTH[model]*.89))
+			scrape_speed=maxf(closing,absf(speed)/3.6*.32)
+			scrape_tick=elapsed
+			damage(3+mini(4,int(closing/16.)),t,"scrape")
+		return true
+	if facing<-.65 and along>0.:
+		damage(100,t,"hit")
+	elif closing>.15:
+		damage(clampi(roundi(7.+closing*1.35),8,80),t,"bump")
+	return false
+
+# Reverse credit for the unused part of a tick, including at the finish line.
+func trim_travel(unused):
+	distance-=unused
+	if unused<=0.: return
+	path-=unused
+	if stats.clean>clean_before_tick: stats.clean=maxf(clean_before_tick,stats.clean-unused)
+	clean=maxf(0.,clean-unused)
+	if stats.split==elapsed and distance<500: stats.split=0
+
+func slow_to(kmh):
+	base=signf(base)*minf(absf(base),kmh)
+	speed=base
+	boost_ramp=0.
+	boost_power=0.
+	boost=false
 
 func gear_label():
 	return "R" if gear<0 else ("N" if gear==0 else str(gear))
@@ -183,10 +260,12 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 		if recovery==180: events.append("repair")
 		recovery -= 1
 		if recovery == 120:
+			health=100
+			edge_contact.clear()
 			x = last_safe
 			if tour: tour.restore(self)
 			for t in traffic:
-				if not tour and abs(t.d)<48:
+				if not tour and absf(t.d)<maxf(48.,absf(t.v)*3.+8.):
 					recycle(t)
 		if recovery<=120 and recovery%60==0:
 			events.append("go" if not recovery else "tick")
@@ -249,7 +328,13 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 	var dz = speed*DT/3.6
 	# Race progress is a position, not accumulated throttle or forward
 	# travel. Backing up must cost the same metres on the way back.
-	if not roam: dz=minf(dz,finish_m-distance)
+	var tick_fraction=1.
+	if not roam and dz>0. and distance+dz>=finish_m:
+		# Stop both cars at the line. A crossing after this instant cannot
+		# retroactively cause damage during the unused portion of the tick.
+		tick_fraction=(finish_m-distance)/dz
+		dz=finish_m-distance
+	clean_before_tick=stats.clean
 	distance += dz
 	if dz>0:
 		active += 1
@@ -269,17 +354,17 @@ func step(forward:bool, backward:bool, turn:float, brake:bool, shift:bool):
 			stripe(old_radius-ring,tour.pos.length()-ring)
 		if shield: shield-=1
 		return
-	var dx = (direction if turn or opts.assist else 0.0)*(3.9+absf(speed)*0.028)*DT
+	var dx = (direction if turn or opts.assist else 0.0)*(3.9+absf(speed)*0.028)*DT*tick_fraction
 	if absf(x)<0.45: dx *= 0.65
 	x += dx
 	stripe(prev_x,x)
 	if not turn and absf(speed)>1 and opts.assist:
 		var nearest = LANES[clampi(floori((x+7)/3.5),0,3)]
-		x = move_toward(x,nearest,DT*1.3)
+		x = move_toward(x,nearest,DT*1.3*tick_fraction)
 	if absf(x)>7.25 and absf(speed)>22 and turn*x>0:
-		crash()
+		brush_edge()
 	x = clampf(x,-7.25,7.25)
-	update_traffic(dz)
+	update_traffic(dz,tick_fraction)
 	# Resolve swept contacts before awarding a finish on the same tick.
 	if not roam and not recovery and distance>=finish_m:
 		finished=true
@@ -310,6 +395,7 @@ func recycle(t):
 	t.turn = 0
 	t.to = lane
 	t.pass = false
+	t.erase("touched")
 	t.gap = 100
 	set_speed(t)
 	t.velocity=t.v
@@ -317,13 +403,16 @@ func recycle(t):
 func boosted_speed(normal,power):
 	return normal+BOOST_KMH*power*maxf(0.0,normal)/CAPS[level]
 
-func open_lane(t):
-	var preview=PREVIEW[level]
+func room_to_change(t,preview):
 	# Bound average speed over the warning interval, assuming full throttle
 	# and full boost. A slow car cannot reach its peak instantaneously.
 	var mean_base=minf(CAPS[level],maxf(0.,base)+ACCEL_KMH_S[level]*preview*.5)
-	var closing=maxf(0.0,minf(boosted_speed(mean_base,1.0),opts.limit)/3.6-t.v)
-	if t.d<maxf(38,closing*preview): return false
+	var closing=maxf(0.0,minf(boosted_speed(mean_base,1.0),opts.limit)/3.6-minf(t.v,t.get("velocity",t.v)))
+	var buffer=Spec.LENGTH[model]+Spec.LENGTH[int(t.get("model",0))]+2.
+	return t.d>maxf(38.,closing*preview+buffer)
+
+func open_lane(t):
+	if not room_to_change(t,PREVIEW[level]): return false
 	# Extra sight distance at the tops of hills on the climbing routes.
 	if route in [1,2,4] and sin((distance+t.d*0.5)/48.0)>0.48: return false
 	for other in traffic:
@@ -342,7 +431,7 @@ func indicator(t):
 	if not blink: return 0
 	return signi(t.to-t.lane)*(-1 if returning else 1)*int(signf(t.v))
 
-func update_traffic(dz):
+func update_traffic(dz,tick_fraction=1.):
 	for t in traffic:
 		t.old_d=t.d
 		t.old_x=t.x
@@ -356,12 +445,13 @@ func update_traffic(dz):
 			if lead<=0 or lead>64: continue
 			# Stagger BOTH lanes. Keep space for a boosted player to
 			# change lanes, even behind a slower or stopped lead vehicle.
-			var gap=39.0 if t.v>0 else 26.0
+			# At 270 km/h allow a full lane change plus steering response.
+			var gap=maxf(39.,speed/3.6*.8) if t.v>0 else 26.0
 			if route in [1,2,4] and sin((distance+t.d)/48.0)>0.48: gap+=10
 			var pace=absf(ahead.get("velocity",ahead.v))
 			velocity=signf(t.v)*minf(absf(velocity),maxf(0,pace+(lead-gap)*0.85))
 		t.velocity=velocity
-		t.d += velocity*DT-dz
+		t.d += velocity*DT*tick_fraction-dz
 		if (t.d>242 and velocity>speed/3.6) or t.d < -159 and (t.v<0 or speed>t.v*3.6):
 			recycle(t)
 			continue
@@ -379,7 +469,10 @@ func update_traffic(dz):
 				var a = smoothstep(0,90,240-t.turn)
 				if t.back: a -= smoothstep(0,90,90-t.turn)
 				t.x = lerpf(LANES[t.lane],LANES[t.to],a)
-				if not t.turn and not t.back: t.lane = t.to
+				# Never start the return swing across an approaching car.
+				# If the player caught up, stay in the new lane instead.
+				if t.back and t.turn==150 and not room_to_change(t,2.5):
+					t.back=false
 				if not t.back and t.turn==150:
 					t.lane=t.to
 					t.turn=0
@@ -387,6 +480,10 @@ func update_traffic(dz):
 
 func resolve_contacts(dz):
 	var best=2.0
+	var best_graze=false
+	var target
+	var offset
+	var other_axis
 	var forward=Spec.heading(distance,route).rotated(-direction*Spec.STEER_YAW)
 	var passes=[]
 	for t in traffic:
@@ -397,13 +494,25 @@ func resolve_contacts(dz):
 			var now=Vector2(t.x-x+Spec.curve(distance+t.d,route)-Spec.curve(distance,route),t.d)
 			var axis=Spec.heading(distance+t.d,route)
 			var impact=Spec.sweep(old,now,forward,axis,model,id)
+			if not roam and distance>=finish_m and impact>=1.-.00001:
+				# A genuine tie goes to the driver.
+				continue
 			if impact>=0:
 				t.pass=true
 				if shield:
 					# Protection stays non-damaging without letting the camera enter a car.
 					recycle(t)
 					continue
-				best=minf(best,impact)
+				# An ongoing scrape must not mask a frontal collision in
+				# the same tick, regardless of traffic list order.
+				var contact=old.lerp(now,impact)
+				var graze=is_graze(contact,forward,axis,id)
+				if (best_graze and not graze) or (impact<best and (not graze or best_graze or best>1.)):
+					best_graze=graze
+					best=impact
+					target=t
+					offset=contact
+					other_axis=axis
 			if absf(now.dot(axis))<=span:
 				var gap=absf(now.dot(axis.orthogonal()))-Spec.WIDTH[model]-Spec.WIDTH[id]
 				t.gap=minf(t.gap,gap)
@@ -412,20 +521,33 @@ func resolve_contacts(dz):
 			if t.gap>=0 and t.gap<=0.75 and speed>0 and not shield:
 				passes.append(t)
 			t.pass=true
-	if best<=1.0:
-		# Freeze all vehicles at first contact, even at a high relative speed.
+	if best<=1.0 and not recovery:
+		var right=Vector2(other_axis.y,-other_axis.x)
+		var id=int(target.get("model",0))
+		var scrape=touch_car(target,offset,forward,other_axis,right)
+		if scrape and not recovery:
+			# Constrain the side in the rival's frame. Keep longitudinal
+			# momentum and let the driver steer away from the contact.
+			var clearance=Spec.side_span(forward,other_axis,model,id)
+			var sep=Vector2(target.x-x+Spec.curve(distance+target.d,route)-Spec.curve(distance,route),target.d)
+			var sign_side=signf(offset.dot(right))
+			var push=maxf(0.,clearance-sign_side*sep.dot(right))/right.x
+			var goal=x-sign_side*push
+			x=clampf(goal,-7.25,7.25)
+			target.x+=x-goal
+			return
+		# Stop at the contact point even when the total approach is more
+		# than a metre per tick. Only a wreck freezes the simulation.
 		var fraction=maxf(0.0,best-0.001)
-		distance=lerpf(prev_distance,distance,fraction)
 		x=lerpf(prev_x,x,fraction)
-		if dz>0:
-			var unused=dz*(1.0-fraction)
-			path-=unused
-			if stats.clean==clean: stats.clean-=unused
-			if stats.split==elapsed and distance<500: stats.split=0
+		trim_travel(dz*(1.-fraction))
 		for t in traffic:
 			t.d=lerpf(t.old_d,t.d,fraction)
 			t.x=lerpf(t.old_x,t.x,fraction)
-		crash()
+		if not recovery:
+			slow_to(maxf(0.,signf(speed)*target.get("velocity",target.v)*3.6-5.))
+			var sign_depth=1. if offset.dot(forward)>=0 else -1.
+			target.d=sign_depth*maxf(absf(target.d)+.10,Spec.LENGTH[model]+Spec.LENGTH[id]+.04)
 		return
 	for passed in passes:
 		stats.passes+=1

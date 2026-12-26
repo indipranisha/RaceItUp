@@ -9,7 +9,8 @@ const S = preload("shapes.gd")
 const TYPES = ["Hatchback","SUV","Truck","Sedan","Minivan","Race car GT","Formula 1","Sedan · Renault Scala","SUV · Creta II"]
 const PARTS = ["Body","Left front door","Right front door","Left rear door","Right rear door","Left front fender","Right front fender","Left rear fender","Right rear fender","Front bumper","Rear bumper","Bonnet","Roof","Tailgate"]
 const OPEN_WHEEL_PARTS=["Body","Left front pod","Right front pod","Left rear pod","Right rear pod","Left nose","Right nose","Left rear fin","Right rear fin","Front wing","Rear diffuser","Nose","Air intake","Rear wing"]
-const HORNS = ["Beep","Double","Trumpet","Squeak","Little bus"]
+const CRETA_SIGNATURE=3
+const HORNS = ["Compact","Double tap","Touring","Creta Signature","Coach"]
 const PALETTE = ["#ec1715","#ff6533","#ffa320","#ffd53b","#fff58b","#c4f632","#57d85d","#0cb98a","#11d9d8","#20aff9","#3571ff","#3045be","#6827d2","#b65dff","#fc72db","#ff3178","#7f2549","#815b48","#eaa570","#fffffc","#b3d3ed","#60768c","#23344f","#131921"]
 const ICONS = ["★","♥","✿","☀","⚡","☁","☂","☻","♪","✈","♦","♣","▲","●","◆","✦","✪","✸","⚑","✚","01","02","03","04","05","06","07","08","09","10","11","12"]
 const BLACK = "#121a27"
@@ -32,7 +33,7 @@ var tyre_scale = 1.0
 var hood = 1.0
 
 static func design(i=0):
-	return {"stripes":i in [0,5],"model":i,"body":PALETTE[[0,9,3,15,7,4,8,20,11][i]],"parts":{},"glass":"#243b54","tint":2,"finish":0,"tyre":1,"horn":i%HORNS.size(),"name":"","brand":"RACE IT UP","logo":"","vinyl":{"Left front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}],"Right front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}]} if i==0 else {}}
+	return {"stripes":i in [0,5],"model":i,"body":PALETTE[[0,9,3,15,7,4,8,20,11][i]],"parts":{},"glass":"#243b54","tint":2,"finish":0,"tyre":1,"horn":CRETA_SIGNATURE if i==8 else i%HORNS.size(),"name":"","brand":"RACE IT UP","logo":"","vinyl":{"Left front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}],"Right front door":[{"symbol":"07","scale":0.53,"angle":-7,"color":"#ffffff","flip":false,"x":0,"y":0}]} if i==0 else {}}
 
 func wheel(side,z,cheap):
 	var pivot = Node3D.new()
@@ -149,7 +150,7 @@ func fit_exhaust(side):
 	# Locate the mouth of each outlet in body space. Formula uses one central tip.
 	var x=[.54,.607,.67,.59,.63,.602,0.,.602,.602][model]*side
 	var y=[.216,.275,.35,.21,.251,.195,.203,.23,.265][model]+rest_height
-	var z=[2.02,2.266,2.631,2.31,2.539,2.349,2.539,2.271,2.21][model]
+	var z=[2.02,2.266,2.631,2.31,2.539,2.349,2.539,2.225,2.164][model]
 	var tip=Vector3(x,y,z)
 	var radius=.066 if model in [5,6] else .051
 	var rot=Vector3(PI/2,0,0)
