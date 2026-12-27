@@ -37,6 +37,8 @@ func _initialize():
 		var dash=load("res://src/dashboard.gd").new()
 		var updater=load("res://src/updater.gd").new()
 		var combined=drive.has_method("damage") and dash.has_method("health_meter") and updater.has_method("mac_request")
+		if OS.get_name()=="macOS" and updater.has_method("agent_path"):
+			combined=combined and updater.AGENT_NAME=="RaceItUp Update Agent" and FileAccess.file_exists(updater.agent_path())
 		var wordmark=load("res://assets/wordmark.png")
 		combined=combined and wordmark is Texture2D and wordmark.get_width()>0
 		var car=load("res://src/car.gd")

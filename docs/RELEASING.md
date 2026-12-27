@@ -4,7 +4,7 @@ RaceItUp checks the latest stable GitHub release for a small signed file named `
 
 ## Mac updater verification
 
-Mac source builds use `/usr/bin/curl` for the signed feed and the confirmed package. It can try alternate addresses for the same GitHub host. The updater enforces HTTPS redirects and ignores user curl configuration. If the system client cannot start, the game uses Godot’s HTTP client. Both paths verify the feed signature and the package digest before installation.
+The macOS build scripts use Xcode Command Line Tools to compile **RaceItUp Update Agent** for Intel and Apple Silicon. They embed it in `RaceItUp.app/Contents/Helpers` before signing the outer bundle. The helper uses the system libcurl library directly for HTTPS transfers and never launches the command-line client. The editor and exports without the helper use Godot’s HTTP client. Both paths verify the feed signature and the package digest before installation. For a manual Mac export, run `bash scripts/macos/embed_update_agent.sh path/to/RaceItUp.app` before `scripts/verify_mac_bundle.sh`.
 
 Run the signed manifest test below on a Mac to exercise native completion, failure, progress and cancellation. Also test a disposable installed build with the public feed. Verify the green dot before opening Update, cancel a partial download, retry it and confirm that the replacement launches with the same save. Test a copy installed directly in a writable Applications folder as well as the standard RaceItUp folder. Never point an upgrade test at a player's live installation.
 
@@ -21,7 +21,7 @@ After changing the [brand kit](../branding/README.md), run the pinned Godot edit
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.8.10
+version=0.8.11
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

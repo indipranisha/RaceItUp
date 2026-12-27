@@ -114,6 +114,7 @@ def render(release, source, site, changed):
     captions = {
         "collection": "All ten collectible cards",
         "race-trophy": "The trophy for a new personal best",
+        "oncoming-toffee": "A Candy Circuit toffee across the centre line",
         "toffee": "Collect a toffee on Candy Circuit",
         "garage-identity": "Team name, windscreen text and logo",
         "respawn-shield": "Five seconds of protection after repair",

@@ -40,7 +40,7 @@ func draw_menu():
 	var busy=service.state in ["installing","restarting"]
 	ui.panel(0,0,1280,720,"#06172dde",0)
 	ui.panel(235,120,810,473,UI.NAVY,30,2)
-	ui.text("Game updates",250,158,780,65,42)
+	ui.text(Updater.AGENT_NAME,250,158,780,65,40)
 	ui.text("RaceItUp   •   "+service.current,259,228,762,44,22,"#a6d7fc")
 	ui.text(service.message,245,299,790,56,24)
 	if service.state=="available":

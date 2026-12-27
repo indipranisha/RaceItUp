@@ -24,6 +24,13 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## New in 0.8.11
+
+- Collectibles now appear across all four lanes. Each kilometre has six in your lanes and four in oncoming lanes. Watch the minimap for gold diamonds and pick your moment to cross. Each item still earns 100 points.
+- The update window now says **RaceItUp Update Agent**. On Mac, a bundled helper with the same name checks for updates and downloads the package. Older versions may still show `curl` while downloading this update.
+
+![A toffee across the centre line on Candy Circuit](docs/oncoming-toffee.png)
+
 ## New in 0.8.10
 
 Collect a souvenir every 100 metres, earn 100 points and open the trophy on Home to see **Collection**. Each player has ten cards with their best pickup counts, World Tour stars and a personal-best trophy. Listen for a different engine when each of the nine cars rolls in. The revised controls and collection are also available in the [browser edition](https://raceitup.prateekdubey.in/run/).
@@ -224,7 +231,7 @@ If launch fails, run `ldd "$HOME/.local/opt/RaceItUp/RaceItUp.x86_64"` and insta
 
 ### Updates and saves
 
-Open **Update** on Home to see the installed version. When the green dot appears, select **Update & restart**. The game saves your profile, verifies the package and reopens at Home. Select **Not now** to keep playing. You can cancel during the download.
+Open **Update** on Home to see the installed version in **RaceItUp Update Agent**. On macOS, that same name identifies the process checking for and downloading RaceItUp updates. When the green dot appears, select **Update & restart**. The game saves your profile, verifies the package and reopens at Home. Select **Not now** to keep playing. You can cancel during the download.
 
 If you see **Could not reach the release**, choose **Try again**. If the check keeps failing, compare **Settings → About** with the [latest release](https://github.com/indipranisha/RaceItUp/releases/latest) and follow the [manual update guide](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves). A failed check can leave the green dot hidden even if a newer release exists.
 
@@ -291,7 +298,7 @@ Open the **trophy** on Home, then choose **Collection**. Select a card to see it
 
 The 640 × 640 artwork is rendered offline with Blender Cycles. Run `python3 scripts/blender/collectibles.py` with Python 3.13 and `bpy==5.2.6` to rebuild it. The game uses camera-facing images with mipmaps on the road and a foil effect in the collection.
 
-Look below health for your score and pickup count. Each 100 m of road has one randomly placed collectible, for **10 per kilometre**. Drive through one for **100 points**. Gold diamonds on the minimap mark nearby items.
+Look below health for your score and pickup count. Each 100 m of road has one collectible, for **10 per kilometre**. Six appear in your lanes and four in oncoming lanes, in random order. World Tour shortcuts keep globes in the centre. Drive through one for **100 points**. Gold diamonds on the minimap mark nearby items.
 
 Collect shells on Sunny Coast, apples in Orchard Hills, trees in Pine Valley, prisms in Rainbow Town, snowflakes on Snowcap Pass, wrapped toffees on Candy Circuit and miniature cars in Car World. World Tour adds globes alongside its separate star challenge. Reduced motion keeps the collectibles still.
 

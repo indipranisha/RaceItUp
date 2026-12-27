@@ -1,6 +1,7 @@
 extends Node
 # Only the signed version and a platform-specific hash are supplied remotely.
 # Neither arbitrary URLs nor installation commands come from the network.
+const AGENT_NAME="RaceItUp Update Agent"
 const Paths=preload("install_paths.gd")
 const RELEASES="https://github.com/indipranisha/RaceItUp/releases/"
 const FEED=RELEASES+"latest/download/RaceItUp-update.json"
@@ -109,22 +110,23 @@ func check():
 	if http.request(url,["Cache-Control: no-cache"])!=OK:
 		transition("error","Could not reach GitHub. Try again later.")
 
-# Godot can keep connecting to the same unreachable release CDN address.
-# The system client tries alternate addresses. No shell or user curl config.
+# The bundled helper uses the system networking library for address failover.
+# The editor and exports without the helper use the in-process HTTP client.
+static func agent_path():
+	return Paths.program().path_join("Contents/Helpers").path_join(AGENT_NAME)
+
 func mac_request(url):
-	if platform!="macOS" or not FileAccess.file_exists("/usr/bin/curl"): return false
+	if platform!="macOS" or OS.has_feature("editor"): return false
+	var agent=agent_path()
+	if not FileAccess.file_exists(agent): return false
 	if DirAccess.make_dir_recursive_absolute(folder)!=OK: return false
 	var checking=state=="checking"
 	var target=download
 	if checking:
-		feed_file=folder.path_join("feed-%d.tmp"%OS.get_process_id())
+		feed_file=folder.path_join("feed-%d-%d.tmp"%[OS.get_process_id(),Time.get_ticks_usec()])
 		target=feed_file
-	var args=PackedStringArray(["--disable","--silent","--fail","--location",
-		"--proto","=https","--proto-redir","=https","--max-redirs","5",
-		"--connect-timeout","6","--retry","1","--retry-delay","1",
-		"--max-time",str(http.timeout),"--max-filesize",str(http.body_size_limit),
-		"--header","Cache-Control: no-cache","--output",target,url])
-	transfer_pid=OS.create_process("/usr/bin/curl",args)
+	var args=PackedStringArray([url,target,str(http.body_size_limit),str(int(http.timeout))])
+	transfer_pid=OS.create_process(agent,args)
 	transfer_age=0.0
 	if transfer_pid>0: return true
 	transfer_pid=0
