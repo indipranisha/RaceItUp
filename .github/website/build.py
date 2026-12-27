@@ -112,6 +112,8 @@ def render(release, source, site, changed):
         shutil.rmtree(gallery)
     gallery.mkdir()
     captions = {
+        "garage-identity": "Team name, windscreen text and logo",
+        "respawn-shield": "Five seconds of protection after repair",
         "showroom": "The new RaceItUp home screen",
         "brand-about": "Logo and game version in Settings → About",
         "physics-contact": "Sparks and a glancing hit on Sunny Coast",

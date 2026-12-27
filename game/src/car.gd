@@ -231,12 +231,12 @@ func mount_plate():
 	for piece in [rim,face,label]: piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # A one-shot 4x4 texture atlas projects art onto the selected surface in the shader.
+var atlas: SubViewport
 func apply_art(d):
-	var atlas=SubViewport.new()
+	atlas=SubViewport.new()
 	atlas.size=Vector2i(1024,1024)
 	atlas.transparent_bg=true
 	atlas.disable_3d=true
-	atlas.render_target_update_mode=SubViewport.UPDATE_ONCE
 	add_child(atlas)
 	for i in 16:
 		var tile=Control.new()
@@ -244,19 +244,23 @@ func apply_art(d):
 		tile.position=Vector2(i%4,i/4)*256
 		tile.clip_contents=true
 		atlas.add_child(tile)
-		if i==0:
-			if d.logo=="initials":
-				stamp(tile,{"symbol":d.brand.left(2).to_upper(),"color":"#f4f6ff","scale":0.85})
-			elif d.logo:
-				stamp(tile,{"image":d.logo,"scale":0.93})
-		elif i==14:
-			if d.brand and d.brand!="RACE IT UP":
-				stamp(tile,{"symbol":d.brand,"color":"#fbfbf6","scale":0.88},45)
-		elif i==15:
-			if d.name: stamp(tile,{"symbol":d.name,"color":"#ffffff","scale":0.89},25)
-		else:
+		if i>0 and i<14:
 			for mark in d.vinyl.get(PARTS[i],[]): stamp(tile,mark)
+	update_identity(d)
 	lacquer.set_shader_parameter("artwork",atlas.get_texture())
+
+# Typing only redraws the identity tiles. Keep the car and vinyl intact.
+func update_identity(d):
+	for i in [0,14,15]:
+		for child in atlas.get_child(i).get_children(): child.free()
+	if d.logo=="initials":
+		stamp(atlas.get_child(0),{"symbol":d.brand.left(2).to_upper(),"color":"#f4f6ff","scale":0.85})
+	elif d.logo:
+		stamp(atlas.get_child(0),{"image":d.logo,"scale":0.93})
+	if d.brand and d.brand!="RACE IT UP":
+		stamp(atlas.get_child(14),{"symbol":d.brand,"color":"#fbfbf6","scale":0.88},45)
+	if d.name: stamp(atlas.get_child(15),{"symbol":d.name,"color":"#ffffff","scale":0.89},25)
+	atlas.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func stamp(tile,mark,limit=230):
 	var n

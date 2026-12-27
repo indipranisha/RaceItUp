@@ -24,6 +24,12 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## New in 0.8.9
+
+- Open [My car → Car → Team, name & logo](docs/garage-identity.png) to edit your team name (20 characters) and windscreen decal (12 characters). Choose initials, upload an image or reuse Saved art. **Done** saves the design. Removing a team logo leaves the manufacturer's badge, rear plate and vinyl layers intact.
+- After a repair and countdown, a [gold shield and time bar](docs/respawn-shield.png) show five seconds of protection in every view. Chase and Bonnet also show a pulsing body finish. Reduced motion keeps the effect steady.
+- Assisted braking considers the length of both cars, road grip, closing speed and Nitrox coast. Traffic leaves space at hill crests and checks the return lane again before weaving back. Glancing bumper hits account for the angle of impact and vehicle mass. Direct head-on collisions still require repair.
+
 ## New in 0.8.8
 
 **My car** now has three tabs — Car, Paint and Vinyl. The Badge editor has been removed. Existing designs remain saved, and you can still upload and reuse pictures in **Vinyl → Saved art**.
@@ -104,7 +110,7 @@ Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fro
 - The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
 - Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
 - Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
-- During five seconds of protection, a faint paint highlight blinks 15 times per second. Use **Settings → Reduced motion** for steady paint, no speed blur and no camera zoom. The shield countdown stays visible in every view.
+- During protection, the body fades twice per second in Chase and Bonnet. The small paint glint cycles 15 times per second. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
 
 ![Boost in Chase on Rainbow Town](docs/nitrox.png)
 

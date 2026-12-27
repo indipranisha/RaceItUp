@@ -57,9 +57,10 @@ def download(version, label):
 def probe(script, *args):
     log = tmp / (script + ".log")
     flags = [] if script == "native_audio" else ["--headless"]
-    if script in {"courses", "damage_display", "long_drive"}:
+    graphics = {"damage_display", "long_drive", "garage_identity", "respawn_display"}
+    if script == "courses" or script in graphics:
         flags = ["--disable-render-loop", "--fixed-fps", "60"]
-    if script in {"damage_display", "long_drive"}:
+    if script in graphics:
         # Hosted desktops have no speaker endpoint. Route only Godot's
         # system output to Dummy. FMOD still runs and native_audio keeps
         # the default driver for its independent channel checks.
@@ -79,8 +80,10 @@ def probe(script, *args):
             print(text[-2500:])
             raise SystemExit("Course rendering failed")
         print("All seven courses passed 56 camera checks")
-    if script in {"damage_display", "long_drive"}:
-        summary = "Damage display" if script == "damage_display" else "Long drive"
+    if script in graphics:
+        summary = {"damage_display": "Damage display", "long_drive": "Long drive",
+                   "garage_identity": "Garage identity failures 0",
+                   "respawn_display": "Respawn graphics failures 0"}[script]
         lines = [line for line in text.splitlines() if summary in line]
         # Keep adapter, audio and OS startup diagnostics visible even when
         # they occur well before the last 2500 characters of verbose logs.
@@ -164,6 +167,8 @@ probe("install_probe")
 # Mac graphics and FMOD playback run on a local Mac with a display.
 if not mac:
     probe("native_audio", "--park")
+    probe("garage_identity")
+    probe("respawn_display")
     probe("damage_display")
     probe("long_drive", "--sparse")
     probe("courses", "--sample-frames")

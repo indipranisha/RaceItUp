@@ -19,6 +19,10 @@ var original
 var history = []
 var future = []
 var tab = 0
+var identity = false
+var undo_button: Button
+var redo_button: Button
+var initials: Label
 var part = 0
 var roof = false
 var drag = false
@@ -43,6 +47,7 @@ func setup(node):
 
 func open():
 	tab = 0
+	identity = false
 	lock_angle=0.0
 	night = false
 	roof = false
@@ -109,7 +114,7 @@ func preview():
 	world.lighting(485 if night else 165)
 
 func refresh():
-	main.screen("garage",cancel)
+	main.screen("garage",switch.bind(0) if identity else cancel)
 	drag = false
 	comparing = false
 	preview()
@@ -123,13 +128,17 @@ func refresh():
 			title+=" · "+(design.name if design.name else design.body)
 		slots.append(title)
 	ui.select("My garage",slots,slot,134,27,320,slot_changed)
-	ui.button("Undo",495,32,105,56,undo,NAVY,"",20).disabled = history.is_empty()
-	ui.button("Redo",612,32,105,56,undo.bind(true),NAVY,"",20).disabled = future.is_empty()
+	undo_button=ui.button("Undo",495,32,105,56,undo,NAVY,"",20)
+	redo_button=ui.button("Redo",612,32,105,56,undo.bind(true),NAVY,"",20)
+	undo_button.disabled=history.is_empty()
+	redo_button.disabled=future.is_empty()
 	ui.panel(740,16,520,682,NAVY,28,3)
 	for i in TABS.size():
 		ui.button(TABS[i],760+163*i,38,154,56,switch.bind(i),GREEN if i==tab else "#306096","",21)
 	match tab:
-		0: car_tab()
+		0:
+			if identity: identity_panel()
+			else: car_tab()
 		1: paint_tab()
 		2: vinyl_tab()
 	status = ui.text("Drag to turn",76,529,589,42,21,WHITE)
@@ -195,6 +204,7 @@ func pick(pos):
 	var hit=world.car.panel_at(cam.project_ray_origin(pos),cam.project_ray_normal(pos))
 	if hit<0: return
 	# The whole-body base coat has no vinyl slot.
+	if identity: return
 	if tab==2 and hit==0: return
 	part=hit
 	layer_id=0
@@ -202,6 +212,7 @@ func pick(pos):
 	refresh()
 
 func switch(i):
+	identity=false
 	tab = i
 	if tab==2 and not part:
 		select_part(1)
@@ -225,7 +236,63 @@ func car_tab():
 	ui.button("Test",1074,346,150,51,func(): main.sound.horn(int(d.horn)),BLUE,"sound",19)
 	ui.select("Glass tint",["Clear","Light","Medium","Dark"],d.tint,770,418,287,func(i): update("tint",i))
 	color_picker(d.glass,1074,448,151,func(c): update("glass",c))
-	ui.button("Racing stripes   "+("ON" if d.get("stripes",false) else "OFF"),770,521,454,52,update.bind("stripes",not d.get("stripes",false)),GREEN if d.get("stripes",false) else BLUE,"",21)
+	ui.button("Stripes  "+("ON" if d.get("stripes",false) else "OFF"),770,521,184,52,update.bind("stripes",not d.get("stripes",false)),GREEN if d.get("stripes",false) else BLUE,"",19)
+	ui.button("Team, name & logo",967,521,258,52,open_identity,TEAL,"",19)
+
+func open_identity():
+	identity=true
+	roof=false
+	world.spin=PI
+	refresh()
+
+func identity_field(key,title,y,limit):
+	ui.text(title,770,y,450,27,18,"#a6d7fc",0)
+	var field=LineEdit.new()
+	field.max_length=limit
+	field.text=d[key]
+	field.placeholder_text="Type here"
+	field.clear_button_enabled=true
+	field.add_theme_font_size_override("font_size",21)
+	var box=ui.skin("#203e62",12)
+	box.content_margin_left=14
+	box.content_margin_right=12
+	field.add_theme_stylebox_override("normal",box)
+	field.add_theme_stylebox_override("focus",ui.skin("#00000000",12,2,0))
+	field.add_theme_color_override("font_color",Color.WHITE)
+	# Group a typing session into one undo step, including clearing the field.
+	field.text_changed.connect(func(value):
+		if not field.has_meta("edited"):
+			remember()
+			field.set_meta("edited",true)
+			undo_button.disabled=false
+			redo_button.disabled=true
+		d[key]=value
+		world.car.update_identity(d)
+		if d.logo=="initials": initials.text=d.brand.left(2).to_upper())
+	field.focus_exited.connect(func(): field.remove_meta("edited"))
+	field.text_submitted.connect(func(_value): field.release_focus())
+	ui.place(field,770,y+31,454,49)
+
+func identity_panel():
+	identity_field("brand","Team name",112,20)
+	identity_field("name","Windscreen",203,12)
+	ui.text("Team logo",770,296,450,30,18,"#a6d7fc",0)
+	ui.panel(770,334,145,126,"#203e62",15)
+	if d.logo=="initials":
+		initials=ui.text(d.brand.left(2).to_upper(),770,334,145,126,42)
+	elif d.logo:
+		var logo=TextureRect.new()
+		logo.texture=Car.texture(d.logo)
+		logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ui.place(logo,780,344,125,106)
+	else:
+		ui.text("No logo",770,334,145,126,18,"#a6d7fc")
+	ui.button("Upload logo",930,334,294,54,upload,TEAL,"",20)
+	ui.button("Saved art",930,400,294,54,art_library,BLUE,"",20)
+	ui.button("Use initials",770,473,215,47,update.bind("logo","initials"),GREEN if d.logo=="initials" else BLUE,"",18)
+	ui.button("Remove logo",998,473,226,47,update.bind("logo",""),RED,"",18).disabled=d.logo==""
+	ui.button("Back to car setup",770,535,454,47,switch.bind(0),BLUE,"",18)
 
 func color_picker(color,x,y,w,callback):
 	var n = ColorPickerButton.new()
@@ -284,11 +351,11 @@ func saved_art():
 
 func art_library(page=0):
 	main.screen("library",refresh)
-	ui.heading("Choose a sticker",refresh)
+	ui.heading("Choose a team logo" if identity else "Choose a sticker",refresh)
 	var items=saved_art()
 	ui.panel(88,120,1104,465,NAVY)
 	if not items:
-		ui.text("Upload a picture in Vinyl to reuse it here.",99,248,1082,80,28)
+		ui.text("Upload a picture to reuse it here.",99,248,1082,80,28)
 	for index in range(page*10,mini(page*10+10,items.size())):
 		var item=items[index]
 		var x=119+210*(index%5)
@@ -303,7 +370,8 @@ func art_library(page=0):
 	ui.button("Next",847,611,270,65,art_library.bind(page+1),BLUE).disabled=items.size()<=(page+1)*10
 
 func use_art(image):
-	add_mark("",image)
+	if identity: update("logo",image)
+	else: add_mark("",image)
 
 func clear_art():
 	var count=0
@@ -388,7 +456,7 @@ func adjust_crop(which):
 	preview_rect.texture=ImageTexture.create_from_image(img)
 
 func accept_image():
-	add_mark("",pending_image)
+	use_art(pending_image)
 	pending_image=""
 
 func marks():

@@ -432,10 +432,14 @@ func draw_race(r,view,dt):
 	for item in car.get_children():
 		if item is Node3D and item not in car.beams and item not in car.exhaust: item.visible = view==0
 	car.afterburn(r.boost_power if view==0 and not r.recovery else 0.,r.elapsed,r.opts.reduced)
+	var fade=r.shield_fade()
 	var protection=r.protection_strength()
-	car.lacquer.set_shader_parameter("protection",protection)
-	if view==2 and car.model!=4:
-		hood.get_child(0).material_override.set_shader_parameter("protection",protection)
+	if view==0 or (view==2 and car.model!=4):
+		var paint=car.lacquer if view==0 else hood.get_child(0).material_override
+		paint.set_shader_parameter("protection",protection)
+		paint.set_shader_parameter("shield_fade",fade)
+	elif view==2:
+		hood.get_child(0).material_override.emission_energy_multiplier=fade*.75
 	finish.visible = not r.roam and r.finish_m-last<175.0
 	if finish.visible:
 		# All selectable finishes lie at a section centre. Follow the
