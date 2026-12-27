@@ -93,8 +93,13 @@ func exercise():
 		await create_timer(.025).timeout
 		check(sound.ambience.channel.get_volume()==0 and sound.outgoing.channel.get_volume()==0,"pause "+bed)
 		sound.paused=false
+		# The game advances both sides of the crossfade on every render
+		# tick. With rendering disabled a single tick can last only 4 us.
+		var resumed=Time.get_ticks_usec()
+		while Time.get_ticks_usec()-resumed<25000:
+			sound.drive(r)
+			await process_frame
 		sound.drive(r)
-		await create_timer(.025).timeout
 		check(sound.ambience.channel.get_volume()>0,"resume "+bed)
 	for id in sound.SONGS.size():
 		# Probe the second section immediately, including the layered backbeat.
