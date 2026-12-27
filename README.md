@@ -24,6 +24,12 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## New in 0.8.8
+
+**My car** now has three tabs — Car, Paint and Vinyl. The Badge editor has been removed. Existing designs remain saved, and you can still upload and reuse pictures in **Vinyl → Saved art**.
+
+The [paint selection tick](docs/garage-paint.png) stays visible on light and dark colours. All 20 vinyl symbols use the same artwork in the picker and on the car, so missing font characters no longer appear as numbers. Race numbers 01–12 remain available.
+
 ## New in 0.8.7
 
 The new RaceItUp logo appears at startup, above your car on the home screen and in [Settings → About](docs/brand-about.png). The Mac app, Windows installer and Start shortcut, and Linux launcher use the matching icon.

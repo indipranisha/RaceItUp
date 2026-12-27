@@ -64,7 +64,7 @@ Section
   CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe" "" "$INSTDIR\RaceItUp.ico"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\RaceItUp.ico"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.7"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.8"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Delete "$INSTDIR\RaceItUp.old"
   StrCmp $updatePid "" done
