@@ -31,6 +31,13 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("Far Chase", self.build())
         self.assertEqual((self.site / "assets/camera4.jpg").read_bytes(), b"wide")
 
+    def test_daytime_preview_for_093(self):
+        self.release["tag_name"] = "v0.9.3"
+        (self.source / "game/assets/camera4.jpg").write_bytes(b"old sky")
+        self.assertIn("Far Chase", self.build())
+        self.assertEqual((self.site / "assets/camera4.jpg").read_bytes(),
+                         Path(__file__).with_name("far-chase.jpg").read_bytes())
+
     def test_next_release_replaces_every_section(self):
         page = self.build(["docs/new-car.png"])
         self.assertIn("What’s new in v1.2.3", page)

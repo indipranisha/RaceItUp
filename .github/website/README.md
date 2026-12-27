@@ -9,7 +9,7 @@ and signing process are independent.
   Publish the complete release as latest. Missing files stop publication.
 - Write highlights as paragraphs or bullets before an Install, Upgrade or
   Downloads heading. The page links to the complete original release notes.
-- Commit camera0–3.jpg and the route images under game/assets with the game.
+- Commit camera0–4.jpg and the route images under game/assets with the game.
   Route numbers index MAPS in game/src/run.gd. The gallery shows new or updated
   PNG, JPEG and WebP screenshots in docs compared with the previous public
   release. Use simple descriptive filenames such as sunny-coast.png.

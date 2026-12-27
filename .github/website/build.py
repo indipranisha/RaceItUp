@@ -95,7 +95,10 @@ def render(release, source, site, changed):
         views.append("Far Chase")
     for i, name in enumerate(views):
         file = f"camera{i}.jpg"
-        link = copy_image(game / file, assets / file)
+        # The original 0.9.3 preview was captured with a transparent sky.
+        # Use a daytime capture from the same build on the public site.
+        preview = HERE / "far-chase.jpg" if version == "v0.9.3" and i == 4 else game / file
+        link = copy_image(preview, assets / file)
         current = ' aria-current="true"' if not i else ''
         cameras.append(f'<a href="{link}"{current} data-alt="{name} view on Sunny Coast">{name}</a>')
 
