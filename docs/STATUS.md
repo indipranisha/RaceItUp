@@ -2,7 +2,7 @@
 
 ## 0.9.3 release validation
 
-The desktop and browser development branches build on 0.8.11. These checks apply to the local 0.9.3 candidate. Public distribution and the signed update feed follow the stable release.
+[RaceItUp 0.9.3](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.3) shipped for macOS, Windows and Linux on 27 December 2026. The [browser edition](https://github.com/indipranisha/raceitup-browser/tree/v0.9.3) is available at [Play in Browser](https://raceitup.prateekdubey.in/run/). All six public release downloads matched the local release files.
 
 | Milestone | Changes |
 | --- | --- |
@@ -20,13 +20,18 @@ The desktop and browser development branches build on 0.8.11. These checks apply
 | Installed Mac | Clean install, reinstall and a disposable 0.8.10 to 0.9.3 replacement passed the save probe. All five camera positions cycled correctly. Far Chase survived profile reload. Signed feed validation passed 36 checks using a published feed. |
 | Native graphics | Apple M3 Max passed 70 course and view samples and 135 night combinations. Damage, bonnet contact, shield rendering, the garage, collectibles and horn selection passed. |
 | Audio | FMOD passed checks for 27 engine layers, all 20 existing music tracks, two ambience channels, pause and shutdown. The Godot fallback passed the engine tests in both source trees. |
-| Extended drive | Car World on Low ran 216,000 accelerated ticks with 3,600 sampled frames, five day wraps and 413 contacts. The packaged Mac World Tour benchmark with Nitrox measured 120 seconds across five views at 1920 × 1080 on Low. The engine reported 8.33 ms at the 95th percentile for each view. The benchmark excludes the HUD and audio mix. |
+| Extended drive | Car World on Low ran 216,000 accelerated ticks with 3,600 sampled frames, five day wraps and 445 contacts. The pre-release Mac World Tour benchmark with Nitrox measured 120 seconds across five views at 1920 × 1080 on Low. The engine reported 8.33 ms at the 95th percentile for each view. The benchmark excludes the HUD and audio mix. |
+| One-hour drive | The packaged Apple Silicon build ran continuously for 3,604 seconds on an M3 Max at 960 × 540 on Low with a 30 fps cap, the mirror enabled and sound muted. Automated driving in Car World reached 270 km/h across five views. The test recorded 216,001 ticks, 108,084 frames and 446 contacts with no detected failures. |
 | Browser | Chrome loaded the exported Web build, opened the album and trophy, drove on Sunny Coast and switched through all five cameras with no console errors. The six browser manifest hashes and compressed copies matched. |
-| Website | Six generator tests passed, including both legacy four-camera releases and the fifth camera preview. |
+| Website | Seven generator tests passed. The live site passed Chrome checks at 380 and 1,366 pixels wide. The mobile preview switched to the daytime Far Chase image. |
 
 ### Platform verification
 
-See [Desktop installation](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for fresh installs and staged upgrades. The updater manifest is signed. Apple notarization, Windows publisher signing, physical low-end hardware, speaker output and an uninterrupted real-time hour of play remain open. The accelerated drive and two-minute benchmark address different risks. The vehicle and terrain changes are incremental visual improvements. Photorealism still needs visual review.
+[Fresh installations](https://github.com/indipranisha/RaceItUp/actions/runs/52093016127), [staged upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52091633334) and [public-feed upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52093951017) passed on Windows x64, Linux x86_64 and Intel macOS. A local Apple Silicon source build also passed installation and reinstall tests. The Windows and Linux runners used software rendering and passed all 70 course and camera checks.
+
+The public updater detected 0.9.3 automatically on disposable Mac installations of 0.8.10 and 0.8.11. Cancelling a partial download removed it. Retrying installed the signed-manifest release and restarted the app. Scores, stamps, driver settings, car names, uploaded logos and vinyl survived the upgrade.
+
+The updater manifest is signed. The Mac app uses an ad hoc signature without Apple notarization. The Windows installer has no publisher signature. Physical low-end PC performance and speaker output remain unverified.
 
 ## Previous releases
 
