@@ -24,6 +24,12 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## New in 0.8.10
+
+Collect a souvenir every 100 metres, earn 100 points and open the trophy on Home to see **Collection**. Each player has ten cards with their best pickup counts, World Tour stars and a personal-best trophy. Listen for a different engine when each of the nine cars rolls in. The revised controls and collection are also available in the [browser edition](https://raceitup.prateekdubey.in/run/).
+
+![All ten collectible cards](docs/collection.png)
+
 ## New in 0.8.9
 
 - Open [My car → Car → Team, name & logo](docs/garage-identity.png) to edit your team name (20 characters) and windscreen decal (12 characters). Choose initials, upload an image or reuse Saved art. **Done** saves the design. Removing a team logo leaves the manufacturer's badge, rear plate and vinyl layers intact.
@@ -107,6 +113,7 @@ Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fro
 ## Driving
 
 - Press **V** to switch to Cockpit. The driver's gloved hands follow the steering wheel. Raised speed and RPM gauges sit above the rim. The centre display shows km/h and the current gear.
+- Each of the nine cars has its own synthesized engine sound, including separate profiles for the Renault Scala and Creta II. Listen for a short rev when the car rolls in, when you switch models in **My car**, and during the countdown. Random Free Roam plays it when the final car is revealed. The exhaust follows RPM, the intake responds to the throttle, and the gearbox changes tone in reverse and across all six forward gears. Lift off to hear the intake settle. Lower **Music** in Settings to hear the shifts more clearly.
 - The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
 - Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
 - Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
@@ -274,9 +281,19 @@ Nitrox builds over 1.5 seconds and adds 60 km/h at each level’s top speed. Rel
 - Each tier has seven maps. Earn each stamp once to unlock the next tier. Repeat any unlocked drive.
 - The progress strip follows your position on the course. Reversing moves you away from the line. The finish time includes stops, reverse travel and recovery. Pausing freezes the clocks. When health reaches zero, repairs take two seconds followed by two seconds of countdown. Skip dismisses the picture only. Protection lasts five seconds from Go. A countdown and a low-contrast, 15 Hz paint effect indicate protection. Reduced motion keeps the glow steady.
 - The sky cycles through dawn, day, dusk and night every ten minutes of active simulation. Regular drives share a persistent clock. Each new Random Free Roam draw gets its own clock.
-- Free Roam and Random Free Roam show your score next to distance. Pause for near misses and peak speed. Earn one point per full metre driven forward and 50 points per near miss. Reversing earns no points.
+- Earn one point per full metre of race progress or forward travel in Free Roam, plus 50 points per near miss. Pause to see your score and peak speed.
 - The trophy opens local records. Campaign records require a finish. Exit Free Roam through the pause menu to save its statistics. Compare similar runs by route, tier, lap distance and driving assistance. Existing timed records stay separate and previous stamps carry over.
 - **My car** lists nine local vehicles by body style. Drag or press Left and Right to rotate. Click a part or choose one in Paint. In Vinyl, pick a panel and add up to two layers. Use Done and confirm to save. Use the sound icon to mute or Settings for separate music and effects levels.
+
+### Collectibles
+
+Open the **trophy** on Home, then choose **Collection**. Select a card to see it up close and learn where to find it. Each driver has ten cards. Eight show the best pickup count for each route, one shows the best World Tour star count, and one celebrates a personal best in a completed race. Only saved drives count. Earlier records without pickup or star counts will fill in as you drive. Clearing personal records also clears card progress.
+
+The 640 × 640 artwork is rendered offline with Blender Cycles. Run `python3 scripts/blender/collectibles.py` with Python 3.13 and `bpy==5.2.6` to rebuild it. The game uses camera-facing images with mipmaps on the road and a foil effect in the collection.
+
+Look below health for your score and pickup count. Each 100 m of road has one randomly placed collectible, for **10 per kilometre**. Drive through one for **100 points**. Gold diamonds on the minimap mark nearby items.
+
+Collect shells on Sunny Coast, apples in Orchard Hills, trees in Pine Valley, prisms in Rainbow Town, snowflakes on Snowcap Pass, wrapped toffees on Candy Circuit and miniature cars in Car World. World Tour adds globes alongside its separate star challenge. Reduced motion keeps the collectibles still.
 
 ![The Vinyl picker with a lightning bolt on the front door](docs/garage-vinyl.png)
 

@@ -112,6 +112,9 @@ def render(release, source, site, changed):
         shutil.rmtree(gallery)
     gallery.mkdir()
     captions = {
+        "collection": "All ten collectible cards",
+        "race-trophy": "The trophy for a new personal best",
+        "toffee": "Collect a toffee on Candy Circuit",
         "garage-identity": "Team name, windscreen text and logo",
         "respawn-shield": "Five seconds of protection after repair",
         "showroom": "The new RaceItUp home screen",
@@ -142,6 +145,9 @@ def render(release, source, site, changed):
         guide += ('<p>Try the same bend in the hatchback and the truck. '
                   'Brake a little earlier on wet roads and steer gently off the kerb. '
                   'Reduced motion softens body movement and keeps sparks steady.</p>')
+    if tuple(map(int, version[1:].split("."))) >= (0, 8, 10):
+        guide += ('<p>Each pickup earns 100 points. Watch for a new one every 100 metres. '
+                  'Open the trophy on Home and choose <b>Collection</b> to see your ten cards.</p>')
     # Branding follows main even when the latest playable release predates it.
     brand = HERE.parents[1] / "branding"
     digest = hashlib.sha256()
