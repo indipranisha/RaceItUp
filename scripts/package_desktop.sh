@@ -30,4 +30,5 @@ if command -v 7zz >/dev/null; then
   7zz t "$out/RaceItUp-Setup.exe"
   7zz x -so "$out/RaceItUp-Setup.exe" RaceItUp.new | cmp - "$work/dist/windows/RaceItUp.exe"
 fi
+python3 tests/package_parity.py "$work"
 echo "Packages built in $out from $work"

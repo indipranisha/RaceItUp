@@ -24,6 +24,15 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## 0.9.3 development build
+
+The downloads above follow the latest stable release. This branch includes the following changes through 0.9.3. See the [test results and remaining release checks](docs/STATUS.md).
+
+- Press **V** to choose **Far Chase** after Bumper. It sits higher and farther back so you can see approaching traffic. Your regular driving view survives a restart.
+- The garage and race share rebuilt Creta II and Scala bodies. Cockpits have model-specific lighting, shift lamps and smoother steering. Nitro jets, tyre compression, glass and scrape highlights respond to driving.
+- World Tour has four additional scenic passes. Regional sounds crossfade. Open-air sounds recede under cover.
+- Auto graphics can ease the load on the 3D renderer during sustained slowdowns and restore resolution when frame times improve. The HUD stays at full resolution.
+
 ## New in 0.8.11
 
 - Collectibles now appear across all four lanes. Each kilometre has six in your lanes and four in oncoming lanes. Watch the minimap for gold diamonds and pick your moment to cross. Each item still earns 100 points.
@@ -161,10 +170,11 @@ Choose **Update → Update & restart**. The installer keeps your cars, records, 
 
 ## World Tour
 
-Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and ten connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
+Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the highway. Drive under Tower Bridge, pass Big Ben and the Statue of Liberty, then visit Giza, Dubai, Agra, the Alps, Mount Fuji, Sydney and Island Bay. The two loops and fourteen connecting roads form one continuous island. The outer loop has two-way traffic. The inner loop takes you through covered passes along the lake.
 
 ![London approaching Tower Bridge and Big Ben](docs/world-tour.png)
 
+- Follow the pink connections on the map around New York, Dubai, Sydney and Island Bay. Cross the middle of each scenic pass to turn its marker green and earn 250 points once per tour.
 - Collect 30 gold stars across the loops and shortcuts. Follow the cyan marker to the first gate in Paris, then clear ten gates within four minutes. You can retry indefinitely and keep exploring. Stars and gates reset on a new tour.
 - Watch for star signs at the junctions. Driving forward on Levels 1 and 2 or with steering assistance on, tap Left just before a junction on the outer ring or Right on the inner ring. The car follows the link. Reverse cancels the assist. To choose a different tier, open **Drive → Free Roam**, pick the level and select **World Tour**.
 - Race courses have their own stamps. World Tour is an endless drive.

@@ -12,16 +12,26 @@ Run the signed manifest test below on a Mac to exercise native completion, failu
 
 After changing the [brand kit](../branding/README.md), run the pinned Godot editor with `--headless --path game --script ../scripts/boot_logo.gd` to sync the icon, wordmark and splash. Reimport with `--headless --path game --import` before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all seven courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
 
+## Cross-platform checks
+
+The desktop packaging script calls [package_parity.py](../tests/package_parity.py) on the temporary stage. This verifies the internal Godot pack checksums, compares resource hashes across all three targets and requires the fifth camera preview. Run the installer and upgrade workflows separately to verify operating system integration.
+
+For a paced graphics test on a machine with a display, run the following command from the repository root with Godot 4.4.1 on PATH. The test spreads the requested measurement time across the five views. Each view also gets a one-second warmup. The accelerated long drive exercises gameplay and FMOD separately.
+
+```sh
+godot --path game --script ../tests/benchmark.gd -- --seconds=3600 --preset=1 --tour --nitrox
+```
+
 ## Prepare a release
 
-1. Update the version together in game/project.godot, game/export_presets.cfg, scripts/windows.nsi, tests/package_smoke.gd and the README. Use a fresh version for each release.
+1. Update the version together in game/project.godot, game/export_presets.cfg, scripts/windows.nsi and the README. Use a fresh version for each release.
 2. On macOS run `./scripts/setup.sh test`, `./scripts/setup.sh verify` and `./scripts/setup.sh build` to provision the pinned Godot editor and export templates. Setup also fetches the checksum-pinned FMOD bindings and runtime. Confirm distribution coverage for each release and keep the library files beside the executable on Windows and Linux. Install NSIS 3 and 7-Zip on the build host. Make sure makensis and 7zz are on PATH.
 3. Run `./scripts/package_desktop.sh`. Use a fresh output directory. The packaging script exports from isolated staging folders, keeps local saves out of the downloads, verifies the Mac signature and checks the Windows payload when 7zz is present.
 4. Commit the reviewed source. Create the source archive, sign the manifest and check the results using the commands below. Only a release maintainer with the matching private key can sign official updates. Keep that file outside the checkout and back it up privately. The default signing location is `~/.config/raceitup/release.pem`. Set `RACEITUP_SIGNING_KEY` to use another secure location. Only the public key is included in the repository.
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.9.2
+version=0.9.3
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

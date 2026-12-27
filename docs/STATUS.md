@@ -1,6 +1,34 @@
 # RaceItUp development
 
-See the [current priorities and acceptance checks](SCOPE-1.3-AUDIT.md#current-priorities) for 0.8.5. Earlier release results apply to the builds named below.
+## 0.9.3 integration build
+
+The desktop and browser development branches build on 0.8.11. These checks apply to the local 0.9.3 candidate. Public distribution and the signed update feed follow the stable release.
+
+| Milestone | Changes |
+| --- | --- |
+| 0.9.0 | Far Chase in regular and random drives, new camera preview, revised Blender bodies for the Creta II and Scala, cockpit details, steering damping, glass, body wear, tyre flex and exhaust visuals |
+| 0.9.1 | Four scenic passes and a minimap challenge on World Tour, regional ambience blending, tunnel sound balance, water and road highlights, snow shoulders, mist and sugar surface changes |
+| 0.9.2 | Less work behind the car between mirror refreshes, fewer Balanced motion blur samples, an adaptive resolution fallback in Auto and longer benchmark options |
+| 0.9.3 | Shared desktop and browser collision, braking and shield logic, profile and camera regression tests, fixed channel-count assumptions and a desktop resource comparison in the packaging script |
+
+### Local verification
+
+| Check | Result |
+| --- | --- |
+| Simulation | Both source trees passed 3,568 checks and 140 seeded drives each with Godot 4.4.1. Each passed World Tour checks including assisted crossings from both directions. |
+| Packages | The macOS ZIP, Windows installer and Linux archive passed extraction checks. All 385 packed game resources matched across the three targets. The Windows executable extracted from the installer matched the staging copy. |
+| Installed Mac | Clean install, reinstall and a disposable 0.8.10 to 0.9.3 replacement passed the save probe. All five camera positions cycled correctly. Far Chase survived profile reload. Signed feed validation passed 36 checks using a published feed. |
+| Native graphics | Apple M3 Max passed 70 course and view samples and 135 night combinations. Damage, bonnet contact, shield rendering, the garage, collectibles and horn selection passed. |
+| Audio | FMOD passed checks for 27 engine layers, all 20 existing music tracks, two ambience channels, pause and shutdown. The Godot fallback passed the engine tests in both source trees. |
+| Extended drive | Car World on Low ran 216,000 accelerated ticks with 3,600 sampled frames, five day wraps and 413 contacts. The packaged Mac World Tour benchmark with Nitrox measured 120 seconds across five views at 1920 × 1080 on Low. The engine reported 8.33 ms at the 95th percentile for each view. The benchmark excludes the HUD and audio mix. |
+| Browser | Chrome loaded the exported Web build, opened the album and trophy, drove on Sunny Coast and switched through all five cameras with no console errors. The six browser manifest hashes and compressed copies matched. |
+| Website | Six generator tests passed, including both legacy four-camera releases and the fifth camera preview. |
+
+### Before a stable release
+
+Run the 0.9.3 installers and signed upgrades on Windows, Linux and Mac using a staged release. Verify the publisher signatures, Apple notarization, physical low-end hardware, speaker output and an uninterrupted real-time hour of play. The accelerated drive and two-minute benchmark address different risks. The vehicle and terrain changes are incremental visual improvements. Photorealism still needs visual review.
+
+## Previous releases
 
 ## RaceItUp 0.8.5
 

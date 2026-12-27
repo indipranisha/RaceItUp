@@ -25,6 +25,12 @@ class ReleaseSite(unittest.TestCase):
         render(self.release, self.source, self.site, images)
         return (self.site / "index.html").read_text()
 
+    def test_camera_previews_follow_exported_assets(self):
+        self.assertNotIn("Far Chase", self.build())
+        (self.source / "game/assets/camera4.jpg").write_bytes(b"wide")
+        self.assertIn("Far Chase", self.build())
+        self.assertEqual((self.site / "assets/camera4.jpg").read_bytes(), b"wide")
+
     def test_next_release_replaces_every_section(self):
         page = self.build(["docs/new-car.png"])
         self.assertIn("What’s new in v1.2.3", page)

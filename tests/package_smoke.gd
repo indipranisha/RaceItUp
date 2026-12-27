@@ -64,7 +64,7 @@ func check_start():
 	press(game,KEY_W)
 	for i in 240: await physics_frame
 	var ok=not game.run.boost and is_equal_approx(game.run.speed,90.0)
-	print("0.9.2 driving at ",game.run.speed," km/h")
+	print(ProjectSettings.get_setting("application/config/version")," driving at ",game.run.speed," km/h")
 	press(game,KEY_SHIFT)
 	for i in 18: await physics_frame
 	print("Shift+W speed ", game.run.speed, " km/h ")
@@ -81,4 +81,19 @@ func check_start():
 		return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("user://road.png")
+	for view in [2,3,4,0]:
+		press(game,KEY_V)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if game.drive_view!=view or game.world.car.shell.visible!=(view in [0,4]):
+			printerr("Camera cycle failed at ",view)
+			quit(1)
+			return
+		if view==4:
+			game.profile.save()
+			if game.Profile.new("user://qa-profile.json").data.options.view!=4:
+				printerr("Far Chase did not survive profile reload")
+				quit(1)
+				return
+	print("Five cameras and Far Chase profile reload verified")
 	game.shutdown()
