@@ -70,7 +70,7 @@ func exercise():
 		for reduced in [true,false]:
 			r.opts.reduced=reduced
 			var a=await capture(game,300)
-			var b=await capture(game,285)
+			var b=await capture(game,298)
 			var off=await capture(game,0)
 			check(changed(a,off,Rect2i(1066,112,186,56))>220,"shield HUD view %d"%view)
 			if view in [0,4] or view==2:

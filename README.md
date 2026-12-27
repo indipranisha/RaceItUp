@@ -24,6 +24,13 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
+## New in 0.9.4
+
+- If RaceItUp cannot save a finish, Free Roam exit or settings change, choose **Try again** after freeing space or restoring write access. **Continue unsaved** keeps changes for this session. A later successful save includes them. Closing the desktop game with a failed save requires an explicit choice.
+- Traffic leaves larger passing gaps at speed and rechecks the return lane while signalling. World Tour resolves frontal impacts ahead of simultaneous scrapes.
+- Windows Setup stages the runtime, launcher and uninstaller before replacing the installed files. On an installation error it attempts to restore the previous files, shortcut and uninstall information. It leaves player data in place.
+- During the five seconds of respawn protection the body finish blinks at 15 Hz. Choose **Settings → Reduced motion** for a steady effect.
+
 ## New in 0.9.3
 
 Choose **Update → Update & restart** to install the release and keep your drivers, cars and records. See [build checks](docs/STATUS.md) for test coverage.
@@ -134,7 +141,7 @@ Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fro
 - The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
 - Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
 - Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
-- During protection, the body fades twice per second in Chase and Bonnet. The small paint glint cycles 15 times per second. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
+- During protection, the body finish blinks 15 times per second in Chase, Far Chase and Bonnet. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
 
 ![Boost in Chase on Rainbow Town](docs/nitrox.png)
 

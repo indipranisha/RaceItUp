@@ -286,5 +286,6 @@ func record(r):
 				record_set[metric] = {"value":value,"metres":result.metres,"hits":r.stats.hits,"date":Time.get_date_string_from_system(),"car":Car.TYPES[r.model]}
 		record_set.last = result
 		data.records[key] = record_set
-	save()
-	return improved
+	# Keep the new record in memory even if storage is temporarily unavailable.
+	# Retrying saves the same state without evaluating personal bests twice.
+	return {"saved":save(),"wins":improved}

@@ -19,8 +19,70 @@ Var updatePid
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RaceItUp"
+Var stage
+Var restoreFailed
+; Keep the old file on the same volume until the full set is committed.
+; A file still present in the stage was never promoted.
+!macro Replace NAME DEST
+  ClearErrors
+  ${If} ${FileExists} "${DEST}"
+    Rename "${DEST}" "$stage\${NAME}.old"
+    IfErrors rollback
+  ${EndIf}
+  Rename "$stage\${NAME}" "${DEST}"
+  IfErrors rollback
+!macroend
+!macro Restore NAME DEST
+  ClearErrors
+  ${Unless} ${FileExists} "$stage\${NAME}"
+    Delete "${DEST}"
+    ${If} ${Errors}
+      StrCpy $restoreFailed 1
+    ${EndIf}
+  ${EndUnless}
+  ${If} ${FileExists} "$stage\${NAME}.old"
+    ClearErrors
+    Rename "$stage\${NAME}.old" "${DEST}"
+    ${If} ${Errors}
+      StrCpy $restoreFailed 1
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+; Snapshot only the four strings owned by this installer.
+!macro Register KEY VALUE
+  Var /GLOBAL old${KEY}
+  Var /GLOBAL had${KEY}
+  ClearErrors
+  ReadRegStr $old${KEY} HKCU "${APPKEY}" "${KEY}"
+  ${If} ${Errors}
+    StrCpy $0 0
+  ${Else}
+    StrCpy $0 1
+  ${EndIf}
+  ClearErrors
+  WriteRegStr HKCU "${APPKEY}" "${KEY}" '${VALUE}'
+  IfErrors rollback
+  StrCpy $had${KEY} $0
+!macroend
+!macro RestoreKey KEY
+  ${If} $had${KEY} != ""
+    ClearErrors
+    ${If} $had${KEY} == 1
+      WriteRegStr HKCU "${APPKEY}" "${KEY}" "$old${KEY}"
+    ${Else}
+      DeleteRegValue HKCU "${APPKEY}" "${KEY}"
+    ${EndIf}
+    ${If} ${Errors}
+      StrCpy $restoreFailed 1
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 Section
+  ClearErrors
   SetOutPath "$INSTDIR"
+  IfErrors failure
   ${GetParameters} $0
   ; Godot quotes the whole /UPDATEPID=123 argument. GetOptions skips quoted switches.
   ${StrRep} $0 $0 '"' ''
@@ -40,42 +102,68 @@ Section
   waitFailure:
   Abort
   installFiles:
+  ; Extract and close every payload before replacing anything in use.
   ClearErrors
+  GetTempFileName $stage "$INSTDIR"
+  IfErrors failure
+  Delete "$stage"
+  IfErrors failure
+  CreateDirectory "$stage"
+  IfErrors failure
+  SetOutPath "$stage"
+  IfErrors discardStage
+  SetOverwrite on
+  SetDetailsPrint none
   File /oname=RaceItUp.new "..\dist\windows\RaceItUp.exe"
-  IfErrors failure
-  Delete "$INSTDIR\RaceItUp.old"
-  IfFileExists "$INSTDIR\RaceItUp.exe" 0 install
-  ClearErrors
-  Rename "$INSTDIR\RaceItUp.exe" "$INSTDIR\RaceItUp.old"
-  IfErrors failure
-  install:
-  ClearErrors
-  SetOverwrite ifdiff
   File "${MUI_ICON}"
   File "..\dist\windows\fmod.dll"
   File "..\dist\windows\fmodstudio.dll"
   File "..\dist\windows\libGodotFmod.windows.template_release.x86_64.dll"
-  IfErrors rollback
-  SetOverwrite on
-  Rename "$INSTDIR\RaceItUp.new" "$INSTDIR\RaceItUp.exe"
-  IfErrors rollback
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
-  IfErrors rollback
-  CreateShortcut "$SMPROGRAMS\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe" "" "$INSTDIR\RaceItUp.ico"
-  WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\RaceItUp.ico"
-  WriteRegStr HKCU "${APPKEY}" "DisplayName" "RaceItUp"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.9.3"
-  WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  Delete "$INSTDIR\RaceItUp.old"
+  SetDetailsPrint both
+  IfErrors discardStage
+  WriteUninstaller "$stage\Uninstall.exe"
+  IfErrors discardStage
+  SetOutPath "$INSTDIR"
+  CreateShortcut "$stage\RaceItUp.lnk" "$INSTDIR\RaceItUp.exe" "" "$INSTDIR\RaceItUp.ico"
+  IfErrors discardStage
+  !insertmacro Replace RaceItUp.new "$INSTDIR\RaceItUp.exe"
+  !insertmacro Replace RaceItUp.ico "$INSTDIR\RaceItUp.ico"
+  !insertmacro Replace fmod.dll "$INSTDIR\fmod.dll"
+  !insertmacro Replace fmodstudio.dll "$INSTDIR\fmodstudio.dll"
+  !insertmacro Replace libGodotFmod.windows.template_release.x86_64.dll "$INSTDIR\libGodotFmod.windows.template_release.x86_64.dll"
+  !insertmacro Replace Uninstall.exe "$INSTDIR\Uninstall.exe"
+  !insertmacro Register DisplayIcon "$INSTDIR\RaceItUp.ico"
+  !insertmacro Register DisplayName "RaceItUp"
+  !insertmacro Register DisplayVersion "0.9.4"
+  !insertmacro Register UninstallString '"$INSTDIR\Uninstall.exe"'
+  !insertmacro Replace RaceItUp.lnk "$SMPROGRAMS\RaceItUp.lnk"
+  RMDir /r "$stage"
   StrCmp $updatePid "" done
   Delete "$INSTDIR\Data\Update\result.txt"
   Exec '"$INSTDIR\RaceItUp.exe"'
   Goto done
   rollback:
-  Delete "$INSTDIR\RaceItUp.exe"
-  Rename "$INSTDIR\RaceItUp.old" "$INSTDIR\RaceItUp.exe"
+  !insertmacro RestoreKey UninstallString
+  !insertmacro RestoreKey DisplayVersion
+  !insertmacro RestoreKey DisplayName
+  !insertmacro RestoreKey DisplayIcon
+  DeleteRegKey /ifempty HKCU "${APPKEY}"
+  !insertmacro Restore RaceItUp.lnk "$SMPROGRAMS\RaceItUp.lnk"
+  !insertmacro Restore Uninstall.exe "$INSTDIR\Uninstall.exe"
+  !insertmacro Restore libGodotFmod.windows.template_release.x86_64.dll "$INSTDIR\libGodotFmod.windows.template_release.x86_64.dll"
+  !insertmacro Restore fmodstudio.dll "$INSTDIR\fmodstudio.dll"
+  !insertmacro Restore fmod.dll "$INSTDIR\fmod.dll"
+  !insertmacro Restore RaceItUp.ico "$INSTDIR\RaceItUp.ico"
+  !insertmacro Restore RaceItUp.new "$INSTDIR\RaceItUp.exe"
+  StrCmp $restoreFailed 1 incomplete
+  discardStage:
+  SetOutPath "$INSTDIR"
+  RMDir /r "$stage"
+  Goto failure
+  incomplete:
+  MessageBox MB_ICONSTOP "Restore incomplete. Close RaceItUp and retry. Backup files remain in $stage." /SD IDOK
+  Abort
   failure:
-  Delete "$INSTDIR\RaceItUp.new"
   StrCmp $updatePid "" showError
   IfFileExists "$INSTDIR\RaceItUp.exe" 0 showError
   Exec '"$INSTDIR\RaceItUp.exe"'

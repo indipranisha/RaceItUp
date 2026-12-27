@@ -31,7 +31,7 @@ godot --path game --script ../tests/benchmark.gd -- --seconds=3600 --preset=1 --
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.9.3
+version=0.9.4
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"

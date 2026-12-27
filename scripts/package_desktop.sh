@@ -28,7 +28,7 @@ unzip -tq "$out/RaceItUp-macOS.zip"
 tar -tzf "$out/RaceItUp-Linux-x86_64.tar.gz"
 if command -v 7zz >/dev/null; then
   7zz t "$out/RaceItUp-Setup.exe"
-  7zz x -so "$out/RaceItUp-Setup.exe" RaceItUp.new | cmp - "$work/dist/windows/RaceItUp.exe"
+  7zz x -r -so "$out/RaceItUp-Setup.exe" RaceItUp.new | cmp - "$work/dist/windows/RaceItUp.exe"
 fi
 python3 tests/package_parity.py "$work"
 echo "Packages built in $out from $work"

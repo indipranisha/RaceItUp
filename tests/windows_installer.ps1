@@ -13,13 +13,31 @@ function Invoke-RaceItUpCheck([string]$Program,[string]$Arguments,[bool]$ExpectF
 }
 Invoke-RaceItUpCheck $setup '/S'
 Invoke-RaceItUpCheck $exe "--headless --script `"$probe`" -- --first"
-$original = (Get-FileHash $exe).Hash
-$lock = [IO.File]::Open($exe,'Open','Read','Read')
-try { Invoke-RaceItUpCheck $setup '/S' $true } finally { $lock.Dispose() }
-if ((Get-FileHash $exe).Hash -ne $original) { throw 'Locked installation was damaged' }
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'RaceItUp.lnk'
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RaceItUp'
+# Make the previous payload distinguishable from a reinstall of the same version.
+# Lock the first, middle and last destinations, including after registry writes.
+Set-ItemProperty $key DisplayVersion '0.9.3'
+Set-ItemProperty $key DisplayName 'Previous installation'
+$files = @('RaceItUp.exe','RaceItUp.ico','fmod.dll','fmodstudio.dll',
+    'libGodotFmod.windows.template_release.x86_64.dll','Uninstall.exe') | ForEach-Object { Join-Path $folder $_ }
+$expected = @{}
+foreach ($path in $files) { [IO.File]::AppendAllText($path,'old') }
+foreach ($path in ($files + @($shortcut,"$folder\Data\profile.json"))) {
+    $expected[$path] = (Get-FileHash -LiteralPath $path).Hash
+}
+foreach ($locked in @($exe,"$folder\fmodstudio.dll","$folder\Uninstall.exe",$shortcut)) {
+    $lock = [IO.File]::Open($locked,'Open','Read','Read')
+    try { Invoke-RaceItUpCheck $setup '/S' $true } finally { $lock.Dispose() }
+    foreach ($path in $expected.Keys) {
+        if ((Get-FileHash -LiteralPath $path).Hash -ne $expected[$path]) { throw "Rollback changed $path after locking $locked" }
+    }
+    $entry = Get-ItemProperty $key
+    if ($entry.DisplayVersion -ne '0.9.3' -or $entry.DisplayName -ne 'Previous installation') { throw 'Registration changed during rollback' }
+    if (Get-ChildItem -Directory $folder | Where-Object Name -ne 'Data') { throw 'Leftover installer staging directory' }
+}
 Invoke-RaceItUpCheck $setup '/S'
 Invoke-RaceItUpCheck $exe "--headless --script `"$probe`""
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'RaceItUp.lnk'
 if (!(Test-Path $shortcut)) { throw 'No Start shortcut' }
 $icon = Join-Path $folder 'RaceItUp.ico'
 if ((Get-FileHash $icon).Hash -ne (Get-FileHash 'branding\icons\RaceItUp.ico').Hash) { throw 'Launcher icon mismatch' }

@@ -1,5 +1,15 @@
 # RaceItUp development
 
+## 0.9.4 development checks
+
+These checks used local development exports. The published version remains 0.9.3.
+
+- Desktop and browser sources each passed 3,610 simulation assertions, 140 seeded drives, World Tour checks and [save retry tests](../tests/save_retry.gd). The retry test blocks the temporary file, verifies the previous save survives, then reopens the saved profile after retrying. It also exercises continuing with unsaved Free Roam results and a failed close.
+- The packaged Apple Silicon game passed the damage display, five-camera shield and driving smoke tests with FMOD. The bonnet test recorded one head-on hit and recovered under protection. The simulation checks both 30 fps sampling phases against the 60 Hz clock.
+- Chrome restored a test driver after reloading the locally exported Web game. This check did not simulate an IndexedDB quota failure.
+- The local macOS, Windows and Linux exports matched across 385 resources. NSIS compiled the Windows installer, 7-Zip verified the archive and the extracted executable and three runtime DLLs matched their staging copies.
+- Pending native verification on Windows and Linux. The [Windows installer test](../tests/windows_installer.ps1) now locks the executable, an FMOD library, the uninstaller and the Start menu shortcut in separate attempts. Check that each rollback preserves file hashes, registration and player data, then verify a successful reinstall.
+
 ## 0.9.3 release validation
 
 [RaceItUp 0.9.3](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.3) shipped for macOS, Windows and Linux on 27 December 2026. The [browser edition](https://github.com/indipranisha/raceitup-browser/tree/v0.9.3) is available at [Play in Browser](https://raceitup.prateekdubey.in/run/). All six public release downloads matched the local release files.
