@@ -2,6 +2,11 @@ name: Desktop installation
 on:
   workflow_dispatch:
     inputs:
+      macos_runner:
+        description: 'Mac host for source checks. Choose Apple silicon when capacity permits.'
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest]
       previous_version:
         description: 'Optional installed version (e.g. 0.6.3) to upgrade to the selected ref’s published build. Leave blank for source checks.'
         type: string
@@ -49,7 +54,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os:
+          - windows-latest
+          - ubuntu-latest
+          - ${{ inputs.macos_runner || 'macos-15-intel' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
