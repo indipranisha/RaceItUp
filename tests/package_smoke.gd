@@ -64,7 +64,7 @@ func check_start():
 	press(game,KEY_W)
 	for i in 240: await physics_frame
 	var ok=not game.run.boost and is_equal_approx(game.run.speed,90.0)
-	print("0.9.0 driving at ",game.run.speed," km/h")
+	print("0.9.1 driving at ",game.run.speed," km/h")
 	press(game,KEY_SHIFT)
 	for i in 18: await physics_frame
 	print("Shift+W speed ", game.run.speed, " km/h ")

@@ -78,6 +78,10 @@ func exercise():
 	for loop in [sound.engine,sound.load_motor,sound.rush,sound.road_noise,sound.ambience]:
 		check(loop.playing and loop.channel.is_playing() and loop.channel.get_volume()>0,"active drive channel")
 	check(is_equal_approx(sound.engine.channel.get_pitch(),sound.engine.pitch_scale),"motor pitch")
+	var intro=sound.ambience
+	r.route=1
+	sound.drive(r)
+	check(sound.outgoing==intro and sound.bed_mix<1. and sound.outgoing.volume_db> -80.,"continuous ambience transition")
 	for route in [6,7,1,3,6,7]:
 		r.route=route
 		sound.drive(r)
@@ -87,7 +91,7 @@ func exercise():
 		sound.paused=true
 		sound.drive(r)
 		await create_timer(.025).timeout
-		check(sound.ambience.channel.get_volume()==0,"pause "+bed)
+		check(sound.ambience.channel.get_volume()==0 and sound.outgoing.channel.get_volume()==0,"pause "+bed)
 		sound.paused=false
 		sound.drive(r)
 		await create_timer(.025).timeout
