@@ -9,10 +9,21 @@ func press(game,key):
 	game._input(event)
 
 func wordmark_visible(game):
+	var logo
+	var version
+	var expected="V "+str(ProjectSettings.get_setting("application/config/version"))
 	for item in game.ui.get_children():
 		if item is TextureRect and item.texture and item.texture.resource_path=="res://assets/wordmark.png":
-			return item.is_visible_in_tree() and item.size.x>=140 and absf(item.get_rect().get_center().x-640.)<1.
-	return false
+			logo=item
+		if item is Label and item.text==expected:
+			version=item
+	if not logo or not version or not logo.is_visible_in_tree() or not version.is_visible_in_tree():
+		return false
+	var rect=logo.get_rect()
+	var center=version.get_rect().get_center()
+	return (rect.size.x>=140 and absf(rect.get_center().x-640.)<1.
+		and absf(center.x-(rect.position.x+rect.size.x*0.786))<2.
+		and center.y>rect.position.y+rect.size.y*0.79 and center.y<=rect.end.y)
 
 func check_start():
 	print("Smoke path ",OS.get_user_data_dir())
@@ -27,7 +38,7 @@ func check_start():
 	game.set_process_input(false)
 	await create_timer(0.6).timeout
 	if not wordmark_visible(game):
-		printerr("Missing or off-centre RaceItUp home logo")
+		printerr("Missing or misplaced RaceItUp home logo or version")
 		quit(1)
 		return
 	game.settings()
@@ -36,17 +47,14 @@ func check_start():
 			button.pressed.emit()
 			break
 	var links=["https://raceitup.prateekdubey.in","Developer website","GitHub"]
-	var version_visible=false
 	for item in game.ui.get_children():
 		if item is RichTextLabel:
 			printerr("Unexpected scrolling text on About")
 			quit(1)
 			return
-		if item is Label and item.text=="Version "+str(ProjectSettings.get_setting("application/config/version")):
-			version_visible=item.is_visible_in_tree()
 		if item is Button and item.is_visible_in_tree() and not item.disabled and item.pressed.has_connections():
 			links.erase(item.text)
-	if game.page!="about" or not links.is_empty() or not version_visible or not wordmark_visible(game):
+	if game.page!="about" or not links.is_empty() or not wordmark_visible(game):
 		printerr("About screen is incomplete")
 		quit(1)
 		return

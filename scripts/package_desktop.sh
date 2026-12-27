@@ -8,6 +8,7 @@ version=$(awk -F'"' '/^config\/version=/{print $2}' game/project.godot)
 out="$PWD/dist/$version"
 work=$(mktemp -d "$PWD/.tools/stage.XXXXXX")
 mkdir -p "$out" "$work/dist/windows" "$work/scripts" "$work/mac/RaceItUp" "$work/linux/RaceItUp"
+"$g" --headless --path game --script ../scripts/boot_logo.gd
 "$g" --path game --headless --import
 "$g" --path game --headless --export-release macOS "$work/mac/RaceItUp/RaceItUp.app"
 bash scripts/macos/embed_update_agent.sh "$work/mac/RaceItUp/RaceItUp.app"

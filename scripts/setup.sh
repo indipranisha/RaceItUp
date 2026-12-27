@@ -37,6 +37,7 @@ if [[ $os == Linux ]] && command -v ldd >/dev/null; then
   missing=$(ldd "$exe" | grep 'not found' || :)
   if [[ -n $missing ]]; then echo "Install these system libraries and rerun setup: $missing"; exit 1; fi
 fi
+"$exe" --headless --path game --script ../scripts/boot_logo.gd
 "$exe" --headless --path game --import
 case "${1:-install}" in
   run) exec "$exe" --path game;;

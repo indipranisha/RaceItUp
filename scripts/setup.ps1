@@ -34,6 +34,8 @@ $Editor = Join-Path $PWD '.tools/Godot_v4.4.1-stable_win64_console.exe'
 if (!(Test-Path $Editor)) {
     Expand-Archive (Get-RaceItUpArchive 'win64.exe.zip') .tools -Force
 }
+& $Editor --headless --path game --script ../scripts/boot_logo.gd
+if ($LASTEXITCODE) { throw 'Splash generation failed' }
 & $Editor --headless --path game --import
 if ($LASTEXITCODE) { throw 'Import failed' }
 if ($Action -eq 'run') { & $Editor --path game; exit $LASTEXITCODE }

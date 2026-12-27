@@ -62,7 +62,10 @@ func _initialize():
 		valid=valid and ProjectSettings.get_setting("application/boot_splash/bg_color").a==0
 		valid=valid and logo.get_pixel(0,0).a==0 and ink.get_center().distance_to(logo.get_size()/2)<=2
 		valid=valid and ink.size.x>logo.get_width()*.38 and ink.size.x<logo.get_width()*.46
-		print("Installed transparent RaceItUp splash ",ink.size)
+		# The version occupies the previously transparent strip below the U.
+		var label=logo.get_region(Rect2i(1510,784,156,35)).get_used_rect()
+		valid=valid and label.size.x>70 and label.size.y>10 and abs(label.get_center().x-78)<6
+		print("Installed transparent RaceItUp splash ",ink.size," with version ",label.size)
 		# Verify the installed candidate reads the previous unrestricted setting.
 		drive.traffic.clear()
 		for tick in 320: drive.step(true,false,0.0,false,false)
