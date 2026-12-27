@@ -5,7 +5,7 @@
   },
   "index.html": {
     "bytes": 7634,
-    "sha256": "2775b9d597fb4e124961ad3d2d8d09462c55a414e7a0803906b5b504f6a9481f"
+    "sha256": "31c1a046170712547ea3d7576ed226e3c11818ded8484369c3d7e73fb8793725"
   },
   "index.audio.worklet.js": {
     "bytes": 7298,
@@ -20,7 +20,7 @@
     "sha256": "347b512529c5dca302093f7b9de6d184dd09d10e9a6fba62cbab098a891b2368"
   },
   "index.pck": {
-    "bytes": 18218528,
-    "sha256": "611f5fba6ee7723e37e04c96c7cde1930f2ac5cc99b8bfc69191fa2f9699529c"
+    "bytes": 18219184,
+    "sha256": "51673f67b0553d205748c9287a05ad9cbf98c53e93d6b17864453f2a9b0ae49d"
   }
 }
