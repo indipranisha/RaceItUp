@@ -2,7 +2,7 @@
 
 # RaceItUp
 
-Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a single-player desktop game with nine cars, four camera views and five difficulty levels. Play offline with a keyboard or on-screen controls. No account is required.
+Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a single-player desktop game with nine cars, five camera views and five difficulty levels. Play offline with a keyboard or on-screen controls. No account is required.
 
 **[Latest release](https://github.com/indipranisha/RaceItUp/releases/latest)** · [Website](https://raceitup.prateekdubey.in/) · [Brand kit](branding/README.md) · [Player wiki](https://github.com/indipranisha/RaceItUp/wiki) · [Controls](#playing) · [Updates and saves](#updates-and-saves) · [Build from source](#build-from-source)
 
@@ -172,7 +172,7 @@ Select **Drive → World Tour** to start in Paris. Hold W or Up to follow the hi
 
 ## About RaceItUp
 
-Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview all four driving views, explore the maps, find keyboard controls and download the latest desktop release. The game still works offline.
+Open **Settings → About** and select [raceitup.prateekdubey.in](https://raceitup.prateekdubey.in/) to visit the official website in your browser. You can preview driving views, explore the maps, find keyboard controls and download the latest desktop release. The game still works offline.
 
 ## Records and saved designs
 
@@ -277,7 +277,7 @@ The car card shows your actual garage design. The view card illustrates the came
 | Hard brake | Space |
 | Nitrox | Hold either Shift together with W or Up |
 | Headlights, horn | L, H |
-| Chase, Cockpit, Bonnet, Bumper | V cycles views |
+| Chase, Cockpit, Bonnet, Bumper, Far Chase | V cycles views |
 | Show or hide the rearview mirror | M during a drive or in the pause menu. The game remembers your choice. |
 | Pause, back | Escape |
 

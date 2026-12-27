@@ -64,16 +64,16 @@ func exercise():
 	check(r.health==0 and r.recovery==240,"impact")
 	for t in 240: r.step(false,false,0,false,false)
 	check(r.health==100 and r.shield==300,"protected respawn")
-	for view in 4:
+	for view in 5:
 		game.drive_view=view
-		var body=Rect2i(441,345,390,210) if view==0 else Rect2i(210,585,860,90)
+		var body=Rect2i(441,345,390,210) if view in [0,4] else Rect2i(210,585,860,90)
 		for reduced in [true,false]:
 			r.opts.reduced=reduced
 			var a=await capture(game,300)
 			var b=await capture(game,285)
 			var off=await capture(game,0)
 			check(changed(a,off,Rect2i(1066,112,186,56))>220,"shield HUD view %d"%view)
-			if view==0 or view==2:
+			if view in [0,4] or view==2:
 				var delta=changed(a,b,body)
 				check(delta<40 if reduced else delta>120,"body view %d reduced %s changed %d"%[view,reduced,delta])
 			if not reduced: b.save_png("user://shield-%d.png"%view)

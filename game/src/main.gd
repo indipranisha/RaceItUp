@@ -345,10 +345,10 @@ func touch_button(action,x,y,w,h,symbol,label,col=NAVY):
 	n.button_up.connect(func(): touch.erase(action))
 
 func change_view():
-	drive_view=(drive_view+1)%4
+	drive_view=(drive_view+1)%Run.VIEWS.size()
 	run.opts.view=drive_view
 	if not random_session: opts.view=drive_view
-	speak(["Chase","Cockpit","Bonnet","Bumper"][drive_view])
+	speak(Run.VIEWS[drive_view])
 	hint_time = 100
 	profile.save()
 
@@ -532,7 +532,7 @@ func update_hud(dt):
 		hud.lamps_on=r.lamps
 		for state in ["normal","hover","focus"]:
 			hud.light.add_theme_color_override("icon_"+state+"_color",Color(UI.FLARE if r.lamps else UI.PAPER))
-	hud.info.text = ["Chase","Cockpit","Bonnet","Bumper"][drive_view] if hint_time>0 else ("Near miss!" if hint_time<0 else "")
+	hud.info.text = Run.VIEWS[drive_view] if hint_time>0 else ("Near miss!" if hint_time<0 else "")
 	if r.tour and r.tour.notice: hud.info.text=r.tour.message
 	hud.info.visible=not r.shield
 	var msg = ""
@@ -951,7 +951,7 @@ func verify():
 		run.active=600
 		run.distance=34
 		await snap("map"+str(j))
-		for body_view in [1,2,3,0]:
+		for body_view in [1,2,3,4,0]:
 			drive_view=body_view
 			await snap("drive%d-%d"%[j,body_view])
 			if body_view==1: assert(world.cockpit.visible)

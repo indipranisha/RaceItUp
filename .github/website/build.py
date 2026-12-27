@@ -90,7 +90,10 @@ def render(release, source, site, changed):
         return f"{quote(dest.relative_to(site).as_posix())}?v={version}"
 
     cameras = []
-    for i, name in enumerate(("Chase", "Cockpit", "Bonnet", "Bumper")):
+    views = ["Chase", "Cockpit", "Bonnet", "Bumper"]
+    if (source / "game/assets/camera4.jpg").is_file():
+        views.append("Far Chase")
+    for i, name in enumerate(views):
         file = f"camera{i}.jpg"
         link = copy_image(game / file, assets / file)
         current = ' aria-current="true"' if not i else ''

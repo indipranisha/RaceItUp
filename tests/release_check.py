@@ -76,10 +76,10 @@ def probe(script, *args):
         print(text[-2500:])
         raise SystemExit("Audio shutdown check failed")
     if script == "courses":
-        if ("Course frames 56, failures 0" not in text or "SHADER ERROR" in text):
+        if ("Course frames 70, failures 0" not in text or "SHADER ERROR" in text):
             print(text[-2500:])
             raise SystemExit("Course rendering failed")
-        print("All seven courses passed 56 camera checks")
+        print("All seven courses passed 70 camera checks")
     if script in graphics:
         summary = {"damage_display": "Damage display", "long_drive": "Long drive",
                    "garage_identity": "Garage identity failures 0",
@@ -96,7 +96,7 @@ def probe(script, *args):
         print(lines[-1])
     if script == "native_audio":
         print(*[line for line in text.splitlines() if "Native " in line])
-        if (text.count("Native views 4 on") != 2 or "route Candy Circuit" not in text or "route Car World" not in text
+        if (text.count("Native views 5 on") != 2 or "route Candy Circuit" not in text or "route Car World" not in text
                 or "Native mixer FMOD tracks 20 failures 0" not in text
                 or "SHADER ERROR" in text or "ObjectDB instances leaked" in text):
             print(text[-2500:])
