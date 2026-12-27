@@ -1,14 +1,18 @@
 # RaceItUp development
 
-## 0.9.4 development checks
+## 0.9.4 release validation
 
-These checks used local development exports. The published version remains 0.9.3.
+[RaceItUp 0.9.4](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.4) is available for macOS, Windows and Linux. All six public files matched the local packages, signed manifest, source archive and checksums.
 
-- Desktop and browser sources each passed 3,610 simulation assertions, 140 seeded drives, World Tour checks and [save retry tests](../tests/save_retry.gd). The retry test blocks the temporary file, verifies the previous save survives, then reopens the saved profile after retrying. It also exercises continuing with unsaved Free Roam results and a failed close.
-- The packaged Apple Silicon game passed the damage display, five-camera shield and driving smoke tests with FMOD. The bonnet test recorded one head-on hit and recovered under protection. The simulation checks both 30 fps sampling phases against the 60 Hz clock.
-- Chrome restored a test driver after reloading the locally exported Web game. This check did not simulate an IndexedDB quota failure.
-- The local macOS, Windows and Linux exports matched across 385 resources. NSIS compiled the Windows installer, 7-Zip verified the archive and the extracted executable and three runtime DLLs matched their staging copies.
-- Pending native verification on Windows and Linux. The [Windows installer test](../tests/windows_installer.ps1) now locks the executable, an FMOD library, the uninstaller and the Start menu shortcut in separate attempts. Check that each rollback preserves file hashes, registration and player data, then verify a successful reinstall.
+- [Fresh installs](https://github.com/indipranisha/RaceItUp/actions/runs/52151583626) passed on Windows x64, Linux x86_64 and Intel macOS. Each ran 3,610 simulation checks, 140 seeded drives and save retry checks. The [Windows installer test](../tests/windows_installer.ps1) locked the executable, an FMOD library, the uninstaller and the Start menu shortcut in separate attempts. The previous files, registration and profile survived, and reinstall and uninstall passed.
+- [Staged upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52152181214) and [public-feed upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52153463690) exercised 0.9.3 to 0.9.4 on all three systems. Windows and Linux also tested FMOD, garage identity, damage, shield rendering, an accelerated hour of driving and 70 course and camera combinations.
+- An isolated Mac running 0.9.3 detected the update automatically. Cancelling a partial download removed it. Retrying installed and restarted the game. Scores, stamps, settings, team name, uploaded logo and vinyl survived the upgrade and a driver switch. Apple Silicon and Rosetta both passed the staged upgrade.
+- All 385 game resources matched across the three desktop packages. A Mac with an M3 Max passed 70 course and camera samples, 135 night combinations, bonnet impact, shield rendering and the Creta horn test. For native FMOD tests use real time. Running the mixer suite with accelerated fixed frames caused channel reuse errors. Two real-time runs passed all 20 tracks.
+- The [browser version](https://raceitup.prateekdubey.in/run/) passed five-view Chrome checks. The live build includes the [version label follow-up](https://github.com/indipranisha/raceitup-browser/commit/a76bd07d90a7cbbcae36fb50a478c72434e3e229) after the browser tag. The public deployment matched its build manifest. The download page passed checks at 380 and 1,366 pixels wide.
+
+The [desktop version label](https://github.com/indipranisha/RaceItUp/commit/4546117417d900f156f3848ff18deb74807318d0) landed after the desktop release tag. The downloadable desktop packages match the tag.
+
+The updater manifest is signed. The Mac app uses an ad hoc signature without Apple notarization. Windows has no publisher signature. Hosted software rendering does not establish physical low-end PC frame rates or speaker quality.
 
 ## 0.9.3 release validation
 
