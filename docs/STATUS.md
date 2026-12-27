@@ -1,6 +1,6 @@
 # RaceItUp development
 
-## 0.9.3 integration build
+## 0.9.3 release validation
 
 The desktop and browser development branches build on 0.8.11. These checks apply to the local 0.9.3 candidate. Public distribution and the signed update feed follow the stable release.
 
@@ -15,7 +15,7 @@ The desktop and browser development branches build on 0.8.11. These checks apply
 
 | Check | Result |
 | --- | --- |
-| Simulation | Both source trees passed 3,568 checks and 140 seeded drives each with Godot 4.4.1. Each passed World Tour checks including assisted crossings from both directions. |
+| Simulation | Both source trees passed 3,571 checks and 140 seeded drives each with Godot 4.4.1. Each passed World Tour checks including assisted crossings from both directions. |
 | Packages | The macOS ZIP, Windows installer and Linux archive passed extraction checks. All 385 packed game resources matched across the three targets. The Windows executable extracted from the installer matched the staging copy. |
 | Installed Mac | Clean install, reinstall and a disposable 0.8.10 to 0.9.3 replacement passed the save probe. All five camera positions cycled correctly. Far Chase survived profile reload. Signed feed validation passed 36 checks using a published feed. |
 | Native graphics | Apple M3 Max passed 70 course and view samples and 135 night combinations. Damage, bonnet contact, shield rendering, the garage, collectibles and horn selection passed. |
@@ -24,9 +24,9 @@ The desktop and browser development branches build on 0.8.11. These checks apply
 | Browser | Chrome loaded the exported Web build, opened the album and trophy, drove on Sunny Coast and switched through all five cameras with no console errors. The six browser manifest hashes and compressed copies matched. |
 | Website | Six generator tests passed, including both legacy four-camera releases and the fifth camera preview. |
 
-### Before a stable release
+### Platform verification
 
-Run the 0.9.3 installers and signed upgrades on Windows, Linux and Mac using a staged release. Verify the publisher signatures, Apple notarization, physical low-end hardware, speaker output and an uninterrupted real-time hour of play. The accelerated drive and two-minute benchmark address different risks. The vehicle and terrain changes are incremental visual improvements. Photorealism still needs visual review.
+See [Desktop installation](https://github.com/indipranisha/RaceItUp/actions/workflows/desktop.yml) for fresh installs and staged upgrades. The updater manifest is signed. Apple notarization, Windows publisher signing, physical low-end hardware, speaker output and an uninterrupted real-time hour of play remain open. The accelerated drive and two-minute benchmark address different risks. The vehicle and terrain changes are incremental visual improvements. Photorealism still needs visual review.
 
 ## Previous releases
 

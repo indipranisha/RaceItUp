@@ -24,14 +24,15 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 
 ![The new RaceItUp home screen](docs/showroom.png)
 
-## 0.9.3 development build
+## New in 0.9.3
 
-The downloads above follow the latest stable release. This branch includes the following changes through 0.9.3. See the [test results and remaining release checks](docs/STATUS.md).
+Choose **Update → Update & restart** to install the release and keep your drivers, cars and records. See [build checks](docs/STATUS.md) for test coverage.
 
 - Press **V** to choose **Far Chase** after Bumper. It sits higher and farther back so you can see approaching traffic. Your regular driving view survives a restart.
 - The garage and race share rebuilt Creta II and Scala bodies. Cockpits have model-specific lighting, shift lamps and smoother steering. Nitro jets, tyre compression, glass and scrape highlights respond to driving.
 - World Tour has four additional scenic passes. Regional sounds crossfade. Open-air sounds recede under cover.
 - Auto graphics can ease the load on the 3D renderer during sustained slowdowns and restore resolution when frame times improve. The HUD stays at full resolution.
+- Hold **Shift + W** or **Shift + Up** for Nitrox. When traffic assistance slows you, boost pauses and resumes as the road clears. After manual braking, release and reapply boost.
 
 ## New in 0.8.11
 
