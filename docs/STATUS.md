@@ -1,8 +1,17 @@
 # RaceItUp development
 
-## 0.9.7
+## 0.9.7 release validation
 
 The [release notes](Release-0.9.7.md) cover the five-wide start, computer drivers, Blender assets, cockpit and collision feedback, audio and local testing. The [60,000-race calibration](Computer-Race-Calibration.md) passed on all eight maps. The [earlier balance review](Computer-Race-Balance.md) applies to the staggered grid.
+
+[RaceItUp 0.9.7](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.7) uses desktop commit `735c57d` and [browser commit `80caf0e`](https://github.com/indipranisha/raceitup-browser/tree/v0.9.7).
+
+- [Fresh installs and reinstalls](https://github.com/indipranisha/RaceItUp/actions/runs/52303615390), [staged upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52304351678) and [public-feed upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52305506008) passed on Windows x64, Linux x86-64 and Intel macOS. The upgrade tests started on 0.9.6.
+- All 416 game resources matched across the three desktop packages. Anonymous downloads of all six GitHub assets matched the release files. The signed manifest passed 36 updater checks.
+- The source ZIP passed installation, reinstallation, 3,620 simulation checks, 351 competition checks, 140 seeded drives, save retries, Nitrox input and audio shutdown. The installed Mac game passed the race walkthrough, five camera views, course rendering, driving and damage checks.
+- Apple silicon and Rosetta both passed staged upgrades. A disposable 0.9.6 Mac installation detected the public update, cleared a cancelled download, retried, relaunched and preserved scores, stamps, settings, custom artwork and cars. Switching profiles and reopening the game preserved the test data.
+- The [published website](https://github.com/indipranisha/RaceItUp/actions/runs/52305504482) passed download and layout checks at 380 and 1,366 pixels. The public browser files matched the build. A live computer race rendered all five cameras in Chrome without console errors.
+- The Mac application has an ad hoc signature without Apple notarization. Windows Setup has no publisher signature. The calibration measures a simulated driver at full speed. Human validation remains open.
 
 ## 0.9.6 release validation
 
