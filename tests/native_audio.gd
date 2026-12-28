@@ -133,7 +133,7 @@ func exercise():
 	for cue in ["engage","upshift","downshift","lane","stop","hard_stop","scrape","bump"]+sound.HORNS:
 		if cue in sound.HORNS: sound.horn(sound.HORNS.find(cue))
 		else: sound.fx(cue,3)
-		var kind={"lane":"stripe","stop":"stripe","hard_stop":"tire","bump":"hit"}.get(cue,"shift" if cue in ["engage","upshift","downshift"] else cue)
+		var kind={"lane":"stripe","stop":"stripe","hard_stop":"tire","bump":"bumper"}.get(cue,"shift" if cue in ["engage","upshift","downshift"] else cue)
 		await create_timer(.035).timeout
 		var active=false
 		for voice in sound.get_children():

@@ -16,7 +16,13 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
-## New in 0.9.6 · Race Against Computer
+## New in 0.9.7
+
+All five racers now start side by side. Starting fifth carries no extra distance. The four computer drivers signal before overtaking and choose a pace for the length of the race. [See the results of 60,000 simulated races](docs/Computer-Race-Calibration.md).
+
+Try the updated Creta II and Renault Scala in Cockpit view. Watch rivals lean into turns and listen for passing cars, scrapes and impacts. [Read the release notes](docs/Release-0.9.7.md).
+
+## Race Against Computer
 
 Choose **Drive → Race Against Computer**, pick a map and difficulty, then choose **Start Race**. Your garage car is selected by default. Choose **Solo Race** for the existing campaign.
 
@@ -26,7 +32,7 @@ Beat four computer drivers on any of the seven distance courses or take one lap 
 
 ![Race setup and starting grid](docs/computer-grid.png)
 
-See the [simulation and test notes](docs/Computer-Race-Implementation.md) for difficulty targets and validation coverage.
+See the [calibration report](docs/Computer-Race-Calibration.md) for difficulty targets and validation coverage.
 
 ## First drive
 
@@ -402,6 +408,8 @@ Open `game/project.godot` in Godot 4.4.1 to edit the project. See [release packa
 
 
 ## Performance checks
+
+For computer-race balance tests, the [hybrid test runner](tests/hybrid/README.md) shares GPU calculations across headless CPU workers. Run `python3 tests/hybrid/run.py --samples 1 --workers 2 --compare` to compare 24 races with the CPU reference on a compute-capable desktop.
 
 Use the downloaded editor for a local 1080p rendering benchmark. For example, from the repository root on macOS run the following.
 

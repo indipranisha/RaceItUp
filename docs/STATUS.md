@@ -1,5 +1,9 @@
 # RaceItUp development
 
+## 0.9.7
+
+The [release notes](Release-0.9.7.md) cover the five-wide start, computer drivers, Blender assets, cockpit and collision feedback, audio and local testing. The [60,000-race calibration](Computer-Race-Calibration.md) passed on all eight maps. The [earlier balance review](Computer-Race-Balance.md) applies to the staggered grid.
+
 ## 0.9.6 release validation
 
 [RaceItUp 0.9.6](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.6) ships Race Against Computer on eight maps. The desktop tag points to `86b5dd9`. The [browser tag](https://github.com/indipranisha/raceitup-browser/tree/v0.9.6) points to `cff7e54`. The website now includes the World Tour outer ring and four new screenshots.

@@ -1,5 +1,7 @@
 # Race Against Computer
 
+This page describes the published 0.9.6 grid. The [0.9.7 calibration](Computer-Race-Calibration.md) covers the side-by-side grid and the 60,000-race benchmark.
+
 RaceItUp 0.9.6 adds a new single-player race. Choose **Drive → Race Against Computer**. The other Drive options are Solo Race, Free Roam, Random Free Roam and World Tour. The World Tour card still opens exploration. Choose World Tour inside race setup for a closed outer lap.
 
 ## Racing rules
