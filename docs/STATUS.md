@@ -1,5 +1,18 @@
 # RaceItUp development
 
+## 0.9.5 vehicle development
+
+Initial local checks. The desktop [Home](home-095.jpg) and [About](about-095.jpg) screens and the transparent startup image show `V 0.9.5` below the U. The browser build uses the same splash.
+
+The five original scans were smoothed in Blender and retain their original texture masks. The [Scala](renault-scala-rear.jpg) and [Creta](creta-ii-bodywork.jpg) use revised shoulder contours, sills and physical door pulls. The [GT](gt-lighting.jpg) has curved lamp housings and a tapered wing. The [Formula car](formula-wings.jpg) has new aerodynamic surfaces, mirrors and helmet. These are game interpretations. Some scan edges around the windows and arches remain uneven up close.
+
+The showroom and Balanced or High races render the seated pilot and seats behind tinted glass. Low uses the cheaper projected cabin on closed cars. Formula keeps its helmet on every preset. Traffic uses the simpler single-pass body. The [vehicle matrix](../tests/vehicle_matrix.gd) checks that the glass pass shares the live artwork texture, stays off the bonnet camera and can be disabled when Auto drops to Low.
+
+- Local simulation passed 3,610 checks. Branding passed on 18 player and traffic variants. Save retry and the World Tour checks passed.
+- A disposable Mac export passed 135 night combinations covering nine models, three tyre sizes and five cameras, with one graphics preset per tyre size. Garage identity, damage, respawn, save and drive, logo placement, camera cycling and profile reload also passed.
+- Short World Tour samples with Nitrox on an Apple M3 Max used a 1920 × 1080 window. Across the five views, 95th percentile frame times were 2.08–3.03 ms on Low and 3.33–4.24 ms on High. Low scales the internal 3D resolution. Physical lower-end PCs still need testing.
+- Windows Setup passed archive and payload verification. All 396 game resources matched between the Windows, Linux and macOS exports. Native Windows and Linux upgrade checks follow packaging. The browser export reached Home after entering a nickname in Chromium without a console error.
+
 ## 0.9.4 release validation
 
 [RaceItUp 0.9.4](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.4) is available for macOS, Windows and Linux. All six public files matched the local packages, signed manifest, source archive and checksums.

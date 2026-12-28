@@ -22,7 +22,13 @@ Enter a nickname and choose **Drive → Race → Play** for Sunny Coast. Hold **
 
 For a first ride with a younger child, turn on **Settings → Assisted cruise** to let them focus on steering. **Free Roam** opens every route and difficulty without changing campaign stamps.
 
-![The new RaceItUp home screen](docs/showroom.png)
+![RaceItUp 0.9.5 Home](docs/home-095.jpg)
+
+## New in 0.9.5
+
+- Rotate the car on [Home](docs/home-095.jpg) or in My Car to see the new wheel designs, brake hardware, paint reflections and seated driver. The [Creta II](docs/creta-ii-bodywork.jpg) and [Scala](docs/renault-scala-rear.jpg) have reshaped panels and raised door handles.
+- Choose **Cockpit** to see the contoured dashboard and gloves. Compare the [Creta cabin](docs/creta-ii-dashboard.jpg) with the [Formula switch panel](docs/formula-cockpit.jpg).
+- The desktop splash, Home and About show the version under the U.
 
 ## New in 0.9.4
 
@@ -404,6 +410,8 @@ Presets 0 through 3 select Auto, Low, Balanced or High. The benchmark uses traff
 - The [asset register](game/assets/Scenery.txt) lists [Mint vehicle models](https://mint.gg/free-realistic-3d-car-models) and [Poly Haven environments and props](https://polyhaven.com/license) under CC0. The nine body meshes, Blender wheel assemblies, adapted materials and scenery ship locally. Godot constructs cockpit components, trees and road sections.
 
 ### Working on the models
+
+For the 0.9.5 driver, seats, helmet and wheels, run `python scripts/blender/pilot.py` with bpy 5.2.6 before rebuilding the bodies. Keep the GLB import settings in `game/assets/coachwork`. The [Godot import script](game/src/import_fittings.gd) combines each wheel and driver into one surface with per-vertex colour and material values.
 
 Nine editable Blender assemblies and their processed shells are in [art/coachwork](art/coachwork). Run `python scripts/blender/specials.py` with Blender bpy to regenerate the GT, open-wheel, Scala and Creta bodies. For only the two [road car bodies](scripts/blender/touring.py), run `python scripts/blender/specials.py --road-only`, then run Godot with `--headless --path game --script ../scripts/bake_models.gd -- --cars --road-only`. To regenerate the other five from the original meshes, use a Python environment with Blender bpy 5.2.6 and run `python scripts/blender/models.py`. This replaces the generated files, including the .blend files. Back up manual edits first. Run `python scripts/blender/landmarks.py` for the World Tour miniatures and reimport the project. The game loads preprocessed Godot meshes including levels of detail. No art preparation is needed for setup or play. After changing the geometry, run the Godot 4.4.1 editor with `--headless --path game --script ../scripts/bake_models.gd`. To re-extract a vehicle from its matching original source GLB first, use [prepare_vehicle.py](scripts/prepare_vehicle.py) as described in its header. Recheck the measured dimensions, wheel positions and paint masks when changing a mesh.
 

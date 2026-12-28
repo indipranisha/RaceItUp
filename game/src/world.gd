@@ -31,6 +31,7 @@ func configure(preset):
 
 func set_quality():
 	var q=quality.tier
+	if race and is_instance_valid(car): car.set_cabin_detail(q>1)
 	var vp=get_viewport()
 	vp.scaling_3d_scale=.5 if quality.economy else [1.0,0.63,0.85,1.0][q]
 	blur.material.set_shader_parameter("balanced",q==2)
@@ -209,7 +210,8 @@ func display_car(d,selected=-1):
 	car = Car.new()
 	stage.add_child(car)
 	car.selected=selected
-	car.build(d)
+	car.build(d,false,not race or quality.tier>1)
+	if car.lacquer.next_pass: car.lacquer.next_pass.set_shader_parameter("showroom",not race)
 	car.lacquer.set_shader_parameter("showroom",not race)
 	car.rotation.y = spin
 
@@ -310,6 +312,7 @@ func driving(d,run,viewport):
 	race = true
 	map = run.route
 	reset()
+	quality.configure(run.opts.graphics,RenderingServer.get_video_adapter_name())
 	display_car(d)
 	sparks=preload("sparks.gd").new()
 	stage.add_child(sparks)
@@ -347,7 +350,7 @@ func driving(d,run,viewport):
 	rear.far = 240
 	mirror.add_child(rear)
 	mirror.world_3d = get_viewport().world_3d
-	configure(run.opts.graphics)
+	set_quality()
 	draw_race(run,run.opts.view,0)
 
 func draw_race(r,view,dt):
