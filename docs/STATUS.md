@@ -1,8 +1,8 @@
 # RaceItUp development
 
-## 0.9.5 vehicle development
+## 0.9.5 release validation
 
-Initial local checks. The desktop [Home](home-095.jpg) and [About](about-095.jpg) screens and the transparent startup image show `V 0.9.5` below the U. The browser build uses the same splash.
+[RaceItUp 0.9.5](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.5) is available for macOS, Windows and Linux. The desktop [Home](home-095.jpg) and [About](about-095.jpg) screens and the transparent startup image show `V 0.9.5` below the U. The browser build uses the same splash.
 
 The five original scans were smoothed in Blender and retain their original texture masks. The [Scala](renault-scala-rear.jpg) and [Creta](creta-ii-bodywork.jpg) use revised shoulder contours, sills and physical door pulls. The [GT](gt-lighting.jpg) has curved lamp housings and a tapered wing. The [Formula car](formula-wings.jpg) has new aerodynamic surfaces, mirrors and helmet. These are game interpretations. Some scan edges around the windows and arches remain uneven up close.
 
@@ -11,7 +11,11 @@ The showroom and Balanced or High races render the seated pilot and seats behind
 - Local simulation passed 3,610 checks. Branding passed on 18 player and traffic variants. Save retry and the World Tour checks passed.
 - A disposable Mac export passed 135 night combinations covering nine models, three tyre sizes and five cameras, with one graphics preset per tyre size. Garage identity, damage, respawn, save and drive, logo placement, camera cycling and profile reload also passed.
 - Short World Tour samples with Nitrox on an Apple M3 Max used a 1920 × 1080 window. Across the five views, 95th percentile frame times were 2.08–3.03 ms on Low and 3.33–4.24 ms on High. Low scales the internal 3D resolution. Physical lower-end PCs still need testing.
-- Windows Setup passed archive and payload verification. All 396 game resources matched between the Windows, Linux and macOS exports. Native Windows and Linux upgrade checks follow packaging. The browser export reached Home after entering a nickname in Chromium without a console error.
+- Windows Setup passed archive and payload verification. All 396 game resources matched between the Windows, Linux and macOS exports. All six public release files matched local copies. The update manifest signature and all package checksums passed.
+- [Fresh installs](https://github.com/indipranisha/RaceItUp/actions/runs/52238754791), [staged upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52239415776) and [public updater checks](https://github.com/indipranisha/RaceItUp/actions/runs/52246402711) passed on Windows x64, Linux x86_64 and Intel macOS. Each upgrade started with 0.9.4. Windows and Linux used software rendering.
+- Apple Silicon and Rosetta both passed staged upgrades. A separate 0.9.4 Mac installation showed the update dot automatically, removed a cancelled partial download, retried and restarted. Scores, stamps, car, logo, vinyl and settings survived switching profiles and reloading. A simulated hour on an M3 Max covered 216,000 ticks, 3,600 sampled frames and five day transitions. Two real-time FMOD runs passed with 20 tracks each.
+- The [browser build](https://github.com/indipranisha/raceitup-browser/tree/v0.9.5) was built locally from the tagged source. The public game files matched the build. A cold load logged a WebAssembly wait, then completed all five camera views. The repeat drive finished without console errors or warnings. The [website](https://raceitup.prateekdubey.in/) passed layout checks at 380 and 1366 pixels with the updated gallery and camera previews.
+- The Mac build is ad hoc signed and lacks Apple notarization. The Windows installer has no publisher signature. These are independent of the signed in-app update manifest.
 
 ## 0.9.4 release validation
 
