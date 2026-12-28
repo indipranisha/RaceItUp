@@ -8,8 +8,8 @@
 <meta property="og:title" content="Play RaceItUp — Little drivers. Big adventures.">
 <meta property="og:image" content="https://raceitup.prateekdubey.in/assets/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link id="-gd-engine-icon" rel="icon" type="image/png" data-game-icon="index.icon.png" />
+<link rel="apple-touch-icon" data-game-icon="index.apple-touch-icon.png"/>
 
 <style>
 * { box-sizing: border-box }
@@ -107,7 +107,7 @@ a { color: #b8e9ff }
 </div>
 <section id="loading">
   <div class="launch">
-    <h1><img src="index.png?v=4479190f7509" alt="RaceItUp"></h1>
+    <h1><img id="wordmark" alt="RaceItUp"></h1>
     <p class="intro">Customize your car and explore. Use WASD or arrow keys, or the on-screen controls.</p>
     <button id="start">Play</button>
     <progress id="progress" aria-label="Loading game" hidden></progress>
@@ -116,10 +116,40 @@ a { color: #b8e9ff }
   </div>
 </section>
 <div id="rotate">Turn your phone sideways for a wider view.</div>
-<script src="index.js"></script>
 <script>
 // All URLs and byte counts come from the current export.
+const files = {"fleet.pck":"7aa1a95a5f76cbaa84cad6289944027d9d9871ccb3031460c7b00a4536bd0430","index.apple-touch-icon.png":"49c041b65b95d50f0425437aa295facd8ea4da9bdc6c939f747da29123314620","index.audio.position.worklet.js":"347b512529c5dca302093f7b9de6d184dd09d10e9a6fba62cbab098a891b2368","index.audio.worklet.js":"5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3","index.icon.png":"fdcc461cf64fe6cf4eff7e868a0d33860e64e3f024761ab6cecb46ab87823f71","index.js":"df04bc3e74b45ed938c450b19aff88601a8bbad9b7030d53aac7bd84b692f0ba","index.pck":"9f2802433a2c9e1878de98b8ba980c70bdfa0c5ff017dfa4a64f59c7604d400c","index.png":"4479190f75096079f7f4af0ba22bd121b8b7d9c236093fb99aee980a07784ee0","index.wasm":"e4a43dbae28662b2a68f6136857a94db6695430901515800b9883f6327cb7116","tracks.pck":"5a3078249594427279cf5e519de66b2c119ae0a6159c221153712fa609448840"};
 const packs = {"index":{"bytes":10268320,"hash":"9f2802433a2c9e1878de98b8ba980c70bdfa0c5ff017dfa4a64f59c7604d400c"},"fleet":{"bytes":9003392,"hash":"7aa1a95a5f76cbaa84cad6289944027d9d9871ccb3031460c7b00a4536bd0430"},"tracks":{"bytes":8199424,"hash":"5a3078249594427279cf5e519de66b2c119ae0a6159c221153712fa609448840"}};
+function gameFile(path) {
+  return path + '?v=' + files[path];
+}
+
+// Give the first visit a chance to cache the initial download too. A blocked
+// or slow service worker must never prevent the normal network loader.
+async function enableCache() {
+  if (!('serviceWorker' in navigator)) return;
+  const sw = navigator.serviceWorker;
+  const registration = await sw.register('./cache-worker.js', {scope:'./', updateViaCache:'none'});
+  if (sw.controller && sw.controller.scriptURL === registration.active?.scriptURL) return;
+  await new Promise(resolve => sw.addEventListener('controllerchange', resolve, {once:true}));
+}
+
+const loader = Promise.race([
+  enableCache().catch(() => {}),
+  new Promise(resolve => setTimeout(resolve, 2000))
+]).then(() => {
+  document.getElementById('wordmark').src = gameFile('index.png');
+  for (const icon of document.querySelectorAll('link[data-game-icon]')) {
+    icon.href = gameFile(icon.dataset.gameIcon);
+  }
+  return new Promise(resolve => {
+    const script = document.createElement('script');
+    script.src = gameFile('index.js');
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.append(script);
+  });
+});
 const config = {"args":[],"canvasResizePolicy":1,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10268320,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
 const start = document.getElementById('start');
 const message = document.getElementById('message');
@@ -151,7 +181,7 @@ async function download(name, progress, cache = 'force-cache') {
 
 async function readPack(name, progress, cache, signal) {
   const {bytes, hash} = packs[name];
-  const url = name + '.pck?v=' + hash.slice(0, 16);
+  const url = gameFile(name + '.pck');
   const response = await fetch(url, {cache, signal});
   if (!response.ok) throw new Error(name + ' HTTP ' + response.status);
   const reader = response.body.getReader();
@@ -200,6 +230,7 @@ start.addEventListener('click', async () => {
 
     bar.max = config.fileSizes[config.executable + '.wasm'] + packs.index.bytes;
     config.onProgress = current => {engineBytes = current; update();};
+    if (!await loader) throw new Error('Engine script unavailable');
     engine = new Engine(config);
     const core = download('index', bytes => {packBytes = bytes; update();});
     await Promise.all([

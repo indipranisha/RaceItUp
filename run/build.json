@@ -1,7 +1,15 @@
 {
+  "cache-worker.js": {
+    "bytes": 3530,
+    "sha256": "a775183110da8ea562ab7f907d0980437b9fba5f000b1a4d26dc12c40ad43a53"
+  },
   "fleet.pck": {
     "bytes": 9003392,
     "sha256": "7aa1a95a5f76cbaa84cad6289944027d9d9871ccb3031460c7b00a4536bd0430"
+  },
+  "index.apple-touch-icon.png": {
+    "bytes": 22086,
+    "sha256": "49c041b65b95d50f0425437aa295facd8ea4da9bdc6c939f747da29123314620"
   },
   "index.audio.position.worklet.js": {
     "bytes": 3149,
@@ -12,16 +20,24 @@
     "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
   },
   "index.html": {
-    "bytes": 10975,
-    "sha256": "f389429a2d681373ad30a3bb7553da18ce1d86354c3926c02ea2a668b1ae31bd"
+    "bytes": 13066,
+    "sha256": "a820d7bcba7a44b3269735af468529e43bfdef91eeacffb8d03f9dcfcd74b8cf"
+  },
+  "index.icon.png": {
+    "bytes": 29815,
+    "sha256": "fdcc461cf64fe6cf4eff7e868a0d33860e64e3f024761ab6cecb46ab87823f71"
   },
   "index.js": {
-    "bytes": 317142,
-    "sha256": "19eb180d568bb8e17bcf4c72ca034ed3af44deeb90304deefee4e665562dfe31"
+    "bytes": 317182,
+    "sha256": "df04bc3e74b45ed938c450b19aff88601a8bbad9b7030d53aac7bd84b692f0ba"
   },
   "index.pck": {
     "bytes": 10268320,
     "sha256": "9f2802433a2c9e1878de98b8ba980c70bdfa0c5ff017dfa4a64f59c7604d400c"
+  },
+  "index.png": {
+    "bytes": 89326,
+    "sha256": "4479190f75096079f7f4af0ba22bd121b8b7d9c236093fb99aee980a07784ee0"
   },
   "index.wasm": {
     "bytes": 43699190,
