@@ -1,5 +1,15 @@
 # RaceItUp development
 
+## 0.9.6 release validation
+
+[RaceItUp 0.9.6](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.6) ships Race Against Computer on eight maps. The desktop tag points to `86b5dd9`. The [browser tag](https://github.com/indipranisha/raceitup-browser/tree/v0.9.6) points to `cff7e54`. The website now includes the World Tour outer ring and four new screenshots.
+
+- [Fresh installations](https://github.com/indipranisha/RaceItUp/actions/runs/52258225629), [staged 0.9.5 upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52258869667) and [public-feed 0.9.5 upgrades](https://github.com/indipranisha/RaceItUp/actions/runs/52260524713) passed on Windows x64, Linux x86-64 and Intel macOS.
+- All 406 game resources matched across desktop packages. All six files downloaded from GitHub matched their release originals. The updater passed 36 checks. A disposable Apple silicon installation detected the public release, removed a cancelled download, retried, relaunched and preserved the test driver's scores, stamps, car artwork and settings.
+- The source ZIP passed installation and reinstallation, 3,610 simulation checks, 196 computer-race checks, 140 endurance drives and audio shutdown. The browser game files matched the local export and the public game ran in all five camera views. The site fit 380 and 1,366 pixel widths without horizontal scrolling.
+- [Difficulty measurements](Computer-Race-Implementation.md) cover 2,400 synthetic starts. Starting fifth remains harder. Larger samples and human playtesting remain outstanding.
+- The update manifest is signed. The macOS package uses an ad hoc signature without Apple notarization. Windows Setup has no publisher signature.
+
 ## 0.9.5 release validation
 
 [RaceItUp 0.9.5](https://github.com/indipranisha/RaceItUp/releases/tag/v0.9.5) is available for macOS, Windows and Linux. The desktop [Home](home-095.jpg) and [About](about-095.jpg) screens and the transparent startup image show `V 0.9.5` below the U. The browser build uses the same splash.
