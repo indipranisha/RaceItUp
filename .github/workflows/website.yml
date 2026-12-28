@@ -59,6 +59,7 @@ jobs:
             /game/assets/route*.jpg
             /game/assets/ring.jpg
             /game/src/run.gd
+            /game/src/grid_intro.gd
             /docs/*.png
             /docs/*.jpg
             /docs/*.jpeg

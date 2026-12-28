@@ -38,6 +38,11 @@ class ReleaseSite(unittest.TestCase):
         html = self.build()
         self.assertIn("Drive → Solo Race → Play", html)
         self.assertIn("Drive → Race Against Computer", html)
+        self.assertIn("face four rivals", html)
+        (self.source / "game/src/grid_intro.gd").touch()
+        html = self.build()
+        self.assertIn("face three rivals", html)
+        self.assertIn("Race three computer drivers", html)
         (self.source / "game/assets/ring.jpg").write_bytes(b"ring")
         self.assertIn('ring.jpg?v=v0.9.6', self.build())
 

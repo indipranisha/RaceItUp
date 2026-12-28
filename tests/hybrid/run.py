@@ -160,9 +160,9 @@ def read_rows(text, shard, stride, args):
             line = lines[3*i+level]
             row = list(map(int, line.split(",")[1:]))
             expected = [route, level, (trial//5+route) % 5, (trial+route*2) % 9,
-                        (trial+route) % 5 + 1]
+                        (trial+trial//4+route) % 4 + 1]
             if (len(row) != 14 or row[:5] != expected or row[11:13] != [args.cap, int(args.throttle)]
-                    or not 1 <= row[6] <= 5 or row[7] <= 0 or not 1 <= row[8] <= 5
+                    or not 1 <= row[6] <= 4 or row[7] <= 0 or not 1 <= row[8] <= 4
                     or (seed is not None and row[5] != seed)):
                 raise ValueError(f"Invalid trial for index {idx}: {line}")
             seed = row[5]

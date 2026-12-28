@@ -16,23 +16,19 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
-## New in 0.9.7
+## New in 0.9.8 · Four-car races
 
-All five racers now start side by side. Starting fifth carries no extra distance. The four computer drivers signal before overtaking and choose a pace for the length of the race. [See the results of 60,000 simulated races](docs/Computer-Race-Calibration.md).
+You and three computer drivers line up side by side, one car per lane. A 6.4-second montage shows those four cars arriving on your chosen map before every countdown, including restarts and rematches. Select **Skip** or press **Space**, **Enter** or **Esc** to go straight to the countdown. Reduced motion uses a short, steady shot. Four-car races have their own records. The [0.9.7 benchmark](docs/Computer-Race-Calibration.md) applies to the previous five-car format.
 
-Try the updated Creta II and Renault Scala in Cockpit view. Watch rivals lean into turns and listen for passing cars, scrapes and impacts. [Read the release notes](docs/Release-0.9.7.md).
+![Four cars arriving at the Candy Circuit starting line](docs/four-car-arrival.png)
 
 ## Race Against Computer
 
 Choose **Drive → Race Against Computer**, pick a map and difficulty, then choose **Start Race**. Your garage car is selected by default. Choose **Solo Race** for the existing campaign.
 
-Beat four computer drivers on any of the seven distance courses or take one lap around the outer ring of World Tour. Hold **W** or **↑** to accelerate, steer with **A** and **D**, and hold **Shift** with the accelerator for Nitrox. The numbered cars on the map match the starting grid. Collectibles add 100 points each. First across the line wins.
+Beat three computer drivers on any of the seven distance courses or take one lap around the outer ring of World Tour. Hold **W** or **↑** to accelerate, steer with **A** and **D**, and hold **Shift** with the accelerator for Nitrox. The numbered cars on the map match the starting grid. Collectibles add 100 points each. First across the line wins.
 
 **Rematch** repeats the field and grid. **New Race** reshuffles the rivals. Find personal bests under **Drive → Race Against Computer → Race records**. Your campaign stamps and solo times stay separate.
-
-![Race setup and starting grid](docs/computer-grid.png)
-
-See the [calibration report](docs/Computer-Race-Calibration.md) for difficulty targets and validation coverage.
 
 ## First drive
 

@@ -17,7 +17,7 @@ def trials(idx):
     course, trial = idx % 8, idx // 8
     return "\n".join(
         f"TRIAL,{course},{level},{(trial//5+course)%5},{(trial+2*course)%9},"
-        f"{(trial+course)%5+1},{10000+idx},2,1000000,1,0,1000,300,0,0"
+        f"{(trial+trial//4+course)%4+1},{10000+idx},2,1000000,1,0,1000,300,0,0"
         for level in range(3)
     )
 
@@ -93,7 +93,7 @@ while True:
     if not token: break
     i=int(token)
     for d in range(3):
-        print(f"TRIAL,{i},{d},{i%5},{(2*i)%9},{i%5+1},{10000+i},2,1000000,1,0,1000,300,0,0")
+        print(f"TRIAL,{i},{d},{i%5},{(2*i)%9},{i%4+1},{10000+i},2,1000000,1,0,1000,300,0,0")
     print("COMPLETE",token.decode(),flush=True)
 """)
         launch = partial(asyncio.create_subprocess_exec, sys.executable)

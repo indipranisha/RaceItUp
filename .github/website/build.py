@@ -121,7 +121,8 @@ def render(release, source, site, changed):
     gallery.mkdir()
     captions = {
         "drive-menu": "Choose a drive",
-        "computer-grid": "Meet your four rivals",
+        "computer-grid": "Meet your rivals",
+        "four-car-arrival": "Four cars roll onto the Candy Circuit grid",
         "computer-race": "Leading the pack on Candy Circuit",
         "computer-results": "Finish order and time gaps",
         "home-095": "Creta II on the home screen",
@@ -184,11 +185,12 @@ def render(release, source, site, changed):
         digest.update(data)
     css = (brand / "tokens/colors.css").read_bytes() + (HERE / "style.css").read_bytes()
     racing = tuple(map(int, version[1:].split("."))) >= (0, 9, 6)
-    intro = ("Race four computer drivers on eight maps, chase your best solo time "
+    rivals = "three" if (source / "game/src/grid_intro.gd").is_file() else "four"
+    intro = (f"Race {rivals} computer drivers on eight maps, chase your best solo time "
              "or explore the landmarks of World Tour at your own pace." if racing else
              "Paint your car and race to the chequered flag on your favourite road. "
              "Explore landmarks in World Tour or drive as far as you like in Free Roam.")
-    competition = ("<p>Choose <b>Drive → Race Against Computer</b> to face four rivals. "
+    competition = (f"<p>Choose <b>Drive → Race Against Computer</b> to face {rivals} rivals. "
                    "Pick a map and difficulty, then press <b>Start Race</b>. "
                    "Watch the numbered cars on the map. First across the line wins. "
                    "Pick <b>Rematch</b> to try the same grid again.</p>" if racing else "")
