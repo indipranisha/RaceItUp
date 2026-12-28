@@ -31,6 +31,17 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("Far Chase", self.build())
         self.assertEqual((self.site / "assets/camera4.jpg").read_bytes(), b"wide")
 
+    def test_095_cockpit_and_captions(self):
+        self.release["tag_name"] = "v0.9.5"
+        (self.source / "docs/creta-ii-dashboard.jpg").write_bytes(b"dashboard")
+        html = self.build(["docs/creta-ii-dashboard.jpg"])
+        self.assertIn("Creta II dashboard", html)
+        capture = Path(__file__).parent / "v0.9.5/camera1.jpg"
+        self.assertEqual((self.site / "assets/camera1.jpg").read_bytes(), capture.read_bytes())
+        self.release["tag_name"] = "v0.9.6"
+        self.build()
+        self.assertEqual((self.site / "assets/camera1.jpg").read_bytes(), b"new preview")
+
     def test_daytime_preview_for_093(self):
         self.release["tag_name"] = "v0.9.3"
         (self.source / "game/assets/camera4.jpg").write_bytes(b"old sky")
