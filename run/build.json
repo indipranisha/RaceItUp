@@ -1,26 +1,34 @@
 {
-  "index.wasm": {
-    "bytes": 43699190,
-    "sha256": "e4a43dbae28662b2a68f6136857a94db6695430901515800b9883f6327cb7116"
-  },
-  "index.html": {
-    "bytes": 7851,
-    "sha256": "bc8fa1b72ed2874ab032067e013ae7e0f31727984fa6c771bb979257eed0a4c1"
-  },
-  "index.audio.worklet.js": {
-    "bytes": 7298,
-    "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
-  },
-  "index.js": {
-    "bytes": 317142,
-    "sha256": "19eb180d568bb8e17bcf4c72ca034ed3af44deeb90304deefee4e665562dfe31"
+  "fleet.pck": {
+    "bytes": 9003392,
+    "sha256": "7aa1a95a5f76cbaa84cad6289944027d9d9871ccb3031460c7b00a4536bd0430"
   },
   "index.audio.position.worklet.js": {
     "bytes": 3149,
     "sha256": "347b512529c5dca302093f7b9de6d184dd09d10e9a6fba62cbab098a891b2368"
   },
+  "index.audio.worklet.js": {
+    "bytes": 7298,
+    "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+  },
+  "index.html": {
+    "bytes": 10975,
+    "sha256": "f389429a2d681373ad30a3bb7553da18ce1d86354c3926c02ea2a668b1ae31bd"
+  },
+  "index.js": {
+    "bytes": 317142,
+    "sha256": "19eb180d568bb8e17bcf4c72ca034ed3af44deeb90304deefee4e665562dfe31"
+  },
   "index.pck": {
-    "bytes": 27464512,
-    "sha256": "7db1d00eb830024046e4fea0cce5356b8ae146b8ef507612a6e852aedd9c98c1"
+    "bytes": 10268320,
+    "sha256": "9f2802433a2c9e1878de98b8ba980c70bdfa0c5ff017dfa4a64f59c7604d400c"
+  },
+  "index.wasm": {
+    "bytes": 43699190,
+    "sha256": "e4a43dbae28662b2a68f6136857a94db6695430901515800b9883f6327cb7116"
+  },
+  "tracks.pck": {
+    "bytes": 8199424,
+    "sha256": "5a3078249594427279cf5e519de66b2c119ae0a6159c221153712fa609448840"
   }
 }
