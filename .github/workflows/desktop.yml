@@ -101,7 +101,7 @@ jobs:
             macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
             Linux) engine=.tools/Godot_v4.4.1-stable_linux.x86_64 ;;
           esac
-          for suite in simulation save_retry nitrox endurance update_checks world_checks engine_audio; do
+          for suite in simulation competition save_retry nitrox endurance update_checks world_checks engine_audio; do
             "$engine" --headless --path game --script "../tests/$suite.gd"
           done
           # Godot can report a leak after the script exits successfully.

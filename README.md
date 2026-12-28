@@ -16,15 +16,27 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## New in 0.9.6 · Race Against Computer
+
+Choose **Drive → Race Against Computer**, pick a map and difficulty, then choose **Start Race**. Your garage car is selected by default. Choose **Solo Race** for the existing campaign.
+
+Beat four computer drivers on any of the seven distance courses or take one lap around the outer ring of World Tour. Hold **W** or **↑** to accelerate, steer with **A** and **D**, and hold **Shift** with the accelerator for Nitrox. The numbered cars on the map match the starting grid. Collectibles add 100 points each. First across the line wins.
+
+**Rematch** repeats the field and grid. **New Race** reshuffles the rivals. Find personal bests under **Drive → Race Against Computer → Race records**. Your campaign stamps and solo times stay separate.
+
+![Race setup and starting grid](docs/computer-grid.png)
+
+See the [simulation and test notes](docs/Computer-Race-Implementation.md) for difficulty targets and validation coverage.
+
 ## First drive
 
-Enter a nickname and choose **Drive → Race → Play** for Sunny Coast. Hold **W** or **↑** after the countdown. Steer with **A** and **D** or **←** and **→**. The finish line is 2.00 km away. There is no time limit.
+Enter a nickname and choose **Drive → Solo Race → Play** for Sunny Coast. Hold **W** or **↑** after the countdown. Steer with **A** and **D** or **←** and **→**. The finish line is 2.00 km away. There is no time limit.
 
 For a first ride with a younger child, turn on **Settings → Assisted cruise** to let them focus on steering. **Free Roam** opens every route and difficulty without changing campaign stamps.
 
 ![RaceItUp 0.9.5 Home](docs/home-095.jpg)
 
-## New in 0.9.5
+## Earlier improvements in 0.9.5
 
 - Rotate the car on [Home](docs/home-095.jpg) or in My Car to see the new wheel designs, brake hardware, paint reflections and seated driver. The [Creta II](docs/creta-ii-bodywork.jpg) and [Scala](docs/renault-scala-rear.jpg) have reshaped panels and raised door handles.
 - Choose **Cockpit** to see the contoured dashboard and gloves. Compare the [Creta cabin](docs/creta-ii-dashboard.jpg) with the [Formula switch panel](docs/formula-cockpit.jpg).
@@ -110,7 +122,7 @@ The updater checks a signed manifest. Apple notarization, Windows publisher sign
 
 The game opens with a centered [RaceItUp logo](game/assets/boot.png) on a transparent background.
 
-Choose **Drive → Race → Car World → Play** to drive through a tyre arch, past pit garages and under a moving car coaster. Sunny Coast, Orchard Hills, Pine Valley, Rainbow Town and Snowcap Pass have new scenery, lighting and road surfaces. Candy Circuit stays sixth. World Tour remains separate.
+Choose **Drive → Solo Race → Car World → Play** to drive through a tyre arch, past pit garages and under a moving car coaster. Sunny Coast, Orchard Hills, Pine Valley, Rainbow Town and Snowcap Pass have new scenery, lighting and road surfaces. Candy Circuit stays sixth. World Tour remains separate.
 
 ![Car World theme park](docs/car-world.jpg)
 
@@ -170,7 +182,7 @@ For an existing installation, choose **Update → Update & restart**. If upgradi
 
 ## Distance racing
 
-Choose **Drive → Race → Play** for a 2.00 km lap. Cross the chequered line to earn the stamp. The small clock records your finish time. There is no time limit. Change **Settings → Race distance** before starting to choose 1, 2, 3 or 5 km. Free Roam stays endless and World Tour keeps its optional gate challenge.
+Choose **Drive → Solo Race → Play** for a 2.00 km lap. Cross the chequered line to earn the stamp. The small clock records your finish time. There is no time limit. Change **Settings → Race distance** before starting to choose 1, 2, 3 or 5 km. Free Roam stays endless and World Tour keeps its optional gate challenge.
 
 The cockpit has backlit speed and RPM dials, raised needles, a digital readout and a simulated gear indicator. Other driving views show a speed arc and a segmented Nitrox gauge. The 20 original tracks now run at 136–156 BPM with drums, syncopated bass, five lead sounds and a second section that adds percussion and backing chords. Use **Settings** to adjust music separately from driving sounds.
 

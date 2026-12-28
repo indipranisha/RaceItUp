@@ -31,6 +31,14 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("Far Chase", self.build())
         self.assertEqual((self.site / "assets/camera4.jpg").read_bytes(), b"wide")
 
+    def test_race_menu_tracks_the_stable_release(self):
+        self.release["tag_name"] = "v0.9.5"
+        self.assertNotIn("Race Against Computer", self.build())
+        self.release["tag_name"] = "v0.9.6"
+        html = self.build()
+        self.assertIn("Drive → Solo Race → Play", html)
+        self.assertIn("Drive → Race Against Computer", html)
+
     def test_095_cockpit_and_captions(self):
         self.release["tag_name"] = "v0.9.5"
         (self.source / "docs/creta-ii-dashboard.jpg").write_bytes(b"dashboard")
