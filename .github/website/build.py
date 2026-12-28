@@ -108,7 +108,7 @@ def render(release, source, site, changed):
     labels = json.loads(re.search(r"const\s+MAPS\s*=\s*(\[[^\]]+\])", run)[1])
     maps = []
     for i, label in enumerate(labels):
-        file = f"route{i}.jpg"
+        file = "ring.jpg" if label == "World Tour" and (game / "ring.jpg").is_file() else f"route{i}.jpg"
         if (game / file).is_file():
             link = copy_image(game / file, assets / file)
             maps.append(f'<div><img width="384" height="216" src="{link}" alt="">{escape(label)}</div>')

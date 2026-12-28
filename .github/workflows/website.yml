@@ -57,6 +57,7 @@ jobs:
           sparse-checkout: |
             /game/assets/camera*.jpg
             /game/assets/route*.jpg
+            /game/assets/ring.jpg
             /game/src/run.gd
             /docs/*.png
             /docs/*.jpg

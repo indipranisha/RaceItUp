@@ -38,6 +38,8 @@ class ReleaseSite(unittest.TestCase):
         html = self.build()
         self.assertIn("Drive → Solo Race → Play", html)
         self.assertIn("Drive → Race Against Computer", html)
+        (self.source / "game/assets/ring.jpg").write_bytes(b"ring")
+        self.assertIn('ring.jpg?v=v0.9.6', self.build())
 
     def test_095_cockpit_and_captions(self):
         self.release["tag_name"] = "v0.9.5"
