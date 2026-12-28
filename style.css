@@ -50,8 +50,9 @@ figcaption a[aria-current]{color:var(--ink);background:var(--gold)}
 h2{display:flex;align-items:center;gap:16px;font-size:clamp(28px,3vw,39px);line-height:1.15;margin:0;letter-spacing:-.02em}
 h2:before{content:"";width:9px;height:.85em;background:#ff6543;transform:skewX(-16deg);margin-left:4px}
 .maps,.packages{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-top:27px}
+@media(min-width:841px){.maps:has(> :nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 .maps div{border-radius:13px;overflow:hidden;background:#162b4b;font-size:clamp(14px,1.36vw,18px);text-align:center;padding-bottom:12px}
-.maps img{margin-bottom:12px}
+.maps img{width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px}
 .instructions{margin-top:58px;border-top:1px solid var(--line);grid-template-columns:1fr 1fr;gap:8%;padding:54px 0}
 b{color:white;font-weight:900}
 dl,dd{margin:0}
@@ -99,7 +100,8 @@ footer .brand img{width:148px}
   h1{font-size:clamp(34px,8vw,56px)}
   .kicker{justify-content:center}
   .maps{grid-template-columns:repeat(6,1fr);gap:12px}
-  .maps div{grid-column:span 2}
+  @media(min-width:841px){.maps:has(> :nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.maps div{grid-column:span 2}
   .maps div:nth-child(4):nth-last-child(2){grid-column:2/span 2}
   nav .nav-maps,nav .nav-github{display:none}
   .wrap{max-width:660px}
