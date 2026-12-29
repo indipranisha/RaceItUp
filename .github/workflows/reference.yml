@@ -1,0 +1,84 @@
+name: Four-car reference races
+on:
+  push:
+    branches: ['calibration/0.10.0-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  COUNT: '300'
+  OFFSET: '3100000'
+jobs:
+  races:
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            game/src
+            tests
+            scripts
+      - name: Prepare pinned engine and simulation sources
+        run: |
+          set -eu
+          archive=Godot_v4.4.1-stable_linux.x86_64.zip
+          curl -fLsS --retry 4 "https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/$archive" -o "$archive"
+          grep " $archive$" scripts/SHA512SUMS | sha512sum -c -
+          unzip -q "$archive"
+          mv Godot_v4.4.1-stable_linux.x86_64 godot
+          mkdir -p bench/src
+          touch bench/project.godot
+          cp game/src/{cpu_driver,competition,run,handling,tour,vehicle_spec,pickups}.gd bench/src/
+          grep -E '^extends |^const Run |^const DEFAULTS ' game/src/profile.gd > bench/src/profile.gd
+          cp tests/competition_balance.gd bench/
+          sed -i '/pace+=PACE_TRIM/a\        pace += ([.004,.004,.003] if OS.get_cmdline_user_args().back()=="A" else [.012,.012,.009])[skill]' bench/src/cpu_driver.gd
+          sed -i 's/^        pace +=/\t\tpace +=/' bench/src/cpu_driver.gd
+          ./godot --headless --path bench --import
+      - name: Run paired four-car races
+        env:
+          BATCH: ${{ matrix.batch }}
+        run: |
+          set -eu
+          mkdir logs
+          for tuning in A B; do
+          pids=()
+          for lane in 0 1 2 3; do
+            shard=$((BATCH*4+lane))
+            ./godot --headless --path bench --script res://competition_balance.gd -- "$shard" 72 "$COUNT" "$OFFSET" 300 "$tuning" >"logs/$tuning$shard.log" 2>&1 &
+            pids+=($!)
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          done
+          if grep -m 2 -E 'ERROR:|FAIL' logs/*.log; then exit 1; fi
+          grep -c ^TRIAL logs/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: races-${{ matrix.batch }}
+          path: logs/*.log
+  report:
+    needs: races
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: races-*
+          path: logs
+          merge-multiple: true
+      - run: |
+          set -eo pipefail
+          for tuning in A B; do python3 tests/competition_report.py logs/$tuning*.log | tee -a results.txt; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: results.txt
