@@ -1,0 +1,84 @@
+name: Four-car reference races
+on:
+  push:
+    branches: ['calibration/0.10.0-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  COUNT: '2500'
+  OFFSET: '7200000'
+jobs:
+  races:
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            game/src
+            tests
+            scripts
+      - name: Prepare pinned engine and simulation sources
+        run: |
+          set -eu
+          archive=Godot_v4.4.1-stable_linux.x86_64.zip
+          curl -fLsS --retry 4 "https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/$archive" -o "$archive"
+          grep " $archive$" scripts/SHA512SUMS | sha512sum -c -
+          unzip -q "$archive"
+          mv Godot_v4.4.1-stable_linux.x86_64 godot
+          mkdir -p bench/src
+          touch bench/project.godot
+          cp game/src/{cpu_driver,competition,run,handling,tour,vehicle_spec,pickups}.gd bench/src/
+          grep -E '^extends |^const Run |^const DEFAULTS ' game/src/profile.gd > bench/src/profile.gd
+          cp tests/competition_balance.gd bench/
+          ./godot --headless --path bench --import
+      - name: Run paired four-car races
+        env:
+          BATCH: ${{ matrix.batch }}
+        run: |
+          set -eu
+          mkdir logs
+          pids=()
+          for lane in 0 1 2 3; do
+            shard=$((BATCH*4+lane))
+            ./godot --headless --path bench --script res://competition_balance.gd -- "$shard" 76 "$COUNT" "$OFFSET" >"logs/$shard.log" 2>&1 &
+            pids+=($!)
+          done
+          sleep 5
+          if grep -m 3 'ERROR:' logs/*.log; then kill "${pids[@]}" || true; exit 1; fi
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          if grep -m 2 -E 'ERROR:|FAIL' logs/*.log; then exit 1; fi
+          grep -c ^TRIAL logs/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: races-${{ matrix.batch }}
+          path: logs/*.log
+  report:
+    needs: races
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: races-*
+          path: logs
+          merge-multiple: true
+      - run: |
+          set -eo pipefail
+          test "$(grep -h '^TRIAL,' logs/*.log | wc -l)" -eq 60000
+          python3 tests/competition_report.py --strict logs/*.log | tee results.txt
+          cat results.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: results.txt
