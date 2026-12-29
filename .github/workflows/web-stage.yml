@@ -1,0 +1,50 @@
+name: Stage validated browser release
+on:
+  push:
+    branches: ['site/0.10.0-*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: '52464628753'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Validate and stage the exact browser build for review
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs --jq '.jobs[] | select(.name=="browser") | .conclusion')" = success
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = "66e15315872b5a3905e89f852e4d5a025dc92864"
+          test "$(gh run view 52464403179 --json conclusion --jq .conclusion)" = success
+          test "$(jq -r .version run/deployment.json)" = 0.9.9
+          gh run download "$BUILD" -n browser-0.10.0 -D "$RUNNER_TEMP/candidate"
+          cd "$RUNNER_TEMP/candidate"
+          python3 - <<'PY'
+          import pathlib, json, hashlib, gzip
+          root=pathlib.Path('.')
+          deployment=json.loads((root/'deployment.json').read_text())
+          assert deployment['version']=='0.10.0' and deployment['commit']=='a1cc318bc6dbdb4677cd8029e26de14cb5a775dd'
+          manifest=json.loads((root/'build.json').read_text())
+          assert deployment['packSha256']==manifest['index.pck']['sha256']
+          for name,info in manifest.items():
+              data=(root/name).read_bytes()
+              assert len(data)==info['bytes'] and hashlib.sha256(data).hexdigest()==info['sha256']
+              if (root/(name+'.gz')).exists(): assert gzip.decompress((root/(name+'.gz')).read_bytes())==data
+          print('Validated',len(manifest),'web assets',deployment)
+          PY
+          cd "$GITHUB_WORKSPACE"
+          git switch -c deploy/browser-0.10.0
+          cp -R "$RUNNER_TEMP/candidate/." run/
+          git add -- run
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Deploy tested RaceItUp Browser 0.10.0"
+          git push origin HEAD:refs/heads/deploy/browser-0.10.0
+          git rev-parse HEAD
