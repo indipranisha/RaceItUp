@@ -1,14 +1,6 @@
 {
   "repository": "indipranisha/raceitup-browser",
-  "version": "0.9.8",
-  "cacheCommit": "4dc29779388417650ea341edd67014df2baa52bb",
-  "baseCommit": "4dc29779388417650ea341edd67014df2baa52bb",
-  "patches": [
-    "background-car-loading",
-    "computer-speed-levels",
-    "night-visibility-and-respawn",
-    "software-renderer-limit"
-  ],
-  "packSha256": "409170bb1b335e84ce1bb1a013853936dcab3a3d6d4d20db9a884160100d9e80",
-  "commit": "919564dec5b147fb3ac565a2e4919ea20efe14f8"
+  "version": "0.9.9",
+  "commit": "a3807251bf412a387e14199501e83275144b2a7d",
+  "packSha256": "db5f47962da1a69af457dd0dc9789ce221ceab5887dde7e68446cb042f3c5742"
 }
