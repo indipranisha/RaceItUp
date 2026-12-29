@@ -1,0 +1,43 @@
+name: Linux previous release relaunch validation
+on:
+  push:
+    branches: ['verify/0.10.1-linux']
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 659e10c65505d7cb891e0c0a36e68c351cce5fb9
+          persist-credentials: false
+      - name: Run the original test with a process timeline
+        env:
+          PREVIOUS: '0.9.8'
+          CANDIDATE: '0.10.1'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY' > "$RUNNER_TEMP/processes.log" &
+          import pathlib,os,time,datetime
+          exe=os.path.join(os.environ['RUNNER_TEMP'],'RaceItUp','RaceItUp.x86_64')
+          prev=None
+          for _ in range(1500):
+              state={}
+              for p in pathlib.Path('/proc').glob('[0-9]*/exe'):
+                  try:
+                      if os.readlink(p)!=exe: continue
+                      d=p.parent
+                      info=(d/'stat').read_text().rsplit(')',1)[1].split()
+                      state[d.name]={'parent':info[1],'binary':p.stat().st_ino,'program':(d/'comm').read_text().strip()}
+                  except OSError: pass
+              if state!=prev:
+                  print(datetime.datetime.now(datetime.timezone.utc).isoformat(),state)
+                  prev=state
+              time.sleep(.1)
+          PY
+          observer=$!
+          trap 'kill "$observer" 2>/dev/null || true; tail -60 "$RUNNER_TEMP/processes.log"' EXIT
+          xvfb-run -a python3 tests/release_check.py
