@@ -1,0 +1,68 @@
+name: Stage tested 0.10.0 downloads
+on:
+  push:
+    branches: ['stage/0.10.0-*']
+permissions:
+  actions: write
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: '0871b4a11454806795a4d022a8da37e600a44a9f'
+      WEB: 'a1cc318bc6dbdb4677cd8029e26de14cb5a775dd'
+      BUILD: '52469471253'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm validation runs and fetch verified packages
+        run: |
+          set -euo pipefail
+          for run in 52464403179 52464472704 52467559100 52467521844 52467662700 52469471253; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = '469cd3337dbbac442d0f26f8240d7caec90016f4'
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .commit.tree.sha)" = "03d1dd8d171a0a1ce02c23148b9618b224bf6899"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/main --jq .commit.tree.sha)" = "83ff33cb8dc208a3331c05319f5ae0dc1eb5d32f"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/$SHA --jq .commit.tree.sha)" = "03d1dd8d171a0a1ce02c23148b9618b224bf6899"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/$WEB --jq .commit.tree.sha)" = "83ff33cb8dc208a3331c05319f5ae0dc1eb5d32f"
+          gh run download "$BUILD" -n native-0.10.0 -D packages
+          cp release/RaceItUp-update.json release/SHA256SUMS packages/
+          cd packages
+          sha256sum -c unsigned.sha256
+          sha256sum -c SHA256SUMS
+          jq -r .signature RaceItUp-update.json | base64 -d > signature
+          jq -jr .body RaceItUp-update.json | openssl dgst -sha256 -verify ../game/assets/update-key.txt -signature signature
+          python3 - <<'PY'
+          import pathlib, json, hashlib
+          data=json.loads(json.loads(pathlib.Path('RaceItUp-update.json').read_text())['body'])
+          assert data['version']=='0.10.0' and len(data['packages'])==3
+          for name, meta in data['packages'].items():
+              payload=pathlib.Path(name).read_bytes()
+              assert len(payload)==meta['size'] and hashlib.sha256(payload).hexdigest()==meta['sha256']
+          PY
+      - name: Stage complete prerelease and exercise both upgrade paths
+        run: |
+          set -euo pipefail
+          gh run download 52464403179 -n report -D report
+          grep -Fq "2500 starts per map and difficulty, 60000 total" report/results.txt
+          grep -Fq "Synthetic sample, slot and win-rate thresholds met" report/results.txt
+          cp docs/Release-0.10.0.md notes.md
+          echo >> notes.md
+          echo '## Four-car calibration' >> notes.md
+          echo >> notes.md
+          echo 'A simulated reference driver used steering and timed Nitrox at full speed, with 625 starts in each starting lane per course and difficulty. The table shows win rates and approximate 95% intervals. Human results will vary. [Validation and race logs](https://github.com/indipranisha/RaceItUp/actions/runs/52464403179)' >> notes.md
+          echo >> notes.md
+          grep '^|' report/results.txt >> notes.md
+          echo >> notes.md
+          echo 'The following breakdown includes the comparison between slot four and the other three starting lanes.' >> notes.md
+          echo >> notes.md
+          sed -n '/^Grid slot/,$p' report/results.txt | sed 's/^/    /' >> notes.md
+          gh release create v0.10.0 --prerelease --target "$SHA" --title "RaceItUp 0.10.0" --notes-file notes.md packages/RaceItUp-* packages/SHA256SUMS
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.10.0 --jq .sha)" = "$SHA"
+          for previous in 0.9.9 0.9.8; do
+            gh workflow run desktop.yml --ref v0.10.0 -f previous_version="$previous"
+          done
