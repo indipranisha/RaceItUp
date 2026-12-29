@@ -2,7 +2,7 @@ name: Continuous rendered drive
 on:
   workflow_dispatch:
   push:
-    branches: ['endurance/0.10.1']
+    branches: ['endurance/0.10.1-mac']
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 85
     steps:
@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           export RACEITUP_QA_HOME="$RUNNER_TEMP/qa-home"
           mkdir -p "$RACEITUP_QA_HOME"
-          prefix=()
+          prefix=(env)
           case "$RUNNER_OS" in
             Windows) engine=.tools/Godot_v4.4.1-stable_win64_console.exe ;;
             macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
