@@ -1,0 +1,71 @@
+name: Verify and promote RaceItUp 0.9.9
+on:
+  push:
+    branches: ['promote/0.9.9']
+    paths: ['.github/workflows/promote-0.9.9.yml']
+permissions: {}
+concurrency: release-raceitup-0.9.9
+env:
+  GH_REPO: indipranisha/RaceItUp
+  CANDIDATE_SHA: 4a5f83c2ede2c629b91b2df1a6ffaaa77d48c8d9
+  MERGED_SHA: 01dad5a64e2518de438f9bcc28f66017b1eb3b2b
+jobs:
+  promote:
+    if: github.repository == 'indipranisha/RaceItUp' && github.event.before == '01dad5a64e2518de438f9bcc28f66017b1eb3b2b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify exact release, successful native checks and public files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          test "$(gh api "$api/git/ref/tags/v0.9.9" --jq .object.sha)" = "$CANDIDATE_SHA"
+          test "$(gh api "$api/git/ref/heads/main" --jq .object.sha)" = "$MERGED_SHA"
+          for pair in "52453340743:$CANDIDATE_SHA" "52454632303:$MERGED_SHA" "52455415700:$CANDIDATE_SHA"; do
+            test "$(gh api "$api/actions/runs/${pair%:*}" --jq '[.head_sha,.status,.conclusion]|join(":")')" = "${pair#*:}:completed:success"
+          done
+          gh api "$api/actions/runs/52455415700/jobs" | jq -e '[.jobs[] | select((.name | startswith("released-upgrade (")) and .conclusion=="success")] | length==3'
+          gh api "$api/releases/tags/v0.9.9" > info.json
+          jq -e '.tag_name=="v0.9.9" and .prerelease and (.draft|not) and (.assets|length==6) and all(.assets[]; .state=="uploaded")' info.json
+          mkdir packages
+          cd packages
+          cat > ../expected <<'END'
+          6d9f5083c90d1fe3ac7f8dec5ba45de15dca1faf6bdcd3944371e69823be8b0d  RaceItUp-Linux-x86_64.tar.gz
+          8d7ad8b46830168c5afff85c866d46d7b772a861eee9e65b0f6a05f540138680  RaceItUp-macOS.zip
+          030e9867263bbf91b9fe7e0d9fcbf8436d04a812b72b372d9e5987df88d6c6fb  RaceItUp-Setup.exe
+          51708ad27adc37904f988ca32dacdc402a182a55744530f9ebc9a71703628746  RaceItUp-Source.zip
+          9a46ac411efdc50e245e5c7698e5821740f475e704f7bdd1424eda1ebbc68949  RaceItUp-update.json
+          65a587c7355258b072a28929bb06ede9adc6e7620a47c141624558201b5c942b  SHA256SUMS
+          END
+          while read -r digest file; do
+            curl -fsSL --retry 3 -o "$file" "https://github.com/$GH_REPO/releases/download/v0.9.9/$file"
+          done < ../expected
+          sha256sum -c ../expected
+          sha256sum -c SHA256SUMS
+          test "$(gh api "$api/releases/latest" --jq .tag_name)" = v0.9.8
+          gh release edit v0.9.9 --prerelease=false --latest
+          for attempt in {1..12}; do
+            if [[ "$(gh api "$api/releases/latest" --jq .tag_name)" == v0.9.9 ]]; then echo "Latest verified v0.9.9"; exit 0; fi
+            sleep 5
+          done
+          exit 1
+  verify-public-feed:
+    needs: promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Run existing production website and upgrade checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run website.yml --ref main
+          gh workflow run desktop.yml --ref v0.9.9 -f previous_version=0.9.8
