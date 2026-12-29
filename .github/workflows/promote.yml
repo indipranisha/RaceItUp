@@ -1,0 +1,45 @@
+name: Verify and promote 0.10.0
+on:
+  push:
+    branches: ['promote/0.10.0-*']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact packages and mark as latest
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.10.0 --jq .sha)" = '0871b4a11454806795a4d022a8da37e600a44a9f'
+          for run in 52471033069 52471198015 52471200909 52467662700 52464403179; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          test "$(gh release view v0.10.0 --json assets --jq '.assets|length')" = 6
+          test "$(gh release view v0.10.0 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v0.9.9
+          mkdir verify
+          cd verify
+          for name in SHA256SUMS RaceItUp-Setup.exe RaceItUp-macOS.zip RaceItUp-Linux-x86_64.tar.gz RaceItUp-Source.zip RaceItUp-update.json; do
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.10.0/$name" -o "$name"
+          done
+          cmp SHA256SUMS ../release/SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test "$(curl -fsSL --retry 3 "https://raceitup.prateekdubey.in/run/deployment.json?release=0.10.0" | jq -r '.commit')" = 'a1cc318bc6dbdb4677cd8029e26de14cb5a775dd'
+          gh release edit v0.10.0 --prerelease=false --latest
+          for attempt in {1..12}; do
+            latest=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
+            if [ "$latest" = v0.10.0 ]; then break; fi
+            sleep 5
+          done
+          test "$latest" = v0.10.0
+          echo "Latest verified $latest"
+          gh workflow run website.yml --ref main
+          gh workflow run desktop.yml --ref v0.10.0 -f previous_version=0.9.9
