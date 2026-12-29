@@ -1,0 +1,47 @@
+name: Intel Mac package verification for 0.10.0
+on:
+  push:
+    branches: ['package/0.10.0-*']
+permissions:
+  contents: read
+env:
+  DESKTOP: '0871b4a11454806795a4d022a8da37e600a44a9f'
+  BROWSER: 'a1cc318bc6dbdb4677cd8029e26de14cb5a775dd'
+jobs:
+  desktop:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+      - name: Export three native packages and verify pack parity
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DESKTOP"
+          grep -Fx 'config/version="0.10.0"' game/project.godot
+          command -v makensis || brew install makensis
+          command -v 7zz || brew install sevenzip
+          bash scripts/setup.sh build
+          bash scripts/package_desktop.sh
+          codesign --verify --deep --strict dist/0.10.0/RaceItUp/RaceItUp.app
+          app=dist/0.10.0/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp
+          for suite in traffic_recovery competition simulation endurance; do
+            "$app" --headless --script "$PWD/tests/$suite.gd" | tee "$suite.txt"
+            grep -Fq ', 0 failures' "$suite.txt"
+          done
+          git archive --format=zip --prefix=RaceItUp/ -o dist/0.10.0/RaceItUp-Source.zip HEAD
+          cd dist/0.10.0
+          shasum -a 256 RaceItUp-* > unsigned.sha256
+          for name in RaceItUp-*; do echo "PACKAGE $name $(stat -f %z "$name") $(shasum -a 256 "$name" | cut -d ' ' -f1)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-0.10.0
+          path: |
+            dist/0.10.0/RaceItUp-*
+            dist/0.10.0/unsigned.sha256
+          compression-level: 0
