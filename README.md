@@ -16,6 +16,13 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.10.0 · Four-car pacing and safer recovery
+
+- Four-car races use new opponent pacing for Low, Medium and High. Rivals choose their pace before the lights change. The game keeps the same speed and Nitrox limits for everyone.
+- Traffic leaves more space for a lane change at high speed. A signalling car checks the gap again before swinging back, and the extra clearance on hills now includes Candy Circuit and Car World.
+- Drivers look ahead as respawn protection wears off. Opponents start leaving room before your shield ends. A repaired car stays in its current lane when several gaps are equally safe.
+- In Free Roam and Solo Race, recovery takes account of a rising Nitrox boost and steering across lanes. World Tour checks the path around the ring as well.
+
 ## 0.9.9 · Speed choices and night driving
 
 - **Settings → Random Free Roam speed** saves your choice of 90, 120 or 150 km/h. The shuffle shows your selection and any lower global limit. Regular Free Roam keeps its own level.
