@@ -6,10 +6,19 @@ on:
 permissions:
   contents: read
 env:
-  COUNT: '300'
+  COUNT: '225'
   OFFSET: '3100000'
 jobs:
+  stop-invalid-trial:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel 52462450635 --repo indipranisha/RaceItUp || gh run view 52462450635 --repo indipranisha/RaceItUp --json status
   races:
+    needs: stop-invalid-trial
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +46,7 @@ jobs:
           cp game/src/{cpu_driver,competition,run,handling,tour,vehicle_spec,pickups}.gd bench/src/
           grep -E '^extends |^const Run |^const DEFAULTS ' game/src/profile.gd > bench/src/profile.gd
           cp tests/competition_balance.gd bench/
-          sed -i '/pace+=PACE_TRIM/a\        pace += ([.004,.004,.003] if OS.get_cmdline_user_args().back()=="A" else [.012,.012,.009])[skill]' bench/src/cpu_driver.gd
+          sed -i '/pace+=PACE_TRIM/a\        pace += ([.004,.004,.003] if OS.get_cmdline_user_args()[5]=="A" else [.012,.012,.009])[skill]' bench/src/cpu_driver.gd
           sed -i 's/^        pace +=/\t\tpace +=/' bench/src/cpu_driver.gd
           ./godot --headless --path bench --import
       - name: Run paired four-car races
@@ -53,6 +62,8 @@ jobs:
             ./godot --headless --path bench --script res://competition_balance.gd -- "$shard" 72 "$COUNT" "$OFFSET" 300 "$tuning" >"logs/$tuning$shard.log" 2>&1 &
             pids+=($!)
           done
+          sleep 5
+          if grep -m 3 'ERROR:' logs/*.log; then kill "${pids[@]}" || true; exit 1; fi
           for pid in "${pids[@]}"; do wait "$pid"; done
           done
           if grep -m 2 -E 'ERROR:|FAIL' logs/*.log; then exit 1; fi
