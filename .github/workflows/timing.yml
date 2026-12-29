@@ -1,0 +1,37 @@
+name: Desktop frame timing 0.10.1
+on:
+  push:
+    branches: ['verify/0.10.1-timing-intel']
+permissions:
+  contents: read
+jobs:
+  frames:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 659e10c65505d7cb891e0c0a36e68c351cce5fb9
+          persist-credentials: false
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup.ps1 test
+      - if: runner.os != 'Windows'
+        run: bash scripts/setup.sh test
+      - name: Measure five cameras and mirror using monotonic time
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            Windows) engine=.tools/Godot_v4.4.1-stable_win64_console.exe ;;
+            macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
+          esac
+          for mode in '--720p --preset=1 --lights-off' '--720p --preset=1' '--preset=0'; do
+            "$engine" --audio-driver Dummy --path game --script ../tests/benchmark.gd -- --seconds=30 --park --nitrox $mode 2>&1 | tee timing.log
+            test "$(grep -c ' fps ' timing.log)" = 5
+            if grep -Eq 'SCRIPT ERROR|SHADER ERROR' timing.log; then exit 1; fi
+          done
