@@ -1,0 +1,32 @@
+name: Verify 0.9.9 web upgrades and archived browser export
+on:
+  push:
+    branches: ['verify/0.10.1-migration']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 99b47f9ac41901e991ac12008d1ae7b9e5ad60f2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a8bbb0f0c48fc2bbb5419f328adf3b70476901c2
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52506002918 --repo "$GITHUB_REPOSITORY" -n browser-0.10.1 -D dist/run
+          test "$(jq -r .commit dist/run/deployment.json)" = 99b47f9ac41901e991ac12008d1ae7b9e5ad60f2
+          python3 tests/web_packs.py
+          PREVIOUS=0.9.9 node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
