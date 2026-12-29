@@ -2,7 +2,7 @@ name: Continuous rendered drive
 on:
   workflow_dispatch:
   push:
-    branches: ['endurance/0.10.1']
+    branches: ['endurance/0.10.1-apple']
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 85
     steps:
