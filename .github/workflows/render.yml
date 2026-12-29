@@ -1,0 +1,41 @@
+name: Check 0.10.1 driving and browser persistence
+on:
+  push:
+    branches: ['verify/0.10.1-*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load verified browser export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..42}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52506002918/jobs --jq '.jobs[] | select(.name=="browser") | .conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52506002918 -n browser-0.10.1 -D site/run
+          test "$(jq -r .commit site/run/deployment.json)" = '99b47f9ac41901e991ac12008d1ae7b9e5ad60f2'
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+      - name: Play a rendered drive, change cameras and reopen the saved profile
+        run: |
+          mkdir -p shots
+          python3 -m http.server 8511 -b 127.0.0.1 -d site > server.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-rendering
+          path: shots/
