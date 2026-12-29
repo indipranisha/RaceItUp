@@ -9,5 +9,6 @@
     "night-visibility-and-respawn",
     "software-renderer-limit"
   ],
-  "packSha256": "409170bb1b335e84ce1bb1a013853936dcab3a3d6d4d20db9a884160100d9e80"
+  "packSha256": "409170bb1b335e84ce1bb1a013853936dcab3a3d6d4d20db9a884160100d9e80",
+  "commit": "919564dec5b147fb3ac565a2e4919ea20efe14f8"
 }
