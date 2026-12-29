@@ -435,11 +435,11 @@ func test_ramp():
 	r.crash()
 	check(r.boost_power==0,"no stored boost after impact")
 	ticks(r,240)
-	var peaks=0
+	var hidden_ticks=0
 	for tick in 300:
-		if r.protection_strength()>.999: peaks+=1
+		if r.shield_blink_off(): hidden_ticks+=1
 		ticks(r,1)
-	check(peaks==75 and r.protection_strength()==0,"15 paint blinks per second for five seconds")
+	check(hidden_ticks==60 and not r.shield_blink_off() and r.protection_strength()==0,"100 ms blink twice per second for five seconds")
 	r.opts.reduced=true
 	r.shield=99
 	var steady=r.protection_strength()
@@ -764,23 +764,24 @@ func test_089():
 
 func test_094():
 	var r=test_run()
-	# 75 cycles, visible at either phase of a 30 FPS presentation.
-	for phase in 2:
-		var bright=0
-		var last=false
-		for step in 150:
-			r.shield=300-step*2-phase
-			var lit=r.shield_fade()>.4
-			if lit and not last: bright+=1
-			last=lit
-		check(bright==75,"body blink cadence at 30 fps")
+	# Check every sampling alignment at 15, 30 and 60 fps.
+	for stride in [4,2,1]:
+		for phase in stride:
+			var blinks=0
+			var last=false
+			for step in range(phase,Run.SHIELD_TICKS,stride):
+				r.shield=Run.SHIELD_TICKS-step
+				var hidden=r.shield_blink_off()
+				if hidden and not last: blinks+=1
+				last=hidden
+			check(blinks==10 and not last,"whole car blink cadence at "+str(Run.HZ/stride)+" fps")
 	r.opts.reduced=true
 	r.shield=300
-	var steady=r.shield_fade()
-	r.shield=2
-	check(steady>0. and r.shield_fade()==steady,"steady reduced body")
+	var steady=r.protection_strength()
+	r.shield=285
+	check(steady>0. and r.protection_strength()==steady and not r.shield_blink_off(),"steady reduced body")
 	r.shield=0
-	check(r.shield_fade()==0.,"fade ends on expiry")
+	check(r.protection_strength()==0. and not r.shield_blink_off(),"blink ends on expiry")
 	r=test_run()
 	var mover={"model":1,"lane":0,"to":1,"x":-1.75,"turn":91,"back":true,"v":20.,"gap":100.,"pass":false,"d":145.}
 	var blocker=mover.duplicate()
