@@ -16,6 +16,10 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## Next release
+
+- [Automatic gearbox and engine pitch](docs/Release-next.md) will adapt to the selected speed limit so the engine settles into sixth before reaching top speed.
+
 ## 0.10.1 · Road rendering, mirrors and touch controls
 
 - The game now reuses the shape of each road section while you drive through it, cutting repeated work on hills and bends.
@@ -180,7 +184,7 @@ Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fro
 
 - Press **V** to switch to Cockpit. The driver's gloved hands follow the steering wheel. Raised speed and RPM gauges sit above the rim. The centre display shows km/h and the current gear.
 - Each of the nine cars has its own synthesized engine sound, including separate profiles for the Renault Scala and Creta II. Listen for a short rev when the car rolls in, when you switch models in **My car**, and during the countdown. Random Free Roam plays it when the final car is revealed. The exhaust follows RPM, the intake responds to the throttle, and the gearbox changes tone in reverse and across all six forward gears. Lift off to hear the intake settle. Lower **Music** in Settings to hear the shifts more clearly.
-- The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
+- The automatic gearbox uses the lower of the level’s top speed and your **Maximum speed** setting. It shifts into sixth at 80% of that speed. With a 90 km/h cap, you’ll hear the last upshift at 72 km/h and settle at 3,000 RPM at 90 km/h. Nitrox raises the revs in sixth without changing the shift points.
 - Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
 - Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
 - During protection, the car blinks twice per second in Chase and Far Chase. Bonnet keeps the nose visible with a warm pulse. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
