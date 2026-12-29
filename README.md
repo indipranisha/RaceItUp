@@ -16,6 +16,12 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.9.9 · Speed choices and night driving
+
+- **Settings → Random Free Roam speed** saves your choice of 90, 120 or 150 km/h. The shuffle shows your selection and any lower global limit. Regular Free Roam keeps its own level.
+- **Race Against Computer** offers all three starting speeds immediately. Solo Race unlocks 180 and 210 km/h at Levels 4 and 5.
+- Dark paint catches more light at night. During respawn protection the whole car blinks twice per second in Chase and Far Chase while the road stays lit. Reduced motion keeps the car visible throughout.
+
 ## New in 0.9.8 · Four-car races
 
 You and three computer drivers line up side by side, one car per lane. A 6.4-second montage shows those four cars arriving on your chosen map before every countdown, including restarts and rematches. Select **Skip** or press **Space**, **Enter** or **Esc** to go straight to the countdown. Reduced motion uses a short, steady shot. Four-car races have their own records. The [0.9.7 benchmark](docs/Computer-Race-Calibration.md) applies to the previous five-car format.
@@ -23,6 +29,8 @@ You and three computer drivers line up side by side, one car per lane. A 6.4-sec
 ![Four cars arriving at the Candy Circuit starting line](docs/four-car-arrival.png)
 
 ## Race Against Computer
+
+**Speed level** offers 90, 120 and 150 km/h from your first race. Unlock Levels 4 and 5 in Solo Race to add 180 and 210 km/h. All four cars use the same speed level.
 
 Choose **Drive → Race Against Computer**, pick a map and difficulty, then choose **Start Race**. Your garage car is selected by default. Choose **Solo Race** for the existing campaign.
 
@@ -49,7 +57,7 @@ For a first ride with a younger child, turn on **Settings → Assisted cruise** 
 - If RaceItUp cannot save a finish, Free Roam exit or settings change, choose **Try again** after freeing space or restoring write access. **Continue unsaved** keeps changes for this session. A later successful save includes them. Closing the desktop game with a failed save requires an explicit choice.
 - Traffic leaves larger passing gaps at speed and rechecks the return lane while signalling. World Tour resolves frontal impacts ahead of simultaneous scrapes.
 - Windows Setup stages the runtime, launcher and uninstaller before replacing the installed files. On an installation error it attempts to restore the previous files, shortcut and uninstall information. It leaves player data in place.
-- During the five seconds of respawn protection the body finish blinks at 15 Hz. Choose **Settings → Reduced motion** for a steady effect.
+- Version 0.9.4 introduced a 15 Hz paint effect, replaced by a slower whole-car blink in 0.9.9. Choose **Settings → Reduced motion** for a steady effect.
 
 ## New in 0.9.3
 
@@ -161,7 +169,7 @@ Candy Circuit runs through a mountain park with a moving Ferris wheel, glass-fro
 - The automatic gearbox selects **N**, **R** or **1–6**. Engine pitch follows RPM, with a brief dip as each gear engages. To reach sixth gear, try **Drive → Free Roam → Level 5** on a clear road with the speed limit set to Full speed.
 - Crossing a lane line makes a quiet swish. Press **H** for the horn and **Space** to brake. Slowing down from high speed adds a tyre skid.
 - Hold **Shift + W** or **Shift + Up** to build boost. In Chase, exhaust plumes grow with power. On Balanced and High, motion blur stretches the roadside while leaving the instruments clear.
-- During protection, the body finish blinks 15 times per second in Chase, Far Chase and Bonnet. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
+- During protection, the car blinks twice per second in Chase and Far Chase. Bonnet keeps the nose visible with a warm pulse. The minivan has a glowing front sill in Bonnet view. **Settings → Reduced motion** keeps the protected finish steady and disables speed blur and camera zoom. The shield timer stays visible in every view.
 
 ![Boost in Chase on Rainbow Town](docs/nitrox.png)
 
@@ -299,9 +307,11 @@ GhostKeys, VAOS, SMART, Progressive Prateek, LinkedIn and Rasiktube are optional
 
 ## Random Free Roam
 
+In **Settings → Random Free Roam speed**, choose **90, 120 or 150 km/h**. The game saves your choice and uses it for every draw. The default is 90 km/h. These are the normal speeds for Levels 1–3, with the same traffic and Nitrox rules. **Maximum speed** still limits the car, even with Nitrox.
+
 Choose **Random Free Roam** on the home screen. The two cards shuffle rapidly for five seconds with a soft paper sound on each change. They slow down, settle on a saved car and camera, then slide together. Reduced motion slows the shuffle. The effects volume controls the sound. The drive begins as soon as they meet. Hold W or Up to move, or use Assisted cruise. Back or Escape cancels the draw before launch.
 
-The car card shows your actual garage design. The view card illustrates the camera angle with a sample car on Sunny Coast. The game also draws a route and a starting point in the ten-minute day. The sky changes continuously from that point. The current difficulty applies, initially Level 1. This ride leaves your normal garage selection, preferred camera and regular world clock alone. It can earn Free Roam records.
+The car card shows your actual garage design. The view card illustrates the camera angle with a sample car on Sunny Coast. The game also draws a route and a starting point in the ten-minute day. The sky changes continuously from that point. This ride leaves your normal garage selection, preferred camera, difficulty and regular world clock alone. It can earn Free Roam records.
 
 ![The two selected cards joining before the drive](docs/random-free-roam.png)
 
