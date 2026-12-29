@@ -32,6 +32,22 @@ func exercise():
 	game.start()
 	var r=game.run
 	r.start=0
+	var finger=InputEventScreenTouch.new()
+	finger.index=0
+	finger.pressed=true
+	finger.position=game.pads.forward.get_global_rect().get_center()
+	game._input(finger)
+	check(game.down("forward",KEY_W),"touch accelerator")
+	finger.index=1
+	finger.position=game.pads.left.get_global_rect().get_center()
+	game._input(finger)
+	check(game.down("left",KEY_A),"multi-touch steering")
+	finger.canceled=true
+	game._input(finger)
+	check(not game.down("left",KEY_A) and game.down("forward",KEY_W),"cancel steering independently")
+	finger.index=0
+	game._input(finger)
+	check(not game.down("forward",KEY_W),"cancel throttle")
 	key(KEY_W,true)
 	key(KEY_SHIFT,true,KEY_LOCATION_LEFT)
 	check(r.boost and r.fuel<6000,"Left Shift after W")

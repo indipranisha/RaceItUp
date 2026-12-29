@@ -10,7 +10,7 @@ Run the signed manifest test below on a Mac to exercise native completion, failu
 
 ## Startup and graphics checks
 
-Desktop setup and packaging regenerate the transparent splash before import. The splash, Home and About show the project version beneath the U, for example `V 0.9.9`. For manual exports, regenerate the splash after a version change and commit the updated `game/assets/boot.png` with the version bump.
+Desktop setup and packaging regenerate the transparent splash before import. The splash, Home and About show the project version beneath the U, for example `V 0.10.1`. For manual exports, regenerate the splash after a version change and commit the updated `game/assets/boot.png` with the version bump.
 
 After changing the [brand kit](../branding/README.md), run the pinned Godot editor with `--headless --path game --script ../scripts/boot_logo.gd` to sync the icon, wordmark and splash. Reimport with `--headless --path game --import` before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all eight courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
 
@@ -24,6 +24,10 @@ For a paced graphics test on a machine with a display, run the following command
 godot --path game --script ../tests/benchmark.gd -- --seconds=3600 --preset=1 --tour --nitrox
 ```
 
+Add `--720p` for 1280 × 720 and `--lights-off` for a second pass without headlights. Record the actual display size, graphics adapter, frame times and mirror cadence. Repeat on target hardware before claiming minimum specifications.
+
+For a continuous one-hour drive, run the **Continuous rendered drive** workflow or use a disposable checkout and QA account. Set `RACEITUP_QA_HOME` to a temporary directory containing `qa-home` and run `godot --path game --script ../tests/realtime_drive.gd -- --seconds=3600 --width=1280`. Keep the render loop enabled. The test cycles cameras, reverses, repairs, measures joins and reports memory and frame timing each minute. Hosted software rendering does not establish physical device performance or speaker quality.
+
 ## Prepare a release
 
 1. Update the version together in game/project.godot, game/export_presets.cfg, scripts/windows.nsi and the README. Use a fresh version for each release.
@@ -33,7 +37,7 @@ godot --path game --script ../tests/benchmark.gd -- --seconds=3600 --preset=1 --
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.9.9
+version=0.10.1
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"
