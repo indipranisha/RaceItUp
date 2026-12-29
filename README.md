@@ -16,6 +16,13 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.10.1 · Road rendering, mirrors and touch controls
+
+- The game now reuses the shape of each road section while you drive through it, cutting repeated work on hills and bends.
+- The rear-view mirror refreshes immediately when switched back on. Uneven frame times no longer discard small amounts of time between updates.
+- Dark paint catches a little more light along the edges at night.
+- If the system cancels one touch, that control releases while your other fingers keep steering or accelerating.
+
 ## 0.10.0 · Four-car pacing and safer recovery
 
 - Four-car races use new opponent pacing for Low, Medium and High. Rivals choose their pace before the lights change. The game keeps the same speed and Nitrox limits for everyone.

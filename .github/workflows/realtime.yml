@@ -1,0 +1,44 @@
+name: Continuous rendered drive
+on:
+  workflow_dispatch:
+  push:
+    branches: ['endurance/0.10.1']
+permissions:
+  contents: read
+jobs:
+  drive:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup.ps1 test
+      - if: runner.os != 'Windows'
+        run: bash scripts/setup.sh test
+      - name: Drive for one wall-clock hour with live HUD and mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RACEITUP_QA_HOME="$RUNNER_TEMP/qa-home"
+          mkdir -p "$RACEITUP_QA_HOME"
+          prefix=(env)
+          case "$RUNNER_OS" in
+            Windows) engine=.tools/Godot_v4.4.1-stable_win64_console.exe ;;
+            macOS) engine=.tools/Godot.app/Contents/MacOS/Godot ;;
+            Linux) engine=.tools/Godot_v4.4.1-stable_linux.x86_64; prefix=(xvfb-run -a) ;;
+          esac
+          "${prefix[@]}" "$engine" --audio-driver Dummy --path game --script ../tests/realtime_drive.gd -- --width=960 --seconds=3600 2>&1 | tee drive.log
+          grep -Eq 'REALTIME END .* failures 0' drive.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR' drive.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drive-${{ matrix.os }}
+          path: drive.log

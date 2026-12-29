@@ -59,6 +59,9 @@ var stage
 var pickup_view
 var track = []
 var sections = []
+# A road section keeps the same shape until the 20 m window moves.
+# Cache its world transform once and only translate it for the moving camera.
+var section_shapes: Array[Transform3D] = []
 var track_index = -99999999
 const BLOCKS=28
 const BEHIND=9
@@ -129,6 +132,7 @@ func reset():
 	stage = group(self)
 	track.clear()
 	sections.clear()
+	section_shapes.clear()
 	track_index=-99999999
 	others.clear()
 	car = null
@@ -287,7 +291,12 @@ func load_sections(index):
 	track_index=index
 	for node in sections: node.visible=false
 	sections.clear()
+	section_shapes.clear()
+	var a=point((index-BEHIND)*20.-10.)
 	for slot in range(index-BEHIND,index+AHEAD+1):
+		var b=point(slot*20.+10.)
+		section_shapes.append(Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.),(a+b)*.5))
+		a=b
 		sections.append(track[section_id(slot,map)])
 
 func street_light(o,side):
@@ -364,7 +373,7 @@ func driving(d,run,viewport):
 
 func draw_race(r,view,dt):
 	if quality.sample(dt): set_quality()
-	var refresh=r.opts.mirror and quality.mirror_tick(dt)
+	var refresh=quality.mirror_tick(dt,r.opts.mirror)
 	mirror.render_target_update_mode=SubViewport.UPDATE_ALWAYS if refresh else SubViewport.UPDATE_DISABLED
 	# Interpolate between collision-checked poses. Never predict through a bumper.
 	var fraction=Engine.get_physics_interpolation_fraction() if dt>0 and not r.recovery and not r.start and not r.finished else 1.0
@@ -415,10 +424,7 @@ func draw_race(r,view,dt):
 			var node=sections[j]
 			node.visible=mid>=last-behind and mid<last+ahead
 			if not node.visible: continue
-			var a=point(mid-10)
-			var b=point(mid+10)
-			# The basis shares each join exactly, including on hills and through bends.
-			node.transform=Transform3D(Basis(Vector3.RIGHT,Vector3.UP,(a-b)/20.0),(a+b)*0.5-origin)
+			node.transform=section_shapes[j].translated(-origin)
 		if map==6: candy.animate(r.world/60.0)
 		else: routes.animate(r.world/60.,r.opts.reduced,quality.tier)
 		for i in others.size():
@@ -432,7 +438,7 @@ func draw_race(r,view,dt):
 			if not n.visible: continue
 			var lane_x=lerpf(t.get("old_x",t.x),t.x,fraction)
 			var slope=Handling.crossfall(last+offset,map)
-			n.position = road_at(last+offset)+Vector3(lane_x,.018+lane_x*slope,0)
+			n.position = point(last+offset)-origin+Vector3(lane_x,.018+lane_x*slope,0)
 			n.look_at(n.position+tangent(last+offset)*(1 if t.v>=0 else -1))
 			if t.has("twist"): n.rotate_object_local(Vector3.UP,-t.twist)
 			n.rotate_object_local(Vector3.BACK,slope*signf(t.v))
@@ -511,5 +517,6 @@ func draw_race(r,view,dt):
 		var factor=tan(deg_to_rad(cam.fov*0.5))/tan(deg_to_rad(34.0))
 		cockpit.scale=Vector3(factor,factor,1.0)
 		cockpit.drive(r,dt)
+	if not refresh: return
 	rear.position = eye+(-tangent_now*(car.length_z+.13) if r.tour else road_at(last-car.length_z-.13))+Vector3.UP*1.52
 	rear.look_at(rear.position-tangent_now*15-Vector3.UP*0.65)
