@@ -1,0 +1,216 @@
+name: Package 0.10.0 from verified source
+on:
+  push:
+    branches: ['package/0.10.0-*']
+permissions:
+  contents: read
+env:
+  DESKTOP: '0871b4a11454806795a4d022a8da37e600a44a9f'
+  BROWSER: 'a1cc318bc6dbdb4677cd8029e26de14cb5a775dd'
+jobs:
+  desktop:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+      - name: Export three native packages and verify pack parity
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DESKTOP"
+          grep -Fx 'config/version="0.10.0"' game/project.godot
+          command -v makensis || brew install makensis
+          command -v 7zz || brew install sevenzip
+          bash scripts/setup.sh build
+          bash scripts/package_desktop.sh
+          codesign --verify --deep --strict dist/0.10.0/RaceItUp/RaceItUp.app
+          app=dist/0.10.0/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp
+          for suite in traffic_recovery competition simulation endurance; do
+            "$app" --headless --script "$PWD/tests/$suite.gd" | tee "$suite.txt"
+            grep -Eq ', 0 failures "$suite.txt"
+          done
+          git archive --format=zip --prefix=RaceItUp/ -o dist/0.10.0/RaceItUp-Source.zip HEAD
+          cd dist/0.10.0
+          shasum -a 256 RaceItUp-* > unsigned.sha256
+          for name in RaceItUp-*; do echo "PACKAGE $name $(stat -f %z "$name") $(shasum -a 256 "$name" | cut -d ' ' -f1)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-0.10.0
+          path: |
+            dist/0.10.0/RaceItUp-*
+            dist/0.10.0/unsigned.sha256
+          compression-level: 0
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: ${{ env.BROWSER }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+          sparse-checkout: game/src
+          path: native
+      - name: Compare physics and export web game
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BROWSER"
+          for file in competition cpu_driver run handling vehicle_spec tour pickups; do cmp game/src/$file.gd native/game/src/$file.gd; done
+          bash scripts/setup_web.sh
+          python3 tests/web_packs.py
+          node tests/web_menus.cjs
+          node tests/web_menus.cjs dist/run computer_speed
+          for suite in traffic_recovery competition simulation endurance; do
+            .tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script "../tests/$suite.gd" | tee "$suite.txt"
+            grep -q '0 failures' "$suite.txt"
+          done
+          xvfb-run -a .tools/Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --path game --script ../tests/tour.gd | tee tour.txt
+          grep -q 'WORLD TEST 0 failures' tour.txt
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('dist/run')
+          manifest=json.loads((root/'build.json').read_text())
+          data=dict(repository='indipranisha/raceitup-browser',version='0.10.0',commit=os.environ['BROWSER'],packSha256=manifest['index.pck']['sha256'])
+          (root/'deployment.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache, retry and upgrade from 0.9.9
+        run: |
+          node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f3c753996311c69c0f4ad88bfbd2cbd125f110de'
+          path: legacy
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache and upgrade from 0.9.8
+        run: |
+          PREVIOUS=0.9.8 node tests/web_upgrade.cjs legacy/run dist/run
+          node tests/web_cache.cjs legacy/run dist/run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-0.10.0
+          path: dist/run/
+          include-hidden-files: true
+ "$suite.txt"
+          done
+          git archive --format=zip --prefix=RaceItUp/ -o dist/0.10.0/RaceItUp-Source.zip HEAD
+          cd dist/0.10.0
+          shasum -a 256 RaceItUp-* > unsigned.sha256
+          for name in RaceItUp-*; do echo "PACKAGE $name $(stat -f %z "$name") $(shasum -a 256 "$name" | cut -d ' ' -f1)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-0.10.0
+          path: |
+            dist/0.10.0/RaceItUp-*
+            dist/0.10.0/unsigned.sha256
+          compression-level: 0
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: ${{ env.BROWSER }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+          sparse-checkout: game/src
+          path: native
+      - name: Compare physics and export web game
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BROWSER"
+          for file in competition cpu_driver run handling vehicle_spec tour pickups; do cmp game/src/$file.gd native/game/src/$file.gd; done
+          bash scripts/setup_web.sh
+          python3 tests/web_packs.py
+          node tests/web_menus.cjs
+          node tests/web_menus.cjs dist/run computer_speed
+          for suite in traffic_recovery competition simulation endurance; do
+            .tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script "../tests/$suite.gd" | tee "$suite.txt"
+            grep -Eq ', 0 failures "$suite.txt"
+          done
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('dist/run')
+          manifest=json.loads((root/'build.json').read_text())
+          data=dict(repository='indipranisha/raceitup-browser',version='0.10.0',commit=os.environ['BROWSER'],packSha256=manifest['index.pck']['sha256'])
+          (root/'deployment.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache, retry and upgrade from 0.9.9
+        run: |
+          node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f3c753996311c69c0f4ad88bfbd2cbd125f110de'
+          path: legacy
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache and upgrade from 0.9.8
+        run: |
+          PREVIOUS=0.9.8 node tests/web_upgrade.cjs legacy/run dist/run
+          node tests/web_cache.cjs legacy/run dist/run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-0.10.0
+          path: dist/run/
+          include-hidden-files: true
+ "$suite.txt"
+          done
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('dist/run')
+          manifest=json.loads((root/'build.json').read_text())
+          data=dict(repository='indipranisha/raceitup-browser',version='0.10.0',commit=os.environ['BROWSER'],packSha256=manifest['index.pck']['sha256'])
+          (root/'deployment.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache, retry and upgrade from 0.9.9
+        run: |
+          node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f3c753996311c69c0f4ad88bfbd2cbd125f110de'
+          path: legacy
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache and upgrade from 0.9.8
+        run: |
+          PREVIOUS=0.9.8 node tests/web_upgrade.cjs legacy/run dist/run
+          node tests/web_cache.cjs legacy/run dist/run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-0.10.0
+          path: dist/run/
+          include-hidden-files: true
