@@ -418,7 +418,7 @@ func clear_controls():
 	blocked_touch.clear()
 
 func down(action,a,b=KEY_NONE):
-	return touch.has(action) or action in fingers.values() or keys.has(a) or keys.has(b)
+	return touch.has(action) or fingers.find_key(action)!=null or keys.has(a) or keys.has(b)
 
 func _input(e):
 	if page=="closing": return
@@ -435,9 +435,9 @@ func _input(e):
 			return
 	if page=="garage" and garage.interact(e): return
 	if page=="race" and (e is InputEventScreenTouch or e is InputEventScreenDrag):
-		var tracked=fingers.has(e.index)
+		var tracked=fingers.has(e.index) or blocked_touch.has(e.index)
 		fingers.erase(e.index)
-		if e is InputEventScreenTouch and not e.pressed:
+		if e is InputEventScreenTouch and (e.canceled or not e.pressed):
 			blocked_touch.erase(e.index)
 		elif not blocked_touch.has(e.index):
 			for action in pads:
