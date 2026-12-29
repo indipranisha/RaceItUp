@@ -1,0 +1,56 @@
+name: Verify the packaged game and Mac graphics availability
+on:
+  push:
+    branches: ['verify/0.10.1-mac-probe']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 659e10c65505d7cb891e0c0a36e68c351cce5fb9
+          persist-credentials: false
+      - name: Install the signed-manifest archive in an isolated home
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Resolution|Display Type|Metal|GPU|Virtual|Online:' || true
+          gh release download v0.10.1 -p RaceItUp-macOS.zip -p SHA256SUMS
+          grep 'RaceItUp-macOS.zip' SHA256SUMS | shasum -a 256 -c -
+          ditto -x -k RaceItUp-macOS.zip "$RUNNER_TEMP"
+          codesign --verify --strict --deep "$RUNNER_TEMP/RaceItUp/RaceItUp.app"
+      - name: Verify packaged game logic, night states and audio shutdown
+        run: |
+          set -euo pipefail
+          export RACEITUP_TEST_DATA="$RUNNER_TEMP/RaceItUp/Data"
+          exe="$RUNNER_TEMP/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp"
+          "$exe" --headless --script "$PWD/tests/install_probe.gd" -- --first
+          for suite in vehicle_matrix long_drive audio_shutdown; do
+            "$exe" --headless --disable-render-loop --script "$PWD/tests/$suite.gd" -- --sparse 2>&1 | tee "$suite.log"
+            if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^FAIL' "$suite.log"; then exit 1; fi
+          done
+          grep 'NIGHT MATRIX 135 combinations, 0 failures' vehicle_matrix.log
+          grep 'Long drive .* failures 0' long_drive.log
+          grep 'Audio shutdown passed' audio_shutdown.log
+      - name: Probe the native OpenGL window and record the first 60 seconds
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,subprocess
+          exe=pathlib.Path(os.environ["RUNNER_TEMP"])/'RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp'
+          p=subprocess.Popen([str(exe),'--verbose','--audio-driver','Dummy','--script',str(pathlib.Path('tests/benchmark.gd').resolve()),'--','--720p','--seconds=15','--preset=1'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+          try:
+              log=p.communicate(timeout=60)[0]
+          except subprocess.TimeoutExpired:
+              subprocess.run(['sample',str(p.pid),'1','10','-file','sample.txt'],timeout=20,check=False)
+              if pathlib.Path('sample.txt').exists():
+                  print('\n'.join(pathlib.Path('sample.txt').read_text(errors='replace').split('Call graph:')[-1].splitlines()[:28]))
+              p.kill()
+              log=p.communicate()[0]
+          print(log.decode(errors='replace')[-2200:])
+          print('Native graphics probe return code',p.returncode)
+          PY
