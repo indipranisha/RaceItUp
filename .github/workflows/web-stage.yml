@@ -1,0 +1,61 @@
+name: Stage validated browser release
+on:
+  push:
+    branches: ['site/0.10.3-*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: '52798600083'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Validate and stage the exact browser build for review
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs --jq '.jobs[] | select(.name=="browser") | .conclusion')" = success
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = "d6a7cebdea66e3d6ab3cb0fbbd6c91ef2dd9bbb3"
+          test "$(gh run view 52796814268 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 52796456509 --json conclusion --jq .conclusion)" = success
+          test "$(jq -r .version run/deployment.json)" = 0.10.2
+          gh run download "$BUILD" -n browser-0.10.3 -D "$RUNNER_TEMP/candidate"
+          gh run download "$BUILD" -n web-archive-0.10.3 -D "$RUNNER_TEMP/archive"
+          (cd "$RUNNER_TEMP/archive" && sha256sum -c SHA256SUMS && unzip -q RaceItUp-Browser-0.10.3.zip -d check)
+          diff -qr "$RUNNER_TEMP/archive/check" "$RUNNER_TEMP/candidate"
+          gh run download 52795816579 -n browser-0.10.3 -D "$RUNNER_TEMP/tested"
+          diff -qr --exclude=deployment.json "$RUNNER_TEMP/tested" "$RUNNER_TEMP/candidate"
+          cd "$RUNNER_TEMP/candidate"
+          python3 - <<'PY'
+          import pathlib, json, hashlib, gzip
+          root=pathlib.Path('.')
+          deployment=json.loads((root/'deployment.json').read_text())
+          assert deployment['version']=='0.10.3' and deployment['commit']=='f126dd69a2d5eca4aec708446965eb31cc5fcb42'
+          manifest=json.loads((root/'build.json').read_text())
+          assert deployment['packSha256']==manifest['index.pck']['sha256']
+          for name,info in manifest.items():
+              data=(root/name).read_bytes()
+              assert len(data)==info['bytes'] and hashlib.sha256(data).hexdigest()==info['sha256']
+              if (root/(name+'.gz')).exists(): assert gzip.decompress((root/(name+'.gz')).read_bytes())==data
+          print('Validated',len(manifest),'web assets',deployment)
+          PY
+          cd "$GITHUB_WORKSPACE"
+          git switch -c deploy/browser-0.10.3
+          cp -R "$RUNNER_TEMP/candidate/." run/
+          mkdir -p downloads
+          test ! -e downloads/RaceItUp-Browser-0.10.3.zip
+          cp "$RUNNER_TEMP/archive/RaceItUp-Browser-0.10.3.zip" downloads/
+          cp "$RUNNER_TEMP/archive/SHA256SUMS" downloads/RaceItUp-Browser-0.10.3.sha256
+          test "$(cut -d ' ' -f1 downloads/RaceItUp-Browser-0.10.3.sha256)" = "48b6e37d8bf68dcdee3d9bfbc8afac317b8d1b5f9a2b45afeafdd9a4c2829d6c"
+          git add -- run downloads/RaceItUp-Browser-0.10.3.zip downloads/RaceItUp-Browser-0.10.3.sha256
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Deploy tested RaceItUp Browser 0.10.3"
+          git push origin HEAD:refs/heads/deploy/browser-0.10.3
+          git rev-parse HEAD
