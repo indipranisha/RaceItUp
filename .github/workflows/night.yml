@@ -1,0 +1,51 @@
+name: Render 135 night views and benchmark 0.10.3
+on:
+  push:
+    branches: ['verify/0.10.3-night']
+permissions:
+  contents: read
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['0', '1', '2', 'timing']
+    runs-on: ubuntu-latest
+    timeout-minutes: 43
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 573b6d3bae5da056087549adbf49a5a067193638
+          persist-credentials: false
+      - name: Set up pinned Godot editor
+        run: bash scripts/setup.sh test > setup.log 2>&1 || { tail -40 setup.log; exit 1; }
+      - name: Nighttime vehicle checks for all cars and five cameras
+        if: matrix.suite != 'timing'
+        env:
+          TYRE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          # Split only the outer tyre loop across runners. Keep all four rendered frames per case.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          s=Path("tests/vehicle_matrix.gd").read_text()
+          n=int(os.environ["TYRE"])
+          assert n in range(3)
+          s=s.replace("for tyre in 3:",f"for tyre in [{n}]:").replace("count!=Car.TYPES.size()*15","count!=Car.TYPES.size()*5")
+          s=s.replace("check_visibility(world,r)","check_visibility(world,r)\n\t\t\tprint('Tyre ',tyre,' car ',body,' cases ',count)",1)
+          Path("tests/night_shard.gd").write_text(s)
+          PY
+          xvfb-run -a .tools/Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --disable-render-loop --fixed-fps 60 --path game --script ../tests/night_shard.gd 2>&1 | tee night.log
+          grep -q 'NIGHT MATRIX 45 combinations, 0 failures' night.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR' night.log; then exit 1; fi
+      - name: Measure five cameras with no fixed frame rate
+        if: matrix.suite == 'timing'
+        run: |
+          set -euo pipefail
+          engine=.tools/Godot_v4.4.1-stable_linux.x86_64
+          for mode in '--720p --preset=1 --lights-off' '--720p --preset=1' '--preset=0'; do
+            xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --audio-driver Dummy --path game --script ../tests/benchmark.gd -- --seconds=15 --park --nitrox $mode 2>&1 | tee timing.log
+            test "$(grep -c ' fps ' timing.log)" = 5
+            if grep -Eq 'SCRIPT ERROR|SHADER ERROR' timing.log; then exit 1; fi
+          done
