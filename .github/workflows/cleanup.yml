@@ -1,0 +1,36 @@
+name: Check World Tour resource cleanup and driving audio
+on:
+  push:
+    branches: ['verify/0.10.3-tour*']
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: qa
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 350969e478c50b6d068ead6e642e0fbc37720aa9
+          path: browser
+          persist-credentials: false
+      - name: Exercise the normal mixer shutdown path after World Tour
+        working-directory: browser
+        run: |
+          set -euo pipefail
+          bash scripts/setup_web.sh >setup.log 2>&1 || { tail -30 setup.log; exit 1; }
+          cp ../qa/clean_tour.gd tests/clean_tour.gd
+          g=.tools/Godot_v4.4.1-stable_linux.x86_64
+          for test in contact_audio audio_shutdown engine_audio; do
+            "$g" --headless --verbose --path game --script "../tests/$test.gd" >"$test.log" 2>&1 || { tail -45 "$test.log"; exit 1; }
+            grep -E 'failures|Audio shutdown passed' "$test.log"
+            if grep -Eq '^ERROR:|leaked at exit|SCRIPT ERROR' "$test.log"; then tail -35 "$test.log"; exit 1; fi
+          done
+          xvfb-run -a "$g" --verbose --audio-driver Dummy --path game --script ../tests/clean_tour.gd >tour.log 2>&1 || { tail -50 tour.log; exit 1; }
+          grep 'WORLD TEST 0 failures' tour.log
+          if grep -Eq '^ERROR:|leaked at exit|SCRIPT ERROR|SHADER ERROR' tour.log; then tail -55 tour.log; exit 1; fi
