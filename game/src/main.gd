@@ -20,6 +20,7 @@ var introduction=true
 var arrival
 var showroom_model=-1
 var rotating=-1
+var backgrounded=false
 var world = World.new()
 var ui = UI.new()
 var sound = Sound.new()
@@ -436,8 +437,10 @@ func _input(e):
 	if page=="garage" and garage.interact(e): return
 	if page=="race" and (e is InputEventScreenTouch or e is InputEventScreenDrag):
 		var tracked=fingers.has(e.index) or blocked_touch.has(e.index)
-		fingers.erase(e.index)
+		if e is InputEventScreenDrag and not tracked: return
+		if fingers.has(e.index): fingers[e.index]=""
 		if e is InputEventScreenTouch and (e.canceled or not e.pressed):
+			fingers.erase(e.index)
 			blocked_touch.erase(e.index)
 		elif not blocked_touch.has(e.index):
 			for action in pads:
@@ -500,8 +503,12 @@ func _input(e):
 		KEY_ENTER: skip_repair()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: rotating=-1
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not smoke:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:
+		backgrounded=false
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED] and not smoke and not backgrounded:
+		backgrounded=true
+		rotating=-1
+		if page=="grid_intro": end_intro()
 		if page=="race": pause()
 		elif page=="shuffle": home()
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and profile and page!="closing":

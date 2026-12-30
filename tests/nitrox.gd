@@ -85,6 +85,17 @@ func exercise():
 	r.recovery=0
 	key(KEY_W,true,KEY_LOCATION_UNSPECIFIED,KEY_W,true,true)
 	check(not r.boost,"key repeat cannot restart boost after a crash")
+	game.smoke=false
+	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	game._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(game.page=="pause" and game.keys.is_empty(),"background clears controls")
+	game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	game.resume()
+	var drag=InputEventScreenDrag.new()
+	drag.index=0
+	drag.position=game.pads.forward.get_global_rect().get_center()
+	game._input(drag)
+	check(not game.down("forward",KEY_W),"old drag cannot resume acceleration")
 	game.page="closing"
 	game.sound.shutdown()
 	await game.sound.drain()

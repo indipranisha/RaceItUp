@@ -68,6 +68,8 @@ class ReleaseSite(unittest.TestCase):
         page = self.build(["docs/new-car.png"])
         self.assertIn("What’s new in v1.2.3", page)
         self.assertIn("New cars", page)
+        self.assertNotIn("pulse.php", page)
+        self.assertNotRegex(page, r"""<script[^>]*src=["'](?:https?:)?//""")
         self.assertIn("blue arrow", page)
         self.assertIn("car health", page)
         self.assertIn("&lt;script&gt; &amp;", page)
