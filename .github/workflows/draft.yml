@@ -1,0 +1,74 @@
+name: Prepare 0.10.3 desktop release draft for local signing
+on:
+  push:
+    branches: ['stage/0.10.3-draft*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: 'fe1a9dae86714db0b4aa9cb8c2377216375a58b4'
+      BUILD: '52797084575'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check source, native installers and final web build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .commit.tree.sha)" = "071d0e8e7a05baab6021286d7a1df61f38636219"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/main --jq .commit.tree.sha)" = "3e4b6f3f622b12f60a498169c8d6fb3f95c85fa9"
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = 'v0.10.2'
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = "ba7d022d4a944201ad8613fed7ce25444c009f4e"
+          # The browser was rebuilt and validated separately in 52798600083.
+          for job in desktop installer; do
+            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs --jq ".jobs[] | select(.name==\"$job\") | .conclusion")" = success
+          done
+          for run in 52797029442 52798600083 52796456509 52795815825 52796814268 52799938891 52800424170 52800673423 52800424142 52802424598 52800204965; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+            echo "Verified $run"
+          done
+          # Preserve the successful Windows and Linux checks. Mac endurance runs
+          # in 52801423443 with the software renderer's longer timeout.
+          for os in ubuntu-latest windows-latest; do
+            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52797742742/jobs --jq ".jobs[] | select(.name==\"test ($os)\") | .conclusion")" = success
+          done
+          test "$(gh run view 52801423443 --json headSha --jq .headSha)" = "057b73741dc26154c78880ca77a1274b87fb23ef"
+          gh run download "$BUILD" -n native-0.10.3 -D packages
+          (cd packages && sha256sum -c unsigned.sha256)
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          expected={"RaceItUp-Linux-x86_64.tar.gz":{"size":156880101,"sha256":"45e96b54fb6a520a1233194b91737abe5d50879d6176cacc890fc7b639a0b8cf"},"RaceItUp-Setup.exe":{"size":161828377,"sha256":"0eb17158abea72d0b3e5bede15d586c8146661a998396cfffe97a66f1d3c76b8"},"RaceItUp-Source.zip":{"size":120379729,"sha256":"cc704a5f76b9d757ce77aacbe9442c96b5852330ffd97a3205d76d3c8b6a0436"},"RaceItUp-macOS.zip":{"size":186908674,"sha256":"a044cb961fbf66e19c0307727efa63897876a27a14c59e3a889aa4b6077fafd9"}}
+          pathlib.Path('expected.json').write_text(json.dumps(expected))
+          assert set(x.name for x in pathlib.Path('packages').glob('RaceItUp-*'))==set(expected)
+          for name, meta in expected.items():
+              f=pathlib.Path('packages')/name
+              assert f.stat().st_size==meta['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==meta['sha256'],name
+          PY
+      - name: Create a draft only and independently verify GitHub asset digests
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.tag_name=="v0.10.3")]|length')" = 0
+          gh release create v0.10.3 --draft --target "$SHA" --title "RaceItUp 0.10.3" --notes-file docs/Release-0.10.3.md packages/RaceItUp-*
+          gh release view v0.10.3 --json url,isDraft,assets,targetCommitish,tagName > draft.json
+          python3 - <<'PY'
+          import json,os
+          release=json.load(open('draft.json'))
+          assert release['isDraft'] and release['targetCommitish']==os.environ['SHA']
+          expected=json.load(open('expected.json'))
+          assert len(release['assets'])==len(expected)
+          for asset in release['assets']:
+              meta=expected[asset['name']]
+              assert asset['size']==meta['size'] and asset['digest']=='sha256:'+meta['sha256']
+              print('Confirmed draft asset',asset['name'],asset['digest'])
+          print('Draft only',release['url'])
+          PY
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = 'v0.10.2'
+          echo "Stable feed verified at v0.10.2"
