@@ -16,6 +16,15 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.10.3 · Smoother drives and interruption recovery
+
+- Driving across a road section now updates only the incoming piece of road. Auto graphics starts on Low when it detects the Apple software renderer.
+- An interruption during the starting lineup pauses the race before the countdown. After resuming, press a control again to steer or accelerate.
+- All nine recorded engines respond more smoothly to the accelerator. Passing cars fade into the distance and the Nitrox rush is quieter.
+- The download page no longer loads the external metrics script. Desktop update checks request the signed release description from GitHub. Profiles and pictures stay on your computer.
+
+[Release notes](docs/Release-0.10.3.md)
+
 ## 0.10.2 · Recorded engines and automatic shifts
 
 - All nine cars have distinct recorded engines. The GT uses an AC Cobra 427 and the Formula car uses a Red Bull Renault V8. The Scala uses a Renault 19 recording and the Creta II uses a diesel donor.
