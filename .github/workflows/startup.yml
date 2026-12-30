@@ -1,0 +1,42 @@
+name: Trace release startup assets
+on:
+  push:
+    branches: ['verify/0.10.3-startup*']
+permissions:
+  contents: read
+  pages: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /startup.cjs
+      - name: Check published Pages commit and downloaded favicon, then wait for caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '[.commit,.status]'
+          echo 'Current public browser GitHub release'
+          gh api repos/indipranisha/raceitup-browser/releases/latest --jq '.tag_name'
+          echo 'Current public desktop GitHub release'
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '.tag_name'
+          site=https://raceitup.prateekdubey.in
+          curl --retry 3 -fsSL "$site/assets/favicon.ico" -o original.ico
+          curl --retry 3 -fsSL "$site/favicon.ico?check=0.10.3" -o fresh.ico
+          cmp fresh.ico original.ico
+          for attempt in {1..42}; do
+            if curl -fSsL "$site/favicon.ico" -D headers -o icon.ico && cmp original.ico icon.ico; then break; fi
+            grep -Ei '^(age|date|cache-control|x-cache|server|HTTP/)' headers
+            sleep 15
+          done
+          cmp original.ico icon.ico
+          echo 'Verified default icon'
+      - name: Trace startup requests through the cache worker
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          node startup.cjs
