@@ -1,0 +1,51 @@
+name: Stage validated browser release
+on:
+  push:
+    branches: ['site/0.10.2-*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: '52720709634'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Validate and stage the exact browser build for review
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs --jq '.jobs[] | select(.name=="browser") | .conclusion')" = success
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = "81ffcc4ed8536ff9a56ef37bc7033054cd9aee0d"
+          test "$(gh run view 52722772937 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 52721465681 --json conclusion --jq .conclusion)" = success
+          test "$(jq -r .version run/deployment.json)" = 0.10.1
+          gh run download "$BUILD" -n browser-0.10.2 -D "$RUNNER_TEMP/candidate"
+          cd "$RUNNER_TEMP/candidate"
+          python3 - <<'PY'
+          import pathlib, json, hashlib, gzip
+          root=pathlib.Path('.')
+          deployment=json.loads((root/'deployment.json').read_text())
+          assert deployment['version']=='0.10.2' and deployment['commit']=='465d145cb8bfeb2c92d42e3254cc8e310b3a4e37'
+          manifest=json.loads((root/'build.json').read_text())
+          assert deployment['packSha256']==manifest['index.pck']['sha256']
+          for name,info in manifest.items():
+              data=(root/name).read_bytes()
+              assert len(data)==info['bytes'] and hashlib.sha256(data).hexdigest()==info['sha256']
+              if (root/(name+'.gz')).exists(): assert gzip.decompress((root/(name+'.gz')).read_bytes())==data
+          print('Validated',len(manifest),'web assets',deployment)
+          PY
+          cd "$GITHUB_WORKSPACE"
+          git switch -c deploy/browser-0.10.2
+          cp -R "$RUNNER_TEMP/candidate/." run/
+          git add -- run
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Deploy tested RaceItUp Browser 0.10.2"
+          git push origin HEAD:refs/heads/deploy/browser-0.10.2
+          git rev-parse HEAD
