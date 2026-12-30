@@ -1,0 +1,46 @@
+name: Verify packaged 0.10.3 on both Mac architectures
+on:
+  push:
+    branches: ['verify/0.10.3-installed*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the Mac upgrade, saved profile, FMOD and mixer shutdown
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: 0.10.2
+          CANDIDATE: 0.10.3
+        run: |
+          set -euo pipefail
+          for attempt in {1..110}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52797084575/jobs --jq '.jobs[]|select(.name=="installer")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ] || [ "$state" = skipped ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          test "$(gh run view 52797084575 --json headSha --jq .headSha)" = "ba7d022d4a944201ad8613fed7ce25444c009f4e"
+          gh run download 52797084575 -n native-0.10.3 -D packages
+          python3 tests/installed.py
+      - name: Render 120 frames across 216000 ticks on the Apple software renderer
+        run: |
+          set -euo pipefail
+          export RACEITUP_TEST_DATA="$RUNNER_TEMP/RaceItUp/Data"
+          exe="$RUNNER_TEMP/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp"
+          echo "Installed on $(uname -m)"
+          "$exe" --audio-driver Dummy --disable-render-loop --fixed-fps 60 --log-file "$RUNNER_TEMP/long-drive.log" --script "$PWD/tests/long_drive.gd" -- --sparse 2>&1 | tee drive.log
+          grep 'Long drive 216000 ticks, 120 frames, .* failures 0' drive.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^ERROR:|leaked at exit|^FAIL' drive.log; then exit 1; fi
