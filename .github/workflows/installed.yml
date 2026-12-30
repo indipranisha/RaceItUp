@@ -1,0 +1,42 @@
+name: Install 0.10.3 over 0.10.2 and exercise FMOD
+on:
+  push:
+    branches: ['verify/0.10.3-installed*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check packaged game on a fresh hosted machine
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: 0.10.2
+          CANDIDATE: 0.10.3
+        run: |
+          set -euo pipefail
+          for attempt in {1..80}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52795816579/jobs --jq '.jobs[]|select(.name=="installer")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ] || [ "$state" = skipped ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52795816579 -n native-0.10.3 -D packages
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python3 tests/installed.py
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            python3 tests/installed.py
+          else
+            python tests/installed.py
+          fi
