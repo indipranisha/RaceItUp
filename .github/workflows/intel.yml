@@ -1,0 +1,40 @@
+name: Mac packaged endurance with native FMOD
+on:
+  push:
+    branches: ['verify/0.10.2-mac-endurance']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f7639c0ff0f3d335576f5711280abea12bc43931
+          persist-credentials: false
+      - name: Install the signed-manifest archive in an isolated home
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Resolution|Display Type|Metal|GPU|Virtual|Online:' || true
+          gh release download v0.10.2 -p RaceItUp-macOS.zip -p RaceItUp-update.json -p SHA256SUMS
+          grep -E 'RaceItUp-(macOS.zip|update.json)' SHA256SUMS | shasum -a 256 -c -
+          ditto -x -k RaceItUp-macOS.zip "$RUNNER_TEMP"
+          codesign --verify --strict --deep "$RUNNER_TEMP/RaceItUp/RaceItUp.app"
+      - name: Test native FMOD and the original 216000-tick drive
+        run: |
+          set -euo pipefail
+          export RACEITUP_TEST_DATA="$RUNNER_TEMP/RaceItUp/Data"
+          exe="$RUNNER_TEMP/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp"
+          "$exe" --headless --script "$PWD/tests/install_probe.gd" -- --first
+          "$exe" --headless --script "$PWD/tests/update_checks.gd" -- "$PWD/RaceItUp-update.json" 2>&1 | tee check.log
+          grep 'UPDATES .* checks, 0 failures' check.log
+          "$exe" --audio-driver Dummy --disable-render-loop --script "$PWD/tests/engine_audio.gd" 2>&1 | tee engine.log
+          grep 'Engine audio FMOD layers=27 failures=0' engine.log
+          "$exe" --headless --script "$PWD/tests/audio_shutdown.gd" 2>&1 | tee audio.log
+          grep 'Audio shutdown passed' audio.log
+          "$exe" --audio-driver Dummy --disable-render-loop --fixed-fps 60 --log-file "$RUNNER_TEMP/long-drive.log" --script "$PWD/tests/long_drive.gd" -- --sparse 2>&1 | tee drive.log
+          grep 'Long drive 216000 ticks, 120 frames, .* failures 0' drive.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^FAIL' drive.log; then exit 1; fi
