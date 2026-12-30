@@ -2,7 +2,7 @@ name: Continuous rendered drive
 on:
   workflow_dispatch:
   push:
-    branches: ['endurance/0.10.1']
+    branches: ['endurance/0.10.2']
 permissions:
   contents: read
 jobs:
