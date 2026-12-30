@@ -1,0 +1,94 @@
+name: Check 0.10.2 driving and browser persistence
+on:
+  push:
+    branches: ['verify/0.10.2-audio*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load verified browser export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52720709634 --jq .head_sha)" = 81ffcc4ed8536ff9a56ef37bc7033054cd9aee0d
+          for i in {1..42}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52720709634/jobs --jq '.jobs[] | select(.name=="browser") | .conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52720709634 -n browser-0.10.2 -D site/run
+          test "$(jq -r .commit site/run/deployment.json)" = '465d145cb8bfeb2c92d42e3254cc8e310b3a4e37'
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+      - name: Play a rendered drive, change cameras and reopen the saved profile
+        run: |
+          mkdir -p shots
+          python3 -m http.server 8511 -b 127.0.0.1 -d site > server.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-rendering
+          path: shots/
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 465d145cb8bfeb2c92d42e3254cc8e310b3a4e37
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a8bbb0f0c48fc2bbb5419f328adf3b70476901c2
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 67bc6cc149a203619b0aff6b2fc4afc018b428bc
+          path: stable
+          repository: indipranisha/RaceItUp
+          sparse-checkout: run
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          set -euo pipefail
+          for i in {1..42}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52720709634/jobs --jq '.jobs[]|select(.name=="browser")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52720709634 --repo "$GITHUB_REPOSITORY" -n browser-0.10.2 -D dist/run
+          test "$(jq -r .commit dist/run/deployment.json)" = 465d145cb8bfeb2c92d42e3254cc8e310b3a4e37
+          python3 tests/web_packs.py
+          PREVIOUS=0.9.9 node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
+
+          PREVIOUS=0.10.0 node tests/web_upgrade.cjs stable/run dist/run
+          node tests/web_cache.cjs stable/run dist/run
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/web_menus.cjs')
+          s=p.read_text().replace("['web_menus', 'computer_speed']", "['web_menus', 'computer_speed', 'engine_audio']").replace("const expected = upgrade ?", "const expected = suite==='engine_audio' ? 'Engine audio Godot layers=27 failures=0' : upgrade ?")
+          Path('tests/audio_export.cjs').write_text(s)
+          p=Path('tests/engine_audio.gd')
+          p.write_text(p.read_text().replace('exercise.call_deferred()', 'if not ProjectSettings.load_resource_pack("/fleet.pck",false): quit(2)\\n\\texercise.call_deferred()'.replace('\\n\\t', chr(10)+chr(9))))
+          PY
+          node tests/audio_export.cjs dist/run engine_audio
