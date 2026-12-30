@@ -1,0 +1,20 @@
+name: Trace release startup assets
+on:
+  push:
+    branches: ['verify/0.10.3-startup*']
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /startup.cjs
+      - name: Trace startup requests through the cache worker
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          node startup.cjs
