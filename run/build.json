@@ -5,7 +5,7 @@
   },
   "fleet.pck": {
     "bytes": 9002848,
-    "sha256": "c3ee14947329a21b8dd71184cf958a4d751bfde7ebafe3428813616997ce3d36"
+    "sha256": "4c37c1bb4bdaa75578a51d1f131f1db391bf442567e47dd001793cc0c40dfe2a"
   },
   "index.apple-touch-icon.png": {
     "bytes": 22086,
@@ -21,7 +21,7 @@
   },
   "index.html": {
     "bytes": 13066,
-    "sha256": "c0e54abb40e2695501d2583ec32a1526500560f46c46fd884bcc6a94c10fcde7"
+    "sha256": "cc20c04f215a6d6767f4ea2773d8a6ac957b5dcd0f2b938d6cb1a6f1c4e08ca8"
   },
   "index.icon.png": {
     "bytes": 29815,
@@ -32,12 +32,12 @@
     "sha256": "df04bc3e74b45ed938c450b19aff88601a8bbad9b7030d53aac7bd84b692f0ba"
   },
   "index.pck": {
-    "bytes": 10274016,
-    "sha256": "b0bc2159089f6bfc16f446e02fa313befbb5c61f47d80eea69fc3a7b7d21f5a2"
+    "bytes": 10278496,
+    "sha256": "f3acf776d9128cbece017875d55db1f848945050264d6a21d5ace803a643b81f"
   },
   "index.png": {
-    "bytes": 88929,
-    "sha256": "e3aed2e7274627e7ffbf2d9142d21ff10f2884b46e23a04a146010d7a8b2a22b"
+    "bytes": 89189,
+    "sha256": "60216ee75eb65ec384134f5d86ceb37df3864f5bb01567c351d3e83215389d1a"
   },
   "index.wasm": {
     "bytes": 43699190,
