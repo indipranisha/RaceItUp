@@ -1,0 +1,40 @@
+name: Browser keyboard and recorded engine tests
+on:
+  push:
+    branches: ['verify/0.10.2-controls*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 465d145cb8bfeb2c92d42e3254cc8e310b3a4e37
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..85}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52720709634/jobs --jq '.jobs[]|select(.name=="browser")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52720709634 --repo "$GITHUB_REPOSITORY" -n browser-0.10.2 -D dist/run
+          test "$(jq -r .commit dist/run/deployment.json)" = 465d145cb8bfeb2c92d42e3254cc8e310b3a4e37
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/web_menus.cjs')
+          s=p.read_text().replace("['web_menus', 'computer_speed']", "['web_menus', 'computer_speed', 'nitrox']").replace("const expected = upgrade ?", "const expected = suite==='nitrox' ? 'Nitrox input: 0 failures' : upgrade ?").replace('if (speedTest || upgrade)',"if (speedTest || upgrade || suite==='nitrox')")
+          Path('tests/check_web.cjs').write_text(s)
+          p=Path('tests/nitrox.gd')
+          # Mirror the existing web_menus.gd waiting logic for an asynchronous web launch.
+          p.write_text(p.read_text().replace('\tgame.start()',"\tgame.start()\n\tif OS.has_feature(\"web\"):\n\t\tfor frame in 360:\n\t\t\tif game.page==\"race\": break\n\t\t\tawait process_frame\n\t\t\tRenderingServer.frame_post_draw.emit()\n\t\tcheck(game.page==\"race\",\"browser drive is ready\")"))
+          PY
+          node tests/check_web.cjs dist/run nitrox
