@@ -1,0 +1,22 @@
+name: Generate and verify RaceItUp 0.10.3 splash
+on:
+  push:
+    branches: ['verify/0.10.3-splash']
+permissions:
+  contents: read
+jobs:
+  splash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render versioned logo with the project editor
+        run: |
+          set -euo pipefail
+          grep -Fx 'config/version="0.10.3"' game/project.godot
+          bash scripts/setup.sh test >setup.log 2>&1 || { tail -40 setup.log; exit 1; }
+          .tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script ../scripts/boot_logo.gd
+          echo "SPLASH $(git hash-object game/assets/boot.png)"
+          base64 -w 512 game/assets/boot.png | sed 's/^/SPLASH64 /'
