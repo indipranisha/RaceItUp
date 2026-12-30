@@ -1,0 +1,64 @@
+name: Installed 0.10.2 engine playback
+on:
+  push:
+    branches: ['verify/0.10.2-mix*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mix:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f7639c0ff0f3d335576f5711280abea12bc43931
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-0.10.2
+          run-id: 52720709634
+          github-token: ${{ github.token }}
+          path: packages
+      - name: Verify and install export in disposable VM
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd packages && sha256sum -c unsigned.sha256)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -c 'import subprocess;subprocess.run(["packages/RaceItUp-Setup.exe","/S"],check=True,timeout=120)'
+          else
+            tar xzf packages/RaceItUp-Linux-x86_64.tar.gz -C "$RUNNER_TEMP"
+          fi
+      - name: Compare native resources and exercise FMOD on all cars
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            exe="$(cygpath -u "$LOCALAPPDATA")/Programs/RaceItUp/RaceItUp.exe"
+            runner=()
+          else
+            exe="$RUNNER_TEMP/RaceItUp/RaceItUp.x86_64"
+            runner=(xvfb-run -a)
+          fi
+          python - "$exe" <<'PY'
+          from pathlib import Path
+          import sys,wave,subprocess
+          exe=Path(sys.argv[1])
+          data=exe.read_bytes()
+          clips=list(Path('game/assets/engines').glob('*.wav'))
+          assert len(clips)==27
+          for clip in clips:
+              with wave.open(str(clip)) as f:
+                  assert f.getnframes()==48000
+                  assert f.readframes(48000) in data,clip
+          print('Matched all 27 recorded WAVs in', exe.name)
+          PY
+          "${runner[@]}" "$exe" --audio-driver Dummy --disable-render-loop --log-file "$PWD/mixer.log" --script "$PWD/tests/engine_audio.gd"
+          cat mixer.log
+          grep -F 'Engine audio FMOD layers=27 failures=0' mixer.log
+          if grep -Eq 'SCRIPT ERROR|^FAIL' mixer.log; then exit 1; fi
