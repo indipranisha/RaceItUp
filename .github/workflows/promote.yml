@@ -1,0 +1,53 @@
+name: Verify and promote 0.10.2
+on:
+  push:
+    branches: ['promote/0.10.2-*']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify exact packages and mark as latest
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.10.2 --jq .sha)" = 'f7639c0ff0f3d335576f5711280abea12bc43931'
+          for run in 52720709634 52720792944 52723256462 52722626948 52721256035 52721465681 52722772937 52722546303 52722980952 52723891544 52723316205 52723556395 52723559776 52724642926 52725978094; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          test "$(gh release view v0.10.2 --json assets --jq '.assets|length')" = 6
+          test "$(gh release view v0.10.2 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v0.10.0
+          mkdir verify
+          cd verify
+          for name in SHA256SUMS RaceItUp-Setup.exe RaceItUp-macOS.zip RaceItUp-Linux-x86_64.tar.gz RaceItUp-Source.zip RaceItUp-update.json; do
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.10.2/$name" -o "$name"
+          done
+          cmp SHA256SUMS ../release/SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test "$(curl -fsSL --retry 3 "https://raceitup.prateekdubey.in/run/deployment.json?release=0.10.2" | jq -r '.commit')" = '465d145cb8bfeb2c92d42e3254cc8e310b3a4e37'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq .tag_name)" = 'v0.10.2'
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/v0.10.2 --jq .sha)" = '465d145cb8bfeb2c92d42e3254cc8e310b3a4e37'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq '.assets[]|select(.name=="RaceItUp-Browser-0.10.2.zip")|.digest')" = 'sha256:4e41cf62bdc96a0561b7c9bdc4b55b1e62d6ba62ef03145c9185cef06b5657b3'
+          jq -r .signature RaceItUp-update.json | base64 -d > signature
+          jq -jr .body RaceItUp-update.json | openssl dgst -sha256 -verify ../game/assets/update-key.txt -signature signature
+          gh release edit v0.10.2 --prerelease=false --latest
+          for attempt in {1..12}; do
+            latest=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
+            if [ "$latest" = v0.10.2 ]; then break; fi
+            sleep 5
+          done
+          test "$latest" = v0.10.2
+          echo "Latest verified $latest"
+          gh workflow run website.yml --ref main
+          gh workflow run desktop.yml --ref v0.10.2 -f previous_version=0.10.0
+          curl -fsSL --retry 5 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RaceItUp-update.json" -o public-feed.json
+          cmp public-feed.json RaceItUp-update.json
+          echo 'The public feed matches the verified release manifest'
