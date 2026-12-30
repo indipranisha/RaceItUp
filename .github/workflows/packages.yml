@@ -1,0 +1,194 @@
+name: Build RaceItUp 0.10.3 desktop and web
+on:
+  push:
+    branches: ['package/0.10.3-*']
+permissions:
+  contents: read
+env:
+  DESKTOP: 'fe1a9dae86714db0b4aa9cb8c2377216375a58b4'
+  BROWSER: 'f126dd69a2d5eca4aec708446965eb31cc5fcb42'
+jobs:
+  desktop:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+      - name: Export three native packages and verify pack parity
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DESKTOP"
+          grep -Fx 'config/version="0.10.3"' game/project.godot
+          python3 .github/website/test_build.py
+          bash scripts/setup.sh build
+          # NSIS runs on Ubuntu using the exact Windows export from this Mac.
+          sed -e '/^makensis /d' -e '/^cp .*RaceItUp-Setup.exe/d' -e '/^if command -v 7zz/,/^fi$/d' scripts/package_desktop.sh > scripts/export_platforms.sh
+          bash scripts/export_platforms.sh
+          cp -R .tools/stage.*/dist/windows dist/0.10.3/windows
+          codesign --verify --deep --strict dist/0.10.3/RaceItUp/RaceItUp.app
+          app=dist/0.10.3/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp
+          for suite in engine_audio contact_audio audio_shutdown; do
+            "$app" --headless --script "$PWD/tests/$suite.gd" 2>&1 | tee "$suite.txt"
+            if grep -Eq 'SCRIPT ERROR|^FAIL' "$suite.txt"; then exit 1; fi
+          done
+          grep 'Engine audio Godot layers=27 failures=0' engine_audio.txt
+          "$app" --audio-driver Dummy --disable-render-loop --script "$PWD/tests/engine_audio.gd" 2>&1 | tee fmod.txt
+          grep 'Engine audio FMOD layers=27 failures=0' fmod.txt
+          for suite in endurance traffic_recovery competition simulation; do
+            "$app" --headless --script "$PWD/tests/$suite.gd" 2>&1 | tee "$suite.txt"
+            if grep -Eq 'SCRIPT ERROR|^ERROR:|leaked at exit' "$suite.txt"; then exit 1; fi
+            grep -Fq ', 0 failures' "$suite.txt"
+          done
+          git archive --format=zip --prefix=RaceItUp/ -o dist/0.10.3/RaceItUp-Source.zip HEAD
+          cd dist/0.10.3
+          shasum -a 256 RaceItUp-* windows/* > export.sha256
+          for name in RaceItUp-*; do echo "PACKAGE $name $(stat -f %z "$name") $(shasum -a 256 "$name" | cut -d ' ' -f1)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: export-0.10.3
+          path: |
+            dist/0.10.3/RaceItUp-*
+            dist/0.10.3/export.sha256
+            dist/0.10.3/windows/*
+          compression-level: 0
+  installer:
+    runs-on: ubuntu-latest
+    needs: desktop
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DESKTOP }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: export-0.10.3
+          path: dist
+      - name: Build and verify Windows installer with NSIS
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c export.sha256)
+          if ! command -v makensis; then sudo apt-get update -q && sudo apt-get install -y nsis; fi
+          makensis scripts/windows.nsi
+          cd dist
+          7z t RaceItUp-Setup.exe
+          7z x -r -so RaceItUp-Setup.exe RaceItUp.new | cmp - windows/RaceItUp.exe
+          sha256sum RaceItUp-* > unsigned.sha256
+          for name in RaceItUp-*; do echo "PACKAGE $name $(stat -c %s "$name") $(sha256sum "$name" | cut -d ' ' -f1)"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-0.10.3
+          path: |
+            dist/RaceItUp-*
+            dist/unsigned.sha256
+          compression-level: 0
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: ${{ env.BROWSER }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: game/src
+          path: native
+      - name: Compare physics and export web game
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BROWSER"
+          for file in competition cpu_driver run handling vehicle_spec tour pickups; do cmp game/src/$file.gd native/game/src/$file.gd; done
+          bash scripts/setup_web.sh
+          python3 tests/web_packs.py
+          node tests/web_menus.cjs
+          node tests/web_menus.cjs dist/run computer_speed
+          node tests/web_menus.cjs dist/run nitrox
+          node tests/web_menus.cjs dist/run touch_controls
+          node tests/web_loader.cjs
+          python3 - <<'PY'
+          import pathlib,sys,wave
+          sys.path.insert(0,'scripts')
+          from web_packs import read_pack
+          root=pathlib.Path('dist/run')
+          items={}
+          for pack in root.glob('*.pck'):
+              items.update(read_pack(pack.read_bytes()))
+          engine=list(pathlib.Path('game/assets/engines').glob('*.wav'))
+          assert len(engine)==27
+          for path in engine:
+              target, = [data for key,data in items.items() if '/'+path.name+'-' in key and key.endswith('.sample')]
+              with wave.open(str(path)) as src:
+                  assert src.readframes(48000) in target,path
+          print("Confirmed all 27 recorded WAVs in the browser export")
+          PY
+          engine=.tools/Godot_v4.4.1-stable_linux.x86_64
+          "$engine" --headless --path game --script ../tests/engine_audio.gd | tee engines.log
+          grep 'Engine audio Godot layers=27 failures=0' engines.log
+          "$engine" --headless --path game --script ../tests/contact_audio.gd | tee contact.log
+          grep 'Contact audio Godot failures 0' contact.log
+          for suite in endurance traffic_recovery competition simulation; do
+            .tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script "../tests/$suite.gd" 2>&1 | tee "$suite.txt"
+            if grep -Eq 'SCRIPT ERROR|^ERROR:|leaked at exit' "$suite.txt"; then exit 1; fi
+            grep -Fq ', 0 failures' "$suite.txt"
+          done
+          cp native/clean_tour.gd tests/clean_tour.gd
+          xvfb-run -a .tools/Godot_v4.4.1-stable_linux.x86_64 --audio-driver Dummy --path game --script ../tests/clean_tour.gd 2>&1 | tee tour.txt
+          if grep -Eq 'leaked at exit|^ERROR:|SCRIPT ERROR' tour.txt; then exit 1; fi
+          grep -q 'WORLD TEST 0 failures' tour.txt
+          python3 - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('dist/run')
+          manifest=json.loads((root/'build.json').read_text())
+          data=dict(repository='indipranisha/raceitup-browser',version='0.10.3',commit=os.environ['BROWSER'],packSha256=manifest['index.pck']['sha256'])
+          (root/'deployment.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: previous
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache, retry and upgrade from 0.10.2
+        run: |
+          PREVIOUS=0.10.2 node tests/web_upgrade.cjs previous/run dist/run
+          node tests/web_cache.cjs previous/run dist/run
+      - uses: actions/checkout@v4
+        with:
+          ref: 'f3c753996311c69c0f4ad88bfbd2cbd125f110de'
+          path: legacy
+          sparse-checkout: run
+          persist-credentials: false
+      - name: Verify cache and upgrade from 0.9.8
+        run: |
+          PREVIOUS=0.9.8 node tests/web_upgrade.cjs legacy/run dist/run
+          node tests/web_cache.cjs legacy/run dist/run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-0.10.3
+          path: dist/run/
+          include-hidden-files: true
+      - name: Package the exact playable snapshot
+        run: |
+          cd dist/run
+          zip -qr ../RaceItUp-Browser-0.10.3.zip .
+          cd ..
+          sha256sum RaceItUp-Browser-0.10.3.zip > SHA256SUMS
+          cat SHA256SUMS
+          cat run/deployment.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-archive-0.10.3
+          path: |
+            dist/RaceItUp-Browser-0.10.3.zip
+            dist/SHA256SUMS
+          compression-level: 0
