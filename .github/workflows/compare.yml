@@ -1,0 +1,49 @@
+name: Compare 0.10.2 and 0.10.3 road window updates
+on:
+  push:
+    branches: ['verify/0.10.3-compare']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        build: [desktop, browser]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: qa
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.build == 'browser' && 'indipranisha/raceitup-browser' || 'indipranisha/RaceItUp' }}
+          ref: ${{ matrix.build == 'browser' && '350969e478c50b6d068ead6e642e0fbc37720aa9' || '573b6d3bae5da056087549adbf49a5a067193638' }}
+          persist-credentials: false
+          path: game_build
+          fetch-depth: 2
+      - working-directory: game_build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.build }}" = browser ]]; then
+            bash scripts/setup_web.sh >setup.log 2>&1 || { tail -30 setup.log; exit 1; }
+          else
+            bash scripts/setup.sh test >setup.log 2>&1 || { tail -30 setup.log; exit 1; }
+          fi
+          cp ../qa/window.gd tests/window.gd
+          for version in HEAD HEAD^ HEAD HEAD^; do
+            git show "$version:game/src/world.gd" > game/src/world.gd
+            echo "Road source $(git rev-parse "$version")"
+            .tools/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script ../tests/window.gd 2>&1 | tee result
+            grep -E '^WINDOW [0-9]+' result
+            if grep -Eq 'SCRIPT ERROR|^ERROR:|leaked at exit' result; then exit 1; fi
+            grep '^WINDOW ' result >> timings
+          done
+          python3 - <<'PY'
+          data=[s.split() for s in open('timings')]
+          assert len(set(s[2] for s in data))==1 and len(data)==4
+          current,old=[sum(int(s[1]) for s in data[i::2])/2 for i in (0,1)]
+          print(f"12,000 moves, mean of two medians in microseconds. 0.10.2 {old} 0.10.3 {current} change {(current/old-1)*100:.1f}%")
+          PY
