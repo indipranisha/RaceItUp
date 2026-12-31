@@ -90,8 +90,7 @@ func test():
 	var book=game.data.competition
 	check(book.finishes==1 and book.starts==1 and not game.data.stamps and not game.data.records,"separate result")
 	press("Rematch")
-	check(game.page=="grid_intro","rematch montage")
-	press("Skip")
+	check(game.page=="race" and game.run.start==180 and not game.grid_intro,"rematch countdown")
 	check(game.field.grid==grid and game.run.elapsed==0,"rematch")
 	for i in 181: game._physics_process(1./60)
 	game.pause()

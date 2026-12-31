@@ -10,7 +10,7 @@ Run the signed manifest test below on a Mac to exercise native completion, failu
 
 ## Startup and graphics checks
 
-Desktop setup and packaging regenerate the transparent splash before import. The splash, Home and About show the project version beneath the U, for example `V 0.10.4`. For manual exports, regenerate the splash after a version change and commit the updated `game/assets/boot.png` with the version bump.
+Desktop setup and packaging regenerate the transparent splash before import. The splash, Home and About show the project version beneath the U, for example `V 0.10.5`. For manual exports, regenerate the splash after a version change and commit the updated `game/assets/boot.png` with the version bump.
 
 After changing the [brand kit](../branding/README.md), run the pinned Godot editor with `--headless --path game --script ../scripts/boot_logo.gd` to sync the icon, wordmark and splash. Reimport with `--headless --path game --import` before export. Verify that the first window shows the centered RaceItUp title on transparency where the compositor supports it, and that the menu and game are opaque afterward. The installed probe checks the packaged PNG and its alpha channel. The desktop upgrade workflow renders all eight courses on Windows and Linux. Run `tests/courses.gd` with `--fixed-fps 60 --disable-render-loop` on a Mac with a display as well.
 
@@ -37,7 +37,7 @@ For a continuous one-hour drive, run the **Continuous rendered drive** workflow 
 5. Test the three installers on their respective platforms. Use a disposable writable installation for upgrade tests. Keep ordinary players' saves out of the tests.
 
 ```sh
-version=0.10.4
+version=0.10.5
 out="dist/$version"
 git archive --format=zip --prefix=RaceItUp/ -o "$out/RaceItUp-Source.zip" HEAD
 python3 scripts/sign_update.py "$out" "$version"
