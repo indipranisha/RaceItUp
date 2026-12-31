@@ -1,0 +1,53 @@
+name: Install 0.10.4 over 0.10.3 and exercise FMOD
+on:
+  push:
+    branches: ['verify/0.10.4-installed*']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check packaged game on a fresh hosted machine
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: 0.10.3
+          CANDIDATE: 0.10.4
+        run: |
+          set -euo pipefail
+          for attempt in {1..110}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52994611833/jobs --jq '.jobs[]|select(.name=="installer")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ] || [ "$state" = skipped ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          test "$(gh run view 52994611833 --json headSha --jq .headSha)" = "76cc67d3a0bf2f7169b6cb166c33f568a8729c02"
+          gh run download 52994611833 -n native-0.10.4 -D packages
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python3 tests/installed.py
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            python3 tests/installed.py
+          else
+            python tests/installed.py
+          fi
+      - name: Render 120 frames across 216000 ticks on the Apple software renderer
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          export RACEITUP_TEST_DATA="$RUNNER_TEMP/RaceItUp/Data"
+          exe="$RUNNER_TEMP/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp"
+          echo "Installed on $(uname -m)"
+          "$exe" --audio-driver Dummy --disable-render-loop --fixed-fps 60 --log-file "$RUNNER_TEMP/long-drive.log" --script "$PWD/tests/long_drive.gd" -- --sparse 2>&1 | tee drive.log
+          grep 'Long drive 216000 ticks, 120 frames, .* failures 0' drive.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|^ERROR:|leaked at exit|^FAIL' drive.log; then exit 1; fi
