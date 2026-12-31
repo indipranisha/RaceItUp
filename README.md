@@ -16,6 +16,14 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.10.4 · Save recovery and stability
+
+- When a profile is damaged, RaceItUp rebuilds it from the last valid backup and keeps both the backup and damaged file. If repair fails, the recovered profile opens read-only.
+- Older profiles with a missing unlock level can resume. Migration also checks interrupted saves.
+- When another copy has changed the save on disk, the game warns you before it can overwrite the newer progress. Close the older copy and reopen the game.
+
+[Release notes](docs/Release-0.10.4.md)
+
 ## 0.10.3 · Smoother drives and interruption recovery
 
 - Driving across a road section now updates only the incoming piece of road. Auto graphics starts on Low when it detects the Apple software renderer.
