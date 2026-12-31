@@ -1,0 +1,77 @@
+name: Verify and promote 0.10.4
+on:
+  push:
+    branches: ['promote/0.10.4-*']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify exact packages and mark as latest
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.10.4 --jq .sha)" = 'e9248fd59add059ea24875bbfe9312523baf68bd'
+          for run in 52994611833 52994626485 52996342181 52995185325 52994814707 52994915357 52996597086 52995447561 52994803844 52999535400 52998913757 52998099468 52998111319 52998130091 52997586063 53004494377 53004557763 53004557867 53013949440; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          # These runs also contain hosted software-renderer failures. The
+          # release notes identify the limitations. Check the actual jobs.
+          for job in 164083735533 164083735788 164087064570 164087064875; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job" --jq '.conclusion')
+            echo "Required job $job $result"
+            test "$result" = success
+          done
+          echo "::warning::The Intel Mac software renderer did not complete the two required day cycles during the hour drive. See run 52994094496."
+          echo "::warning::Hosted iOS simulators lost WebGL, and reload on the local iPhone simulator remains unverified. See the browser release notes."
+          test "$(gh release view v0.10.4 --json assets --jq '.assets|length')" = 6
+          test "$(gh release view v0.10.4 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v0.10.3
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .commit.tree.sha)" = "0c1a9090b8dd69981dfe2293f76eea75e6effcc3"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/main --jq .commit.tree.sha)" = "55d277ba3bec602f08ae33eba9f0e799bbf0a50e"
+          mkdir verify
+          cd verify
+          for name in SHA256SUMS RaceItUp-Setup.exe RaceItUp-macOS.zip RaceItUp-Linux-x86_64.tar.gz RaceItUp-Source.zip RaceItUp-update.json; do
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.10.4/$name" -o "$name"
+          done
+          cmp SHA256SUMS ../release/SHA256SUMS
+          cmp RaceItUp-update.json ../release/RaceItUp-update.json
+          sha256sum -c SHA256SUMS
+          test "$(curl -fsSL --retry 3 "https://raceitup.prateekdubey.in/run/deployment.json?release=0.10.4" | jq -r '.commit')" = 'd714f40e5014ed175d29ccfd2ea7c8dbae8321ae'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq .tag_name)" = 'v0.10.4'
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/v0.10.4 --jq .sha)" = 'd714f40e5014ed175d29ccfd2ea7c8dbae8321ae'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq '.assets[]|select(.name=="RaceItUp-Browser-0.10.4.zip")|.digest')" = 'sha256:df8aa3d259abe5ffd094bab19d07539797216d61799430babdb2a98f0ae3f002'
+          jq -r .signature RaceItUp-update.json | base64 -d > signature
+          jq -jr .body RaceItUp-update.json | openssl dgst -sha256 -verify ../game/assets/update-key.txt -signature signature
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          info=json.loads(json.loads(pathlib.Path('RaceItUp-update.json').read_text())['body'])
+          assert info['version']=='0.10.4' and len(info['packages'])==3
+          for name,values in info['packages'].items():
+              p=pathlib.Path(name)
+              assert p.stat().st_size==values['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==values['sha256']
+          PY
+          gh release edit v0.10.4 --prerelease=false --latest
+          for attempt in {1..12}; do
+            latest=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
+            if [ "$latest" = v0.10.4 ]; then break; fi
+            sleep 5
+          done
+          test "$latest" = v0.10.4
+          echo "Latest verified $latest"
+          gh workflow run website.yml --ref main
+          gh workflow run desktop.yml --ref v0.10.4 -f previous_version=0.10.3
+          for attempt in {1..12}; do
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RaceItUp-update.json?check=$(date +%s)" -o public-feed.json
+            if cmp -s public-feed.json RaceItUp-update.json; then break; fi
+            sleep 5
+          done
+          cmp public-feed.json RaceItUp-update.json
+          echo 'The public feed matches the verified release manifest'
