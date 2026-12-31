@@ -134,7 +134,7 @@ Section
   !insertmacro Replace Uninstall.exe "$INSTDIR\Uninstall.exe"
   !insertmacro Register DisplayIcon "$INSTDIR\RaceItUp.ico"
   !insertmacro Register DisplayName "RaceItUp"
-  !insertmacro Register DisplayVersion "0.10.4"
+  !insertmacro Register DisplayVersion "0.10.5"
   !insertmacro Register UninstallString '"$INSTDIR\Uninstall.exe"'
   !insertmacro Replace RaceItUp.lnk "$SMPROGRAMS\RaceItUp.lnk"
   RMDir /r "$stage"
