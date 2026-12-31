@@ -1,0 +1,66 @@
+name: Prepare 0.10.4 desktop release draft for local signing
+on:
+  push:
+    branches: ['stage/0.10.4-draft*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: 'e9248fd59add059ea24875bbfe9312523baf68bd'
+      BUILD: '52994611833'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check source, native installers and final web build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .commit.tree.sha)" = "0c1a9090b8dd69981dfe2293f76eea75e6effcc3"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/d714f40e5014ed175d29ccfd2ea7c8dbae8321ae --jq .commit.tree.sha)" = "55d277ba3bec602f08ae33eba9f0e799bbf0a50e"
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = 'v0.10.3'
+          test "$(gh run view "$BUILD" --json headSha --jq .headSha)" = "76cc67d3a0bf2f7169b6cb166c33f568a8729c02"
+          for job in desktop installer browser; do
+            test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs --jq ".jobs[] | select(.name==\"$job\") | .conclusion")" = success
+          done
+          for run in 52994626485 52995185325 52995447561; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          gh run download "$BUILD" -n native-0.10.4 -D packages
+          (cd packages && sha256sum -c unsigned.sha256)
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          expected={"RaceItUp-Linux-x86_64.tar.gz":{"size":156881382,"sha256":"0e698cef43fbfdc6fe2c78a37def05edcb20232b396f8a19198bfdcbc6ac406e"},"RaceItUp-Setup.exe":{"size":161829039,"sha256":"4cbb9510c66d2d5863c6d30f9ce9c1b08d4cec4d97c8633e11f2389feb32929b"},"RaceItUp-Source.zip":{"size":120382398,"sha256":"f5bb1eda617ac013e0dc31428041411ce59c07911629908edef19f3e4548ec3e"},"RaceItUp-macOS.zip":{"size":186909224,"sha256":"0c2cba9a7898da95d9c8faa369ff5489f071e22645a0e8cb710b37300f79901a"}}
+          pathlib.Path('expected.json').write_text(json.dumps(expected))
+          assert set(x.name for x in pathlib.Path('packages').glob('RaceItUp-*'))==set(expected)
+          for name, meta in expected.items():
+              f=pathlib.Path('packages')/name
+              assert f.stat().st_size==meta['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==meta['sha256'],name
+          PY
+      - name: Create a draft only and independently verify GitHub asset digests
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.tag_name=="v0.10.4")]|length')" = 0
+          gh release create v0.10.4 --draft --target "$SHA" --title "RaceItUp 0.10.4" --notes-file docs/Release-0.10.4.md packages/RaceItUp-*
+          gh release view v0.10.4 --json url,isDraft,assets,targetCommitish,tagName > draft.json
+          python3 - <<'PY'
+          import json,os
+          release=json.load(open('draft.json'))
+          assert release['isDraft'] and release['targetCommitish']==os.environ['SHA']
+          expected=json.load(open('expected.json'))
+          assert len(release['assets'])==len(expected)
+          for asset in release['assets']:
+              meta=expected[asset['name']]
+              assert asset['size']==meta['size'] and asset['digest']=='sha256:'+meta['sha256']
+              print('Confirmed draft asset',asset['name'],asset['digest'])
+          print('Draft only',release['url'])
+          PY
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = 'v0.10.3'
+          echo "Stable feed verified at v0.10.3"
