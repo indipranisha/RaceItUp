@@ -1,0 +1,44 @@
+name: Check all 360 opponent drives with rendered asset import
+on:
+  push:
+    branches: ['verify/0.10.5-opponents']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        style: [attack, gas, hold]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 946abf1cad850adf4d14c9a7d8d1e216ad55d482
+          persist-credentials: false
+      - name: Verify desktop outputs and replay identical grids in browser source
+        env:
+          STYLE: ${{ matrix.style }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 53017732747 --json headSha --jq .headSha)" = 'a3f09dc7ef0919483c623bc400d30916542b0fe7'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/18351229005/zip > desktop.zip
+          echo 'afd60a5765e91ab2bc385eeace6a8b516cea26446a9582cc67cbddba443cef18  desktop.zip' | sha256sum -c -
+          unzip -p desktop.zip desktop.csv | grep "^R,$STYLE," > reference.csv
+          test "$(wc -l < reference.csv)" = 120
+          file=Godot_v4.4.1-stable_linux.x86_64.zip
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/$file" -o "$file"
+          grep -F "$file" scripts/SHA512SUMS | sha512sum -c -
+          unzip -q "$file"
+          engine="$PWD/${file%.zip}"
+          chmod +x "$engine"
+          xvfb-run -a "$engine" --audio-driver Dummy --path game --import > import.log 2>&1 || { tail -35 import.log; exit 1; }
+          "$engine" --headless --path game --script ../tests/review_matrix.gd -- "$STYLE" 2000 0 > browser.log 2>&1
+          grep '^Review drives 120, failures 0' browser.log
+          if grep -E 'SCRIPT ERROR|^ERROR:' browser.log; then exit 1; fi
+          grep "^R,$STYLE," browser.log > browser.csv
+          cmp reference.csv browser.csv
+          echo "Verified 120 $STYLE runs"
