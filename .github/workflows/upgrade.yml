@@ -1,0 +1,55 @@
+name: Upgrade a real browser profile from 0.10.3 to 0.10.4
+on:
+  push:
+    branches: ['verify/0.10.4-real-upgrade']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /upgrade.cjs
+      - uses: actions/checkout@v6
+        with:
+          ref: 3e61bd030464799b3f802d52e0921e3eff313e55
+          persist-credentials: false
+          path: previous
+          sparse-checkout: run
+      - name: Fetch the pinned browser package after tests pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52994611833 --json headSha --jq .headSha)" = "76cc67d3a0bf2f7169b6cb166c33f568a8729c02"
+          for attempt in {1..105}; do
+            state=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52994611833/jobs --jq '.jobs[]|select(.name=="browser")|.conclusion')
+            if [ "$state" = success ]; then break; fi
+            if [ "$state" = failure ] || [ "$state" = cancelled ]; then exit 1; fi
+            sleep 10
+          done
+          test "$state" = success
+          gh run download 52994611833 -n browser-0.10.4 -D release/run
+          test "$(jq -r .commit release/run/deployment.json)" = 'd714f40e5014ed175d29ccfd2ea7c8dbae8321ae'
+      - name: Change the game behind the same origin without clearing storage
+        run: |
+          set -euo pipefail
+          test "$(jq -r .version previous/run/deployment.json)" = 0.10.3
+          test "$(jq -r .version release/run/deployment.json)" = 0.10.4
+          mkdir shots site
+          ln -s ../previous/run site/run
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          python3 -m http.server 8777 --bind 127.0.0.1 --directory site >server.log 2>&1 &
+          node upgrade.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-upgrade
+          path: |
+            server.log
+            shots/
