@@ -1,0 +1,47 @@
+name: Verify signed Mac download and 27 engine layers on both architectures
+on:
+  push:
+    branches: ['verify/0.10.3-signed-mac']
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fe1a9dae86714db0b4aa9cb8c2377216375a58b4
+          persist-credentials: false
+      - name: Install the signed-manifest archive in an isolated home
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Resolution|Display Type|Metal|GPU|Virtual|Online:' || true
+          gh release download v0.10.3 -p RaceItUp-macOS.zip -p RaceItUp-update.json -p SHA256SUMS
+          grep -E 'RaceItUp-(macOS.zip|update.json)' SHA256SUMS | shasum -a 256 -c -
+          echo 'dbe2eb3df4ab3a042857d6774783119262629ad396504aa7368134aae7cdbba7  RaceItUp-update.json' | shasum -a 256 -c -
+          echo 'a044cb961fbf66e19c0307727efa63897876a27a14c59e3a889aa4b6077fafd9  RaceItUp-macOS.zip' | shasum -a 256 -c -
+          ditto -x -k RaceItUp-macOS.zip "$RUNNER_TEMP"
+          codesign --verify --strict --deep "$RUNNER_TEMP/RaceItUp/RaceItUp.app"
+      - name: Test packaged Mac update handling and FMOD
+        run: |
+          set -euo pipefail
+          export RACEITUP_TEST_DATA="$RUNNER_TEMP/RaceItUp/Data"
+          exe="$RUNNER_TEMP/RaceItUp/RaceItUp.app/Contents/MacOS/RaceItUp"
+          uname -m
+          lipo -info "$exe"
+          lipo "$exe" -verify_arch arm64 x86_64
+          "$exe" --headless --script "$PWD/tests/install_probe.gd" -- --first
+          "$exe" --headless --script "$PWD/tests/install_probe.gd"
+          "$exe" --headless --script "$PWD/tests/update_checks.gd" -- "$PWD/RaceItUp-update.json" 2>&1 | tee check.log
+          grep 'UPDATES .* checks, 0 failures' check.log
+          "$exe" --audio-driver Dummy --disable-render-loop --script "$PWD/tests/engine_audio.gd" 2>&1 | tee engine.log
+          grep 'Engine audio FMOD layers=27 failures=0' engine.log
+          "$exe" --headless --script "$PWD/tests/audio_shutdown.gd" 2>&1 | tee audio.log
+          grep 'Audio shutdown passed' audio.log
