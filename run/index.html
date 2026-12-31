@@ -150,8 +150,8 @@ a { color: #b8e9ff }
 <div id="rotate">Turn your phone sideways for a wider view.</div>
 <script>
 // All URLs and byte counts come from the current export.
-const files = {"fleet.pck":"4c37c1bb4bdaa75578a51d1f131f1db391bf442567e47dd001793cc0c40dfe2a","index.apple-touch-icon.png":"49c041b65b95d50f0425437aa295facd8ea4da9bdc6c939f747da29123314620","index.audio.position.worklet.js":"347b512529c5dca302093f7b9de6d184dd09d10e9a6fba62cbab098a891b2368","index.audio.worklet.js":"5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3","index.icon.png":"fdcc461cf64fe6cf4eff7e868a0d33860e64e3f024761ab6cecb46ab87823f71","index.js":"df04bc3e74b45ed938c450b19aff88601a8bbad9b7030d53aac7bd84b692f0ba","index.pck":"db57dfbe681f531fec9a6c6c2fbe62e1520b29b68bffdf961270cadb779fa758","index.png":"6e26d0071aaddfeefde461a8edb38fc4d85b9fb835f4460d7e5cdfb724dc4993","index.wasm":"e4a43dbae28662b2a68f6136857a94db6695430901515800b9883f6327cb7116","tracks.pck":"907eafb1ee7c37cbb3e3b27f70e24a5cac5119050e598a322fd1c4c7aa35de3e"};
-const packs = {"index":{"bytes":10281216,"hash":"db57dfbe681f531fec9a6c6c2fbe62e1520b29b68bffdf961270cadb779fa758"},"fleet":{"bytes":9002848,"hash":"4c37c1bb4bdaa75578a51d1f131f1db391bf442567e47dd001793cc0c40dfe2a"},"tracks":{"bytes":8200480,"hash":"907eafb1ee7c37cbb3e3b27f70e24a5cac5119050e598a322fd1c4c7aa35de3e"}};
+const files = {"fleet.pck":"4c37c1bb4bdaa75578a51d1f131f1db391bf442567e47dd001793cc0c40dfe2a","index.apple-touch-icon.png":"49c041b65b95d50f0425437aa295facd8ea4da9bdc6c939f747da29123314620","index.audio.position.worklet.js":"347b512529c5dca302093f7b9de6d184dd09d10e9a6fba62cbab098a891b2368","index.audio.worklet.js":"5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3","index.icon.png":"fdcc461cf64fe6cf4eff7e868a0d33860e64e3f024761ab6cecb46ab87823f71","index.js":"df04bc3e74b45ed938c450b19aff88601a8bbad9b7030d53aac7bd84b692f0ba","index.pck":"5c8e1f8f893ef28ea9c6fa4576faa43d059820939dd4212b0be99abf1a594441","index.png":"ed676e5534f91f2290849b969955b0b872000e2d11c31eb4d784e9759b208502","index.wasm":"e4a43dbae28662b2a68f6136857a94db6695430901515800b9883f6327cb7116","tracks.pck":"907eafb1ee7c37cbb3e3b27f70e24a5cac5119050e598a322fd1c4c7aa35de3e"};
+const packs = {"index":{"bytes":10306752,"hash":"5c8e1f8f893ef28ea9c6fa4576faa43d059820939dd4212b0be99abf1a594441"},"fleet":{"bytes":9002848,"hash":"4c37c1bb4bdaa75578a51d1f131f1db391bf442567e47dd001793cc0c40dfe2a"},"tracks":{"bytes":8200480,"hash":"907eafb1ee7c37cbb3e3b27f70e24a5cac5119050e598a322fd1c4c7aa35de3e"}};
 function gameFile(path) {
   return path + '?v=' + files[path];
 }
@@ -182,7 +182,7 @@ const loader = Promise.race([
     document.head.append(script);
   });
 });
-const config = {"args":[],"canvasResizePolicy":1,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10281216,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const config = {"args":[],"canvasResizePolicy":1,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10306752,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
 const start = document.getElementById('start');
 const message = document.getElementById('message');
 const bar = document.getElementById('progress');
