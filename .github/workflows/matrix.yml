@@ -1,0 +1,64 @@
+name: RaceItUp 0.10.5 final gameplay matrix
+on:
+  push:
+    branches: ['verify/0.10.5-matrix-audio']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [distance, cars, opponents, exploration]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 26f9894945ac88102fc675d59f016fe376e8e1ad
+          persist-credentials: false
+          path: desktop
+      - uses: actions/checkout@v4
+        with:
+          repository: indipranisha/raceitup-browser
+          ref: 946abf1cad850adf4d14c9a7d8d1e216ad55d482
+          persist-credentials: false
+          path: browser
+      - name: Replay identical grids in both projects
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          file=Godot_v4.4.1-stable_linux.x86_64.zip
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/$file" -o "$file"
+          grep -F "$file" browser/scripts/SHA512SUMS | sha512sum -c -
+          unzip -q "$file"
+          engine="$PWD/${file%.zip}"
+          chmod +x "$engine"
+          for project in desktop browser; do
+            bash "$project/scripts/fmod_setup.sh"
+            "$engine" --headless --path "$project/game" --import > "$project-import.txt" 2>&1
+            run_batch() {
+              "$engine" --headless --path "$project/game" --script ../tests/review_matrix.gd -- "$@" > batch.log 2>&1 || { tail -20 batch.log; exit 1; }
+              grep -E '^Review drives [0-9]+, failures 0' batch.log
+              if grep -E 'SCRIPT ERROR|^ERROR:' batch.log; then exit 1; fi
+              grep -E '^[RS],' batch.log >> "$project.csv"
+            }
+            case "$GROUP" in
+              distance) expected=435; for m in 1000 2000 3000 5000; do run_batch pulse "$m"; done ;;
+              cars) expected=360; for car in 3 6 8; do run_batch pulse 2000 "$car"; done ;;
+              opponents) expected=360; for style in attack gas hold; do run_batch "$style"; done ;;
+              exploration) expected=316; for m in 1000 2000 3000 5000; do run_batch solo "$m"; done; for style in cruise chase roamgas free random tour; do run_batch "$style"; done ;;
+            esac
+            test "$(wc -l < "$project.csv")" = "$expected"
+          done
+          cmp desktop.csv browser.csv
+          echo "Identical results for $expected cases"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gameplay-${{ matrix.group }}
+          path: |
+            *.csv
+            *-import.txt
+            batch.log
