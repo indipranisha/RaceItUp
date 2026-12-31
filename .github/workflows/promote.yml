@@ -1,0 +1,68 @@
+name: Verify and promote 0.10.3
+on:
+  push:
+    branches: ['promote/0.10.3-*']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify exact packages and mark as latest
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.10.3 --jq .sha)" = 'fe1a9dae86714db0b4aa9cb8c2377216375a58b4'
+          for run in 52800424142 52798600083 52796456509 52795815825 52796814268 52799938891 52800424170 52800673423 52802424598 52800204965 52802612829 52888304278 52888312816 52801423443 52888836129 52889041105 52889455558; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+          done
+          test "$(gh release view v0.10.3 --json assets --jq '.assets|length')" = 6
+          test "$(gh release view v0.10.3 --json isPrerelease --jq .isPrerelease)" = true
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v0.10.2
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .commit.tree.sha)" = "071d0e8e7a05baab6021286d7a1df61f38636219"
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/main --jq .commit.tree.sha)" = "3e4b6f3f622b12f60a498169c8d6fb3f95c85fa9"
+          mkdir verify
+          cd verify
+          for name in SHA256SUMS RaceItUp-Setup.exe RaceItUp-macOS.zip RaceItUp-Linux-x86_64.tar.gz RaceItUp-Source.zip RaceItUp-update.json; do
+            curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.10.3/$name" -o "$name"
+          done
+          cmp SHA256SUMS ../release/SHA256SUMS
+          cmp RaceItUp-update.json ../release/RaceItUp-update.json
+          sha256sum -c SHA256SUMS
+          test "$(curl -fsSL --retry 3 "https://raceitup.prateekdubey.in/run/deployment.json?release=0.10.3" | jq -r '.commit')" = 'f126dd69a2d5eca4aec708446965eb31cc5fcb42'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq .tag_name)" = 'v0.10.3'
+          test "$(gh api repos/indipranisha/raceitup-browser/commits/v0.10.3 --jq .sha)" = 'f126dd69a2d5eca4aec708446965eb31cc5fcb42'
+          test "$(gh api repos/indipranisha/raceitup-browser/releases/latest --jq '.assets[]|select(.name=="RaceItUp-Browser-0.10.3.zip")|.digest')" = 'sha256:48b6e37d8bf68dcdee3d9bfbc8afac317b8d1b5f9a2b45afeafdd9a4c2829d6c'
+          jq -r .signature RaceItUp-update.json | base64 -d > signature
+          jq -jr .body RaceItUp-update.json | openssl dgst -sha256 -verify ../game/assets/update-key.txt -signature signature
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          info=json.loads(json.loads(pathlib.Path('RaceItUp-update.json').read_text())['body'])
+          assert info['version']=='0.10.3' and len(info['packages'])==3
+          for name,values in info['packages'].items():
+              p=pathlib.Path(name)
+              assert p.stat().st_size==values['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==values['sha256']
+          PY
+          gh release edit v0.10.3 --prerelease=false --latest
+          for attempt in {1..12}; do
+            latest=$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)
+            if [ "$latest" = v0.10.3 ]; then break; fi
+            sleep 5
+          done
+          test "$latest" = v0.10.3
+          echo "Latest verified $latest"
+          gh workflow run website.yml --ref main
+          gh workflow run desktop.yml --ref v0.10.3 -f previous_version=0.10.2
+          for attempt in {1..12}; do
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/RaceItUp-update.json?check=$(date +%s)" -o public-feed.json
+            if cmp -s public-feed.json RaceItUp-update.json; then break; fi
+            sleep 5
+          done
+          cmp public-feed.json RaceItUp-update.json
+          echo 'The public feed matches the verified release manifest'
