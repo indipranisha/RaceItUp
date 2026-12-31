@@ -1,0 +1,45 @@
+name: Upgrade a real browser profile from 0.10.2 to 0.10.3
+on:
+  push:
+    branches: ['verify/0.10.3-real-upgrade']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /upgrade.cjs
+      - uses: actions/checkout@v6
+        with:
+          ref: fcbdfd3b445dae66ac1a115776ec21e19a3853bd
+          persist-credentials: false
+          path: previous
+          sparse-checkout: run
+      - uses: actions/checkout@v6
+        with:
+          ref: a101f41d38eb68cf58f486fb34f4d8b2b5b9c639
+          persist-credentials: false
+          path: release
+          sparse-checkout: run
+      - name: Change the game behind the same origin without clearing storage
+        run: |
+          set -euo pipefail
+          test "$(jq -r .version previous/run/deployment.json)" = 0.10.2
+          test "$(jq -r .version release/run/deployment.json)" = 0.10.3
+          mkdir shots site
+          ln -s ../previous/run site/run
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          python3 -m http.server 8777 --bind 127.0.0.1 --directory site >server.log 2>&1 &
+          node upgrade.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-upgrade
+          path: |
+            server.log
+            shots/
