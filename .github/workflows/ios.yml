@@ -1,0 +1,68 @@
+name: Check the web export in mobile system browsers
+on:
+  push:
+    branches: ['verify/0.10.4-safari*']
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: adc27d8f3a7ce2353b27abdca9ac53e8ba8effed
+          sparse-checkout: run
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: fixture
+          sparse-checkout: /probe.js
+          sparse-checkout-cone-mode: false
+      - name: Check the game in simulator Safari
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,os,pathlib,hashlib
+          data=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
+          choices=[(osname,d) for osname,items in data.items() if 'iOS-' in osname for d in items if d['name'].startswith(os.environ['DEVICE'])]
+          choices=[(osname,d) for osname,d in choices if 'SE (' not in d['name']]
+          older=[pair for pair in choices if 'iOS-18' in pair[0]]
+          osname,d=sorted(older or choices,key=lambda item:(item[0],item[1]['name']))[-1]
+          print(osname,d['name'])
+          pathlib.Path('udid').write_text(d['udid'])
+          PY
+          id=$(cat udid)
+          system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal|GPU|Display Type' || true
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          test "$(shasum -a 256 run/index.pck|cut -d" " -f1)" = "db57dfbe681f531fec9a6c6c2fbe62e1520b29b68bffdf961270cadb779fa758"
+          # Keep the shipped page and bundles intact. The QA page loads just a local observation script.
+          sed 's#</body>#<script src="/fixture/probe.js"></script></body>#' run/index.html >run/probe.html
+          python3 -u -m http.server 8777 --bind 127.0.0.1 >server.log 2>&1 &
+          sleep 2
+          xcrun simctl openurl "$id" http://127.0.0.1:8777/run/probe.html
+          for attempt in {1..122}; do
+            if grep -q '/qa-PASS' server.log; then break; fi
+            if grep -q '/qa-FAIL' server.log; then break; fi
+            sleep 5
+          done
+          xcrun simctl io "$id" screenshot mobile.png
+          xcrun simctl spawn "$id" log show --last 15m --style compact --predicate 'process CONTAINS "WebKit.GPU" OR eventMessage CONTAINS "WebGL"' 2>/dev/null | grep -iE 'webgl|failed|gpu process|metal' | tail -14 | cut -c1-260 || true
+          grep '/qa-' server.log || tail server.log
+          grep -q '/qa-PASS' server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intel-safari-${{ matrix.device }}
+          path: |
+            mobile.png
+            server.log
+
