@@ -1,0 +1,133 @@
+name: Check the web export in mobile system browsers
+on:
+  push:
+    branches: ['verify/0.10.4-devices*']
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: adc27d8f3a7ce2353b27abdca9ac53e8ba8effed
+          sparse-checkout: run
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: fixture
+          sparse-checkout: /probe.js
+          sparse-checkout-cone-mode: false
+      - name: Check the game in simulator Safari
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,os,pathlib,hashlib
+          data=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
+          choices=[(osname,d) for osname,items in data.items() if 'iOS-' in osname for d in items if d['name'].startswith(os.environ['DEVICE'])]
+          osname,d=sorted(choices,key=lambda item:(item[0],item[1]['name']))[-1]
+          print(osname,d['name'])
+          pathlib.Path('udid').write_text(d['udid'])
+          PY
+          id=$(cat udid)
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          test "$(shasum -a 256 run/index.pck|cut -d" " -f1)" = "db57dfbe681f531fec9a6c6c2fbe62e1520b29b68bffdf961270cadb779fa758"
+          # Keep the shipped page and bundles intact. The QA page loads just a local observation script.
+          sed 's#</body>#<script src="/fixture/probe.js"></script></body>#' run/index.html >run/probe.html
+          python3 -u -m http.server 8777 --bind 127.0.0.1 >server.log 2>&1 &
+          sleep 2
+          xcrun simctl openurl "$id" http://127.0.0.1:8777/run/probe.html
+          for attempt in {1..75}; do
+            if grep -q '/qa-PASS' server.log; then break; fi
+            if grep -q '/qa-FAIL' server.log; then break; fi
+            sleep 5
+          done
+          xcrun simctl io "$id" screenshot mobile.png
+          grep '/qa-' server.log || tail server.log
+          grep -q '/qa-PASS' server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safari-${{ matrix.device }}
+          path: |
+            mobile.png
+            server.log
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: adc27d8f3a7ce2353b27abdca9ac53e8ba8effed
+          sparse-checkout: run
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: fixture
+          sparse-checkout: /probe.js
+          sparse-checkout-cone-mode: false
+      - name: Start a disposable Android emulator and test Chrome
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          test "$(sha256sum run/index.pck|cut -d" " -f1)" = "db57dfbe681f531fec9a6c6c2fbe62e1520b29b68bffdf961270cadb779fa758"
+          sed 's#</body>#<script src="/fixture/probe.js"></script></body>#' run/index.html >run/probe.html
+          python3 -u -m http.server 8777 --bind 127.0.0.1 >server.log 2>&1 &
+          if [ -e /dev/kvm ]; then sudo chown "$USER" /dev/kvm; fi
+          img='system-images;android-34;google_apis_playstore;x86_64'
+          sdkmanager "$img" >sdk.log
+          echo no | avdmanager create avd -n qa -k "$img" -d pixel_6
+          emulator -avd qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 >emu.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for attempt in {1..120}; do
+            if [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          adb shell getprop ro.build.version.release
+          adb shell pm path com.android.chrome
+          adb reverse tcp:8777 tcp:8777
+          adb shell input keyevent 82
+          adb shell am start -a android.intent.action.VIEW -d 'http://127.0.0.1:8777/run/probe.html' com.android.chrome
+          # Dismiss the first-run page only on this ephemeral test image.
+          for i in {1..6}; do
+            sleep 6
+            if grep -q 'GET /run/probe.html' server.log; then break; fi
+            adb shell uiautomator dump /sdcard/window.xml || continue
+            adb exec-out cat /sdcard/window.xml > ui.xml
+            python3 - <<'PY'
+          import subprocess,xml.etree.ElementTree as ET,re
+          for n in ET.parse('ui.xml').iter('node'):
+              text=n.get('text','').lower()
+              if text in ['use without an account','no thanks','not now','skip','more','continue without an account','got it','decline','use without account']:
+                  a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+                  subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)],check=True)
+                  break
+          PY
+          done
+          for attempt in {1..75}; do
+            if grep -q '/qa-PASS' server.log; then break; fi
+            if grep -q '/qa-FAIL' server.log; then break; fi
+            sleep 5
+          done
+          adb exec-out screencap -p >mobile.png
+          grep '/qa-' server.log || tail server.log
+          grep -q '/qa-PASS' server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-android
+          path: |
+            mobile.png
+            server.log
+            emu.log
+            sdk.log
