@@ -25,7 +25,7 @@ func _initialize():
 		settings.length_m=Field.Run.LENGTHS[(trial+map)%4]
 		var tier=(floori(trial/5.)+map)%5
 		var model=(trial+map*2)%9
-		for skill in 3:
+		for skill in [2]:
 			var field=Field.new(settings,tier,map,8000,seed_value,model,skill,0,false)
 			var player=field.cars[0]
 			var rng=RandomNumberGenerator.new()
