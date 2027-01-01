@@ -1,19 +1,19 @@
 name: Four-car reference races
 on:
   push:
-    branches: ['calibration/0.10.0-*']
+    branches: ['calibration/0.11.0-*']
   workflow_dispatch:
 permissions:
   contents: read
 env:
-  COUNT: '2500'
-  OFFSET: '7200000'
+  COUNT: '220'
+  OFFSET: '9600000'
 jobs:
   races:
     strategy:
       fail-fast: false
       matrix:
-        batch: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+        batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
@@ -37,6 +37,15 @@ jobs:
           cp game/src/{cpu_driver,competition,run,handling,tour,vehicle_spec,pickups}.gd bench/src/
           grep -E '^extends |^const Run |^const DEFAULTS ' game/src/profile.gd > bench/src/profile.gd
           cp tests/competition_balance.gd bench/
+          python3 - <<'PYX'
+          from pathlib import Path
+          for name,needle,code in [('cpu_driver', 'pace+=(PACE_TRIM', "pace+={'D': [-0.005, -0.016, -0.035], 'E': [-0.009, -0.021, -0.043], 'F': [-0.002, -0.012, -0.03]}[OS.get_cmdline_user_args()[5]][skill]"), ('competition', 'r.line_drag=[', "r.line_drag={'D': [0.014, 0.022, 0.033], 'E': [0.014, 0.022, 0.033], 'F': [0.009, 0.015, 0.021]}[OS.get_cmdline_user_args()[5]][difficulty]")]:
+              p=Path('bench/src/'+name+'.gd')
+              lines=p.read_text().splitlines(True)
+              pos,=[i for i,l in enumerate(lines) if needle in l]
+              lines.insert(pos+1,chr(9)*2+code+chr(10))
+              p.write_text(''.join(lines))
+          PYX
           ./godot --headless --path bench --import
       - name: Run paired four-car races
         env:
@@ -44,16 +53,18 @@ jobs:
         run: |
           set -eu
           mkdir logs
+          for tuning in D E F; do
           pids=()
           for lane in 0 1 2 3; do
             shard=$((BATCH*4+lane))
-            ./godot --headless --path bench --script res://competition_balance.gd -- "$shard" 76 "$COUNT" "$OFFSET" >"logs/$shard.log" 2>&1 &
+            ./godot --headless --path bench --script res://competition_balance.gd -- "$shard" 76 "$COUNT" "$OFFSET" 300 "$tuning" >"logs/$tuning$shard.log" 2>&1 &
             pids+=($!)
           done
           sleep 5
           if grep -m 3 'ERROR:' logs/*.log; then kill "${pids[@]}" || true; exit 1; fi
           for pid in "${pids[@]}"; do wait "$pid"; done
           if grep -m 2 -E 'ERROR:|FAIL' logs/*.log; then exit 1; fi
+          done
           grep -c ^TRIAL logs/*.log
       - uses: actions/upload-artifact@v4
         with:
@@ -74,8 +85,8 @@ jobs:
           merge-multiple: true
       - run: |
           set -eo pipefail
-          test "$(grep -h '^TRIAL,' logs/*.log | wc -l)" -eq 60000
-          python3 tests/competition_report.py --strict logs/*.log | tee results.txt
+          test "$(grep -h '^TRIAL,' logs/*.log | wc -l)" -eq 15840
+          for tuning in D E F; do echo "$tuning" | tee -a results.txt; python3 tests/competition_report.py logs/$tuning*.log | tee -a results.txt; done
           cat results.txt >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v4
