@@ -1,0 +1,20 @@
+name: Live website and browser privacy checks
+on:
+  push:
+    branches: ['verify/0.10.5-live']
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /privacy.cjs
+      - name: Check the public pages and test local picture selection
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          node privacy.cjs
