@@ -16,6 +16,14 @@ Race seven circuits, explore World Tour or take an endless drive. RaceItUp is a 
 
 > **Mac 0.8.3 or 0.8.4 showing “Could not reach the release”?** Quit the game, back up **Data**, then replace only **RaceItUp.app** with the verified [latest Mac download](https://github.com/indipranisha/RaceItUp/releases/latest/download/RaceItUp-macOS.zip). [Find your save folder and follow the upgrade steps](https://github.com/indipranisha/RaceItUp/wiki/Updates-and-saves#mac-083-to-084).
 
+## 0.11.0 · Fairer racing lines
+
+In computer races, the marked route can start on either side of the road. The same pickup chain guides every driver and stays in place for a rematch. Missing a marked exit costs less speed, with the same penalty in each other lane. Opponents choose their pace before the start.
+
+Keep the Data folder when installing an update. The desktop updater verifies the signed package list before installation.
+
+[Release notes](docs/Release-0.11.0.md)
+
 ## 0.10.5 · Cinematic starts, racing lines and Champion Cup
 
 The six-shot opening uses the cars and lighting from your race. Skip to the countdown or choose Reduced motion for a shorter, steady view.
