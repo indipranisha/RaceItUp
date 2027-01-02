@@ -1,0 +1,49 @@
+name: Render the 0.11.0 competition UI on both editions
+on:
+  push:
+    branches: ['verify/0.11.0-scenes2*']
+permissions:
+  contents: read
+jobs:
+  menus:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {repo: indipranisha/RaceItUp, commit: f77deced84b88bf3b9bbbaaa5811d5c09dd2f2cf, edition: desktop}
+          - {repo: indipranisha/raceitup-browser, commit: c3e9ef87a371df811da55523d1ea3f0459a5ced4, edition: browser}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - name: Check the installed scenes, menus, cinematic and records
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine=.tools/Godot_v4.4.1-stable_linux.x86_64
+          if [ "${{ matrix.edition }}" = desktop ]; then bash scripts/setup.sh test; else bash scripts/setup_web.sh; fi
+          export HOME="$(mktemp -d "$RUNNER_TEMP/qa-home.XXXXXX")"
+          export XDG_DATA_HOME="$HOME/data" RACEITUP_QA_HOME="$HOME"
+          timeout 600 xvfb-run -a "$engine" --audio-driver Dummy --path game --script ../tests/competition_ui.gd 2>&1 | tee ui.log
+          grep 'Computer race UI failures 0' ui.log
+          if grep -E 'SCRIPT ERROR|SHADER ERROR|^FAIL' ui.log; then exit 1; fi
+          mkdir frames
+          cp "$HOME"/*.png frames/
+          for suite in gameplay_review gameplay_records campaign_review; do
+            "$engine" --headless --path game --script "../tests/$suite.gd" 2>&1 | tee "$suite.log"
+            if grep -E 'SCRIPT ERROR|^FAIL' "$suite.log"; then exit 1; fi
+          done
+          grep '42 checks, 0 failures' gameplay_review.log
+          grep '19 checks, 0 failures' gameplay_records.log
+          test "$(grep -c 'stamps=35 .*failures=0' campaign_review.log)" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scenes-${{ matrix.edition }}
+          path: |
+            frames
+            *.log
