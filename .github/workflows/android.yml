@@ -1,0 +1,95 @@
+name: 0.11.0 on android system browsers
+on:
+  push:
+    branches: ['verify/0.11.0-devices']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - name: Fetch the verified game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/53081759708 --jq .head_sha)" = "a3a84f1849dabcaf59dcfe400ad1bfd4df36025a"
+          gh run download 53081759708 --repo "$GITHUB_REPOSITORY" -n browser-0.11.0 -D run
+          test "$(jq -r .commit run/deployment.json)" = "e4c874ddce4662d2c3ab9a524f88dbe09c706959"
+          test "$(shasum -a 256 run/index.pck|cut -d' ' -f1)" = "$(jq -r .packSha256 run/deployment.json)"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: fixture
+          sparse-checkout: /probe.js
+          sparse-checkout-cone-mode: false
+      - name: Start a disposable Android emulator and test Chrome
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sed 's#</body>#<script src="/fixture/probe.js"></script></body>#' run/index.html >run/probe.html
+          python3 -u -m http.server 8777 --bind 127.0.0.1 >server.log 2>&1 &
+          if [ -e /dev/kvm ]; then sudo chown "$USER" /dev/kvm; fi
+          img='system-images;android-34;google_apis_playstore;x86_64'
+          sdkmanager "$img" >sdk.log
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          adb start-server
+          adb devices
+          echo no | avdmanager create avd -n qa -k "$img" -p "$ANDROID_AVD_HOME/qa.avd" -d pixel_6
+          if [ ! -s "$ANDROID_AVD_HOME/qa.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/qa.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/qa.ini"
+          fi
+          test -s "$ANDROID_AVD_HOME/qa.avd/config.ini"
+          emulator -list-avds
+          emulator -accel-check
+          emulator -avd qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 3072 >emu.log 2>&1 &
+          sleep 6
+          tail -12 emu.log
+          adb devices
+          timeout 225 adb wait-for-device || { tail -50 emu.log; exit 1; }
+          for attempt in {1..120}; do
+            if [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          adb shell getprop ro.build.version.release
+          adb shell pm path com.android.chrome
+          adb reverse tcp:8777 tcp:8777
+          adb shell input keyevent 82
+          adb shell am start -a android.intent.action.VIEW -d 'http://127.0.0.1:8777/run/probe.html' com.android.chrome
+          # Dismiss the first-run page only on this ephemeral test image.
+          for i in {1..6}; do
+            sleep 6
+            if grep -q 'GET /run/probe.html' server.log; then break; fi
+            adb shell uiautomator dump /sdcard/window.xml || continue
+            adb exec-out cat /sdcard/window.xml > ui.xml
+            python3 - <<'PY'
+          import subprocess,xml.etree.ElementTree as ET,re
+          for n in ET.parse('ui.xml').iter('node'):
+              text=n.get('text','').lower()
+              if text in ['use without an account','no thanks','not now','skip','more','continue without an account','got it','decline','use without account']:
+                  a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+                  subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)],check=True)
+                  break
+          PY
+          done
+          for attempt in {1..75}; do
+            if grep -q '/qa-PASS' server.log; then break; fi
+            if grep -q '/qa-FAIL' server.log; then break; fi
+            sleep 5
+          done
+          adb exec-out screencap -p >mobile.png
+          grep '/qa-' server.log || tail server.log
+          grep -q '/qa-PASS' server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-android
+          path: |
+            mobile.png
+            server.log
+            emu.log
+            sdk.log
+            ui.xml
