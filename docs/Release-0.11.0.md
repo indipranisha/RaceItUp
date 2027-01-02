@@ -4,7 +4,7 @@
 
 - Look for the pickup chain on either side of the road. Drivers see the same line, which stays in place on a rematch.
 - An outside start no longer costs extra speed for being two or three lanes away from the marked line. Each difficulty still rewards steering through the chain.
-- All four cars use the same speed limits and boost rules. Opponent pacing is set before the start. Existing saves and records carry over.
+- All four cars use the same speed limits and boost rules. On High, the overall pace of the field varies between grids. Each opponent keeps its own driving style and pace target throughout the race. Existing saves and records carry over.
 
 Keep the Data folder when installing an update. The desktop updater verifies the signed package list before installation.
 
