@@ -121,6 +121,69 @@
   <footer class="wrap">
     <a class="brand" href="#top"><img src="assets/wordmark.svg?rev=$brand_hash" width="570" height="110" alt="RaceItUp"></a>
     <a href="https://prateekdubey.in/">Prateek Dubey ↗</a>
+    <div id="raceitup-analytics"></div>
   </footer>
+<script id="raceitup-pageviews">
+(() => {
+  'use strict';
+  if (window.top !== window || window.raceitupPageViews ||
+      location.origin !== 'https://raceitup.prateekdubey.in') return;
+  const path = location.pathname.replace(/index\.html$/, '');
+  if (path !== '/' && path !== '/run/') return;
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  window.raceitupPageViews = true;
+  const key = 'pd.metrics.v1';
+  const endpoint = 'https://prateekdubey.in/pulse.php';
+  const check = new URLSearchParams(location.search).get('pd_check') === '1';
+  let choice = null, sent = false;
+  try { choice = localStorage.getItem(key); } catch {}
+  const host = document.getElementById('raceitup-analytics');
+  if (!host) return;
+  const root = host.attachShadow({mode:'open'});
+  root.innerHTML = '<style>:host{display:block;font:14px/1.5 system-ui;color:#c5e3f4;text-align:left}details{padding:10px;border:1px solid #607d99;border-radius:10px;max-width:420px;margin:auto}summary{cursor:pointer;font-weight:600}p{margin:8px 0}button{font:600 13px system-ui;padding:8px 12px;margin:4px 6px 0 0;border:1px solid #8caac5;border-radius:8px;background:#153554;color:#fff;cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #ffe34b}</style><details><summary>Optional analytics</summary><p>Allow anonymous page counts for this website and browser game? Only the page path, device category and coarse referral category are sent to prateekdubey.in, retained for 30 days. No session ID or game data is sent. You can change your choice here before playing.</p><button type="button" id="allow">Allow analytics</button><button type="button" id="decline">Decline</button><p id="status" role="status"></p></details>';
+  const panel = root.querySelector('details');
+  const status = root.querySelector('#status');
+  function view() {
+    if (sent || choice !== 'yes' || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+    sent = true;
+    let source = 'direct';
+    try {
+      if (document.referrer) {
+        const name = new URL(document.referrer).hostname;
+        if (name === 'prateekdubey.in') source = 'portfolio';
+        else if (['raceitup','ghostkeys','vaos'].some(s => name === s+'.prateekdubey.in')) source = name.split('.')[0];
+        else if (name === 'github.com') source = 'github';
+        else source = /(^|\.)(google|bing|duckduckgo)\./.test(name) ? 'search' : 'other';
+      }
+    } catch {}
+    fetch(endpoint, {
+      method:'POST', credentials:'omit', referrerPolicy:'no-referrer', keepalive:true,
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({consent:true,path,session:'',event:check?'delivery_check':'page_view',value:0,
+        source,device:innerWidth<640?'mobile':innerWidth<1024?'tablet':'desktop'})
+    }).catch(()=>{});
+  }
+  function update() {
+    status.textContent = choice === 'yes' ? 'Analytics allowed.' : choice === 'no' ? 'Analytics disabled.' : 'No analytics are sent unless you allow them.';
+  }
+  function choose(value) {
+    choice = value;
+    try { localStorage.setItem(key,value); } catch {}
+    update();
+    panel.open = false;
+    if (value === 'yes') view();
+  }
+  root.querySelector('#allow').onclick = () => choose('yes');
+  root.querySelector('#decline').onclick = () => choose('no');
+  panel.open = !['yes','no'].includes(choice);
+  window.addEventListener('storage', event => {
+    if (event.key !== key && event.key !== null) return;
+    try { choice = localStorage.getItem(key); } catch { choice = null; }
+    update();
+  });
+  update();
+  view();
+})();
+</script>
 </body>
 </html>
