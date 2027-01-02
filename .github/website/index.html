@@ -128,7 +128,7 @@
   'use strict';
   if (window.top !== window || window.raceitupPageViews ||
       location.origin !== 'https://raceitup.prateekdubey.in') return;
-  const path = location.pathname.replace(/index\.html$/, '');
+  const path = location.pathname.replace(/index\.html$$/, '');
   if (path !== '/' && path !== '/run/') return;
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
   window.raceitupPageViews = true;
