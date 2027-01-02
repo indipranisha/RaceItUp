@@ -70,6 +70,7 @@ class ReleaseSite(unittest.TestCase):
         self.assertIn("New cars", page)
         self.assertEqual(page.count("https://prateekdubey.in/pulse.php"), 1)
         self.assertEqual(page.count('id="raceitup-pageviews"'), 1)
+        self.assertIn(r"location.pathname.replace(/index\.html$/, '')", page)
         self.assertIn("credentials:'omit'", page)
         self.assertIn("session:''", page)
         self.assertIn("navigator.globalPrivacyControl", page)
