@@ -1,0 +1,61 @@
+name: Verify RaceItUp Browser 0.11.0 on the public site
+on:
+  push:
+    branches: ['verify/0.11.0-live*']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Match every public file to the deployment
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            sha=$(curl -fsSL --retry 2 "https://raceitup.prateekdubey.in/run/deployment.json?check=0.11.0-$attempt" | jq -r '.commit')
+            if [[ "$sha" == 'c3e9ef87a371df811da55523d1ea3f0459a5ced4' ]]; then break; fi
+            sleep 10
+          done
+          test "$sha" = 'c3e9ef87a371df811da55523d1ea3f0459a5ced4'
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          import hashlib, json, time
+          base='https://raceitup.prateekdubey.in/run/'
+          expected='1ce0b8a676c95416d8b1e9f42449fb3bf43d269f3ba2d2f9f2635f1331136552'
+          def get(path):
+              for i in range(4):
+                  try:
+                      with urlopen(base+path,timeout=90) as r:
+                          return r.read()
+                  except OSError:
+                      if i==3: raise
+                      time.sleep(5)
+          manifest=json.loads(get('build.json?release=0.11.0'))
+          assert len(manifest)==12 and manifest['index.pck']['sha256']==expected
+          for name,item in manifest.items():
+              data=get(name+'?v='+item['sha256'])
+              assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],name
+              print('Verified live',name)
+          archive='RaceItUp-Browser-0.11.0.zip'
+          archive_sha='f5f27f50ab65e13f9af453329f6ea5af4d15508a074ddffedc0921fe5aa1f1ea'
+          assert get('../downloads/RaceItUp-Browser-0.11.0.sha256').decode().split()==[archive_sha,archive]
+          assert hashlib.sha256(get('../downloads/'+archive)).hexdigest()==archive_sha
+          print('Verified live browser ZIP and its checksum')
+          page=get('index.html?check=privacy103').decode()
+          assert 'no-referrer' in page and "connect-src 'self' blob:" in page
+          print('Verified browser network restrictions and referrer policy')
+          PY
+      - name: Public WebGL drive with a fresh disposable browser profile
+        run: |
+          mkdir shots
+          npm install --ignore-scripts --no-save playwright-core@1.56.1
+          node verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-check
+          path: shots/

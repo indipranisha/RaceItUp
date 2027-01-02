@@ -1,0 +1,46 @@
+name: Check the public browser release in Firefox and WebKit
+on:
+  push:
+    branches: ['verify/0.11.0-live']
+permissions:
+  contents: read
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      ENGINE: ${{ matrix.engine }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /public-test.cjs
+      - name: Check public game and latest browser archive
+        run: |
+          set -euo pipefail
+          test "$(curl -fsSL --retry 3 https://raceitup.prateekdubey.in/run/deployment.json?version=0.11.0 | jq -r .commit)" = 'c3e9ef87a371df811da55523d1ea3f0459a5ced4'
+          url=https://github.com/indipranisha/raceitup-browser/releases/latest/download
+          curl -fsSL --retry 3 "$url/SHA256SUMS" -o SHA256SUMS
+          test "$(cat SHA256SUMS)" = 'f5f27f50ab65e13f9af453329f6ea5af4d15508a074ddffedc0921fe5aa1f1ea  RaceItUp-Browser-0.11.0.zip'
+          curl -fsSL --retry 3 "$url/RaceItUp-Browser-0.11.0.zip" -o RaceItUp-Browser-0.11.0.zip
+          sha256sum -c SHA256SUMS
+          unzip -tq RaceItUp-Browser-0.11.0.zip
+      - name: Drive, enter a name, resize, reload and check network traffic
+        run: |
+          set -euo pipefail
+          mkdir shots
+          npm install --ignore-scripts --no-save playwright@1.56.1
+          npx playwright install --with-deps "$ENGINE"
+          xvfb-run -a -s '-screen 0 1600x1000x24' node public-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-${{ matrix.engine }}
+          path: shots/
