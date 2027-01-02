@@ -1,13 +1,13 @@
 name: Four-car reference races
 on:
   push:
-    branches: ['calibration/0.10.0-*']
+    branches: ['calibration/0.11.0-*']
   workflow_dispatch:
 permissions:
   contents: read
 env:
   COUNT: '2500'
-  OFFSET: '7200000'
+  OFFSET: '15100000'
 jobs:
   races:
     strategy:
